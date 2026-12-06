@@ -2,7 +2,8 @@
 <!-- =====================================================================
      index.html: the app shell. Loads fonts + styles.css, holds the screen
      container, the bottom tab bar, and empty slots that app.js fills
-     (rank-flow sheet, demo menu, toast). All content is rendered by app.js
+     (rank-flow sheet, demo menu, toast). All content is rendered by app.js;
+     config.js (loaded first) holds the optional Google Maps key.
      from data.json. Needs to be served over http (GitHub Pages or
      `python3 -m http.server`), because app.js fetches data.json.
      ===================================================================== -->
@@ -39,6 +40,7 @@
 <!-- screen-reader announcements (café placed, scores unlocked, busy hour) -->
 <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
 
+<script src="config.js"></script>   <!-- Google Maps key (empty by default) -->
 <script src="app.js"></script>
 </body>
 </html>

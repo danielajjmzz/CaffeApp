@@ -93,6 +93,8 @@
   --tabbar-h: 68px;
   --thumb: 52px;
   --row-min: 72px;
+  --map-h: 220px;
+  --map-h-small: 160px;
   --thumb-compare: 150px;
   --thumb-hero: 180px;
   --avatar: 24px;
@@ -527,6 +529,12 @@ h3 { font-size: var(--fs-h3); }
 .facts dd { margin: 0; font-size: var(--fs-body); font-weight: var(--weight-semibold); }
 .vcard-meta .vcard-fact { color: var(--color-text); font-weight: var(--weight-medium); }
 .busy-advice { font-weight: var(--weight-medium); }
+
+/* Google Maps (optional) */
+.map-wrap { display: flex; flex-direction: column; }
+.map { height: var(--map-h); border-radius: var(--radius-card); border: var(--line) solid var(--color-border); overflow: hidden; background: var(--color-fill-subtle); }
+.stack-sm .map { height: var(--map-h-small); margin: var(--space-xs) 0; }
+.map-fallback { padding: var(--space-2xs) 0; }
 
 /* Café address → Google Maps */
 .maps-link { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: flex-start; min-height: var(--tap); font-weight: var(--weight-semibold); color: var(--color-text); text-underline-offset: var(--space-2xs); }

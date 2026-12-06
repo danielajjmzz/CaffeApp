@@ -134,3 +134,15 @@ New UI was added: the just-placed banner, the move/remove menu, the "Always ask"
   - Banner text: 7.58 / 5.00 / 10.85:1.
   - Toast Undo: 15.2:1.
 - **Semantics:** the switch is a real `role="switch"` with `aria-checked`. The disclosure is a native `<details>`. The banner is a labelled region whose heading gets focus after ranking.
+
+---
+
+## Follow-up: Dec 5 build round
+- **Fonts:** Geist / Geist Mono. Sizes, weights and colors are unchanged, so no contrast ratios changed. `--weight-bold` now maps to 600, the heaviest weight loaded.
+- **Maps:** each map is a labelled `role="region"` ("Map of 12 cafés. Use the list below to open a café." / "Map showing Paper Tiger Cafe"). Pins are a pointer shortcut only; the café list and the "Open in Google Maps" link are the keyboard and screen-reader path. The map's keyboard shortcuts are turned off so they don't trap Tab.
+  - **Pins:** ink `#23271F` circles with a white edge, on a grayscale map, so they aren't shown by hue. Ink on white is 15.2:1; on the map's light grays it's over 10:1.
+- **When the map fails:** it hides and plain text explains why; there's never an empty box.
+- **"Open in Google Maps":** a real link with a 44 px target. Screen readers also hear "(opens in a new tab)".
+- **New color pairs:**
+  - Facts strip labels: olive on mist-light, 5.43:1.
+  - Comparison-card fact line: ink on white, 15.2:1.

@@ -282,6 +282,71 @@
     toastTimer = setTimeout(() => { $toast.innerHTML = ''; toastUndo = null; }, toastUndo ? 6000 : 2600);
   }
 
+  // ---------- Google Maps (optional; needs window.MAPS_KEY from config.js) ----------
+  // The map is never the only way to reach a café: the list, the address and
+  // the "Open in Google Maps" link always work, with or without a key.
+  let mapsPromise = null;
+  let mapsAuthFailed = false;
+  function loadMaps() {
+    if (!window.MAPS_KEY) return Promise.reject(new Error('No Maps key'));
+    if (mapsPromise) return mapsPromise;   // load the script once; re-renders reuse it
+    mapsPromise = new Promise((resolve, reject) => {
+      window.__cafeMapsReady = () => resolve(window.google.maps);
+      window.gm_authFailure = () => { mapsAuthFailed = true; document.querySelectorAll('.map').forEach((el) => showMapFallback(el.id)); };
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(window.MAPS_KEY)}&loading=async&callback=__cafeMapsReady`;
+      script.async = true;
+      script.onerror = () => reject(new Error('Maps script failed'));
+      document.head.appendChild(script);
+    });
+    return mapsPromise;
+  }
+
+  // Map colors come from the CSS tokens (the Maps API needs plain color strings)
+  const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const mapStyles = () => [
+    { stylers: [{ saturation: -100 }] },
+    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+    { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'water', stylers: [{ color: token('--mist') }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: token('--olive') }] }
+  ];
+
+  // Container + hidden fallback; the map itself is created after render.
+  function mapBlock(id, label, fallbackText) {
+    return `<div class="map-wrap">
+      <div class="map" id="${id}" role="region" aria-label="${esc(label)}"${window.MAPS_KEY ? '' : ' hidden'}></div>
+      <p class="map-fallback small muted" id="${id}-fallback"${window.MAPS_KEY ? ' hidden' : ''}>${esc(fallbackText)}</p>
+    </div>`;
+  }
+  function showMapFallback(id) {
+    const map = document.getElementById(id), fb = document.getElementById(id + '-fallback');
+    if (map) map.hidden = true;
+    if (fb) fb.hidden = false;
+  }
+  // Pins are a pointer shortcut only; the café list is the accessible path.
+  function mountMap(id, cafes) {
+    if (!window.MAPS_KEY) return;
+    loadMaps().then((maps) => {
+      const el = document.getElementById(id);
+      if (!el) return;                       // screen changed before the script arrived
+      if (mapsAuthFailed) { showMapFallback(id); return; }
+      const map = new maps.Map(el, { styles: mapStyles(), disableDefaultUI: true, zoomControl: true, clickableIcons: false, keyboardShortcuts: false });
+      const bounds = new maps.LatLngBounds();
+      cafes.forEach((c) => {
+        const marker = new maps.Marker({
+          map, position: { lat: c.lat, lng: c.lng }, title: c.name,
+          icon: { path: maps.SymbolPath.CIRCLE, scale: 8, fillColor: token('--ink'), fillOpacity: 1, strokeColor: token('--white'), strokeWeight: 2 }
+        });
+        marker.addListener('click', () => go('#cafe-' + c.id));
+        bounds.extend(marker.getPosition());
+      });
+      if (cafes.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(15); }
+      else if (cafes.length) map.fitBounds(bounds);
+    }).catch(() => showMapFallback(id));
+  }
+
   // =====================================================================
   // 4. ROUTER + SCREENS
   // Routes: #lists-study  #explore-social  #cafe-paper-tiger  #me  #demo
@@ -439,11 +504,14 @@
   // ---------- Explore ----------
   function renderExplore() {
     const p = route.purpose;
+    afterRender.push(() => mountMap('map-explore', DATA.cafes));
     const rows = DATA.cafes.map((c) => ({ c, t: Store.friendTake(c.id, p) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
     return `<section class="screen">
       <div class="stack-sm"><h1>Explore</h1><p class="muted small">Cafés ranked by your friends ${sampleTag('Sample friends')}</p></div>
       <p class="label" id="going-label">Show me the best for…</p>
       <div class="ptabs" role="group" aria-labelledby="going-label">${purposeTabs(p, 'press')}</div>
+      ${mapBlock('map-explore', `Map of ${DATA.cafes.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.')}
+      <p class="muted small">${numify(`${DATA.cafes.length} cafés on the map. Tap a pin to open it.`)}</p>
       <h2>Best ${P[p].for} · friends</h2>
       <div class="rows">${rows.map(({ c, t }, i) => `
         <button class="row" data-act="open-cafe" data-id="${c.id}">
@@ -477,6 +545,7 @@
 
   function renderCafe() {
     const c = Store.cafe(route.id);
+    afterRender.push(() => mountMap('map-cafe', [c]));
     return `<section class="screen screen-detail">
       <div class="topbar">
         <button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button>
@@ -487,6 +556,7 @@
       <div class="stack-sm">
         <h1>${esc(c.name)}</h1>
         <p class="muted small">${esc(c.area)}</p>
+        ${mapBlock('map-cafe', `Map showing ${c.name}`, 'The map did not load here. The address below still works.')}
         <p class="small">${numify(c.address)}</p>
         <a class="maps-link" href="${esc(mapsUrl(c))}" target="_blank" rel="noreferrer">${ICON.pin}Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a>
       </div>

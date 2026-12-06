@@ -256,6 +256,51 @@ with sync_playwright() as p:
     pg.click('[data-act=undo-toast]')
     check('[B] Undo in the toast puts it back', 'Bueno Days' in list_names(pg, 'grab'))
 
+    # [P5] maps: no key in the repo, so the fallback shows and every other path still works
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('.scores3')
+    check('[P5] Café profile: map fallback text shows without a key', pg.is_visible('#map-cafe-fallback')
+          and 'The map did not load here. The address below still works.' in pg.inner_text('#map-cafe-fallback') and not pg.is_visible('#map-cafe'))
+    check('[P5] Café profile: address and Google Maps link still there', pg.is_visible('.maps-link') and 'Chicago, IL' in pg.inner_text('#view'))
+    pg.goto(URL + '#explore-study'); pg.wait_for_selector('.ptabs')
+    check('[P5] Explore: fallback + caption without a key, list still works',
+          pg.is_visible('#map-explore-fallback') and '12 cafés on the map' in pg.inner_text('#view') and len(pg.query_selector_all('[data-act=open-cafe]')) == 12)
+    # a key that can't load (script blocked) must also fall back, never leave an empty box
+    ctx2 = browser.new_context(viewport={'width': 390, 'height': 844})
+    p2 = ctx2.new_page()
+    p2.route('**/config.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body="window.MAPS_KEY = 'test-key';"))
+    p2.route('https://maps.googleapis.com/**', lambda r: r.abort())
+    p2.goto(URL + '#cafe-paper-tiger'); p2.wait_for_selector('#map-cafe-fallback:not([hidden])', timeout=8000)
+    check('[P5] With a key whose script fails, the map hides and the fallback shows', p2.is_visible('#map-cafe-fallback') and not p2.is_visible('#map-cafe'))
+    ctx2.close()
+    # with a working key: a stand-in Maps script checks our pins, fitBounds, styling and pin taps (no real tiles)
+    FAKE_MAPS = """
+      window.__pins = [];
+      window.google = { maps: {
+        SymbolPath: { CIRCLE: 0 },
+        Map: function (el, opts) { el.dataset.mapped = '1'; window.__mapOpts = opts;
+          this.setCenter = () => {}; this.setZoom = (z) => { el.dataset.zoom = z; }; this.fitBounds = () => { el.dataset.fit = '1'; }; },
+        LatLngBounds: function () { this.extend = () => {}; this.getCenter = () => ({}); },
+        Marker: function (o) { this.o = o; this.l = {}; window.__pins.push(this);
+          this.addListener = (e, f) => { this.l[e] = f; }; this.getPosition = () => o.position; }
+      } };
+      window[new URL(document.currentScript.src).searchParams.get('callback')]();
+    """
+    ctx3 = browser.new_context(viewport={'width': 390, 'height': 844})
+    p3 = ctx3.new_page()
+    p3.route('**/config.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body="window.MAPS_KEY = 'test-key';"))
+    p3.route('https://maps.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/javascript', body=FAKE_MAPS))
+    p3.goto(URL + '#explore-study'); p3.wait_for_selector('#map-explore[data-mapped]', timeout=8000)
+    pins = p3.evaluate("() => window.__pins.map(p => p.o.title)")
+    opts = p3.evaluate("() => JSON.stringify(window.__mapOpts.styles)")
+    check('[P5] Explore map: one pin per café, fitted to all of them', len(pins) == 12 and p3.get_attribute('#map-explore', 'data-fit') == '1', f'{len(pins)} pins')
+    check('[P5] Map style is grayscale with POIs and transit hidden, colors from tokens',
+          '"saturation":-100' in opts and '"featureType":"poi"' in opts and '"featureType":"transit"' in opts and '#d9e2d2' in opts.lower(), opts[:120])
+    check('[P5] Fallback stays hidden when the map loads', not p3.is_visible('#map-explore-fallback'))
+    p3.evaluate("() => window.__pins.find(p => p.o.title === 'Good Ambler').l.click()")
+    p3.wait_for_selector('#map-cafe[data-mapped]', timeout=8000)
+    check('[P5] Tapping a pin opens that café, which shows its own one-pin map', 'Good Ambler' in p3.inner_text('h1') and p3.evaluate("() => window.__pins.length") == 13)
+    ctx3.close()
+
     # ---------- 9. Explore wording (L) ----------
     pg.goto(URL + '#explore-social')
     pg.wait_for_selector('.ptabs')

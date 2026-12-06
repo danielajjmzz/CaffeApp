@@ -8,6 +8,7 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 | File | Job |
 |------|-----|
 | `index.html` | App shell: fonts, tab bar, empty slots that `app.js` fills |
+| `config.js` | Google Maps key (`window.MAPS_KEY`), **empty by default**. See "Google Maps key" below |
 | `styles.css` | All styling. Design tokens (colors, fonts, type scale, spacing, sizes) live only in `:root` |
 | `app.js` | All behavior: boot, ranking engine + localStorage, screens, café profile extras, rank flow, events |
 | `data.json` | 12 **real** Chicago cafés (name, area, address, location, Google place ID) + **sample** usage data: friends' scores, busyness, floor plans, tags, demo presets (labelled "Sample" on screen) |
@@ -29,6 +30,18 @@ cd CaffeApp
 python3 -m http.server 8000
 # open http://localhost:8000 (or http://<your-laptop-ip>:8000 on your phone, same Wi-Fi)
 ```
+
+## Google Maps key
+The maps on Explore and each café page are optional. Without a key (the default in this repo), users see **"The map did not load here…"**, and every café still shows its address with an **Open in Google Maps** link. The café list is always there too.
+
+To turn maps on:
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable **Maps JavaScript API**, then go to **Credentials → Create credentials → API key**.
+2. **Restrict the key before using it**, because `config.js` is public on GitHub Pages:
+   - *Application restrictions* → **Websites (HTTP referrers)**: `https://danielajjmzz.github.io/*` and `http://localhost:*`
+   - *API restrictions* → **Restrict key** → **Maps JavaScript API** only
+3. Put it in `config.js`: `window.MAPS_KEY = 'AIza…';`
+
+If the key is missing, blocked or rejected (Google calls `gm_authFailure`), the map hides itself and the fallback text shows instead. Never commit a key without the restrictions above.
 
 ## Deploy to GitHub Pages
 1. Push the **contents** of this folder to `main` of a repo (e.g. `cafe-rank`):

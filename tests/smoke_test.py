@@ -301,6 +301,20 @@ with sync_playwright() as p:
     check('[P5] Tapping a pin opens that café, which shows its own one-pin map', 'Good Ambler' in p3.inner_text('h1') and p3.evaluate("() => window.__pins.length") == 13)
     ctx3.close()
 
+    # [P6] Explore search: name or area, map + list follow it, no-match state
+    pg.goto(URL + '#explore-study'); pg.wait_for_selector('#explore-q')
+    pg.type('#explore-q', 'lincoln')
+    names = [n.inner_text() for n in pg.query_selector_all('#view .row-name')]
+    check('[P6] Explore search matches by area (Lincoln Park → 2 cafés)', sorted(names) == ['Olive and Oak', 'Paper Tiger Cafe'], str(names))
+    check('[P6] Focus stays in the search box while typing', pg.evaluate("() => document.activeElement.id") == 'explore-q' and pg.input_value('#explore-q') == 'lincoln')
+    check('[P6] Map caption follows the search', '2 cafés on the map' in pg.inner_text('#view'))
+    pg.fill('#explore-q', ''); pg.type('#explore-q', 'wormh')
+    check('[P6] Explore search matches by name', [n.inner_text() for n in pg.query_selector_all('#view .row-name')] == ['Wormhole'])
+    pg.fill('#explore-q', ''); pg.type('#explore-q', 'zzz')
+    check('[P6] No match explains and offers Clear search', 'No café called “zzz”' in pg.inner_text('#view') and 'This demo has 12 cafés.' in pg.inner_text('#view'))
+    pg.click('[data-act=clear-explore-search]')
+    check('[P6] Clear search brings all 12 back', len(pg.query_selector_all('#view [data-act=open-cafe]')) == 12 and pg.input_value('#explore-q') == '')
+
     # ---------- 9. Explore wording (L) ----------
     pg.goto(URL + '#explore-social')
     pg.wait_for_selector('.ptabs')

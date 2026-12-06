@@ -502,18 +502,18 @@
   }
 
   // ---------- Explore ----------
+  // Explore search text lives here, not in the hash (the router splits on "-")
+  let exploreQuery = '';
+  const matchesQuery = (c, q) => !q || c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q);
+
   function renderExplore() {
     const p = route.purpose;
-    afterRender.push(() => mountMap('map-explore', DATA.cafes));
-    const rows = DATA.cafes.map((c) => ({ c, t: Store.friendTake(c.id, p) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
-    return `<section class="screen">
-      <div class="stack-sm"><h1>Explore</h1><p class="muted small">Cafés ranked by your friends ${sampleTag('Sample friends')}</p></div>
-      <p class="label" id="going-label">Show me the best for…</p>
-      <div class="ptabs" role="group" aria-labelledby="going-label">${purposeTabs(p, 'press')}</div>
-      ${mapBlock('map-explore', `Map of ${DATA.cafes.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.')}
-      <p class="muted small">${numify(`${DATA.cafes.length} cafés on the map. Tap a pin to open it.`)}</p>
-      <h2>Best ${P[p].for} · friends</h2>
-      <div class="rows">${rows.map(({ c, t }, i) => `
+    const q = exploreQuery.trim().toLowerCase();
+    const shown = DATA.cafes.filter((c) => matchesQuery(c, q));
+    afterRender.push(() => mountMap('map-explore', shown));
+    const rows = shown.map((c) => ({ c, t: Store.friendTake(c.id, p) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
+    const list = rows.length
+      ? `<div class="rows">${rows.map(({ c, t }, i) => `
         <button class="row" data-act="open-cafe" data-id="${c.id}">
           <span class="row-rank">${i + 1}</span>${thumb(c)}
           <span class="row-body"><span class="row-name">${esc(c.name)}</span>
@@ -523,7 +523,21 @@
           ${t.split
             ? `<span class="row-score range"><span class="sr-only">friends range from </span>${t.min.toFixed(1)}–${t.max.toFixed(1)}</span>`
             : `<span class="row-score">${t.n ? t.avg.toFixed(1) : '–'}</span>`}
-        </button>`).join('')}</div>
+        </button>`).join('')}</div>`
+      : `<div class="empty">
+          <h2>No café called “${esc(exploreQuery.trim())}”</h2>
+          <p class="muted small">This demo has ${num(DATA.cafes.length)} cafés.</p>
+          <button class="btn btn-ghost" data-act="clear-explore-search">Clear search</button>
+        </div>`;
+    return `<section class="screen">
+      <div class="stack-sm"><h1>Explore</h1><p class="muted small">Cafés ranked by your friends ${sampleTag('Sample friends')}</p></div>
+      <label class="search">${ICON.search}<input id="explore-q" data-act="explore-search" type="search" placeholder="Search cafés or areas" aria-label="Search cafés or areas" value="${esc(exploreQuery)}" autocomplete="off"></label>
+      <p class="label" id="going-label">Show me the best for…</p>
+      <div class="ptabs" role="group" aria-labelledby="going-label">${purposeTabs(p, 'press')}</div>
+      ${shown.length ? `${mapBlock('map-explore', `Map of ${shown.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.')}
+      <p class="muted small">${numify(`${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a pin to open it.`)}</p>` : ''}
+      <h2>Best ${P[p].for} · friends</h2>
+      ${list}
     </section>`;
   }
 
@@ -1035,6 +1049,7 @@
     'rank': (t, e) => { e.preventDefault(); openFlow({ cafeId: t.dataset.id, purpose: t.dataset.p }); },
     'close-flow': () => closeFlow(),
     'clear-search': () => { flow.query = ''; renderFlow(); document.getElementById('cafe-q').focus(); },
+    'clear-explore-search': () => { exploreQuery = ''; render(); document.getElementById('explore-q').focus(); announce(`Showing all ${DATA.cafes.length} cafés.`); },
     'pick-cafe': (t) => { flow.cafeId = t.dataset.id; flow.fromPick = true; flow.step = 'visit'; renderFlow(); },
     'back-pick': () => { flow.step = 'pick'; flow.cafeId = null; renderFlow(); },
     'show-picker': () => { flow.showPicker = true; renderFlow(); },
@@ -1077,12 +1092,26 @@
     if (fn) fn(t, e);
   });
 
+  // Search boxes re-render as you type; put focus and the caret back afterwards.
+  let searchAnnounceTimer;
   document.addEventListener('input', (e) => {
-    if (e.target.id !== 'cafe-q' || !flow) return;
-    flow.query = e.target.value;
+    const id = e.target.id;
+    if (id !== 'cafe-q' && id !== 'explore-q') return;
     const pos = e.target.selectionStart;
-    renderFlow();
-    const input = document.getElementById('cafe-q');
+    if (id === 'cafe-q') {
+      if (!flow) return;
+      flow.query = e.target.value;
+      renderFlow();
+    } else {
+      exploreQuery = e.target.value;
+      render();
+      clearTimeout(searchAnnounceTimer);   // one announcement after typing pauses
+      searchAnnounceTimer = setTimeout(() => {
+        const n = DATA.cafes.filter((c) => matchesQuery(c, exploreQuery.trim().toLowerCase())).length;
+        announce(n ? `${n} ${n === 1 ? 'café' : 'cafés'} match.` : 'No cafés match.');
+      }, 600);
+    }
+    const input = document.getElementById(id);
     input.focus(); input.setSelectionRange(pos, pos);
   });
 

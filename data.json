@@ -1,359 +1,2800 @@
 {
-  "_about": "Café names, addresses and map locations (lat/lng, Google placeId) are REAL Chicago cafés, taken from Google Maps in Dec 2026. EVERYTHING ELSE is made up for the P4 prototype and labelled \"Sample\" on screen: tags, friends and their scores, busyness, floor plans, café facts and the demo starting states. Deliberately no distances, opening hours, \"now\" or owner info: the prototype has no real source for them.",
-  "cafes": [
-    {"id": "starbucks", "name": "Starbucks", "area": "IIT · Bronzeville", "address": "3506 S State St, Chicago, IL 60609", "lat": 41.8307727, "lng": -87.626843, "placeId": "ChIJ2ay52Q0sDogRfAXWGul3VvI", "tags": ["Mobile order", "Near campus", "Pastries"], "layout": "square", "noise": "moderate", "wait": 5},
-    {"id": "dunkin", "name": "Dunkin'", "area": "Bronzeville · 35th St", "address": "3481 S DuSable Lake Shore Dr, Chicago, IL 60616", "lat": 41.8315272, "lng": -87.6149396, "placeId": "ChIJz9H1xvUrDogRqq6ZTvFqg0A", "tags": ["Fast line", "Drive-thru", "Cheap"], "layout": "kiosk", "noise": "moderate", "wait": 3},
-    {"id": "matcha-loop", "name": "Match-A (The Loop)", "area": "The Loop", "address": "73 E Jackson Blvd, Chicago, IL 60604", "lat": 41.8781282, "lng": -87.6250271, "placeId": "ChIJd10FIG8tDogRSev1ax4AeGM", "tags": ["Matcha", "Quick stop", "Few seats"], "layout": "kiosk", "noise": "moderate", "wait": 4},
-    {"id": "bueno-days", "name": "Bueno Days", "area": "Little Village", "address": "2901 W Cermak Rd, Chicago, IL 60623", "lat": 41.8517461, "lng": -87.6995633, "placeId": "ChIJMbPfLLIzDogRPnRaH57IxdU", "tags": ["Big tables", "Music", "Pan dulce"], "layout": "square", "noise": "lively", "wait": 6},
-    {"id": "post-card", "name": "Postcard", "area": "West Loop", "address": "170 N Morgan St, Chicago, IL 60607", "lat": 41.8850011, "lng": -87.6524784, "placeId": "ChIJX3blq3ktDogRhxSSypiXYwI", "tags": ["Good lighting", "Brunch crowd", "Pastries"], "layout": "square", "noise": "lively", "wait": 6},
-    {"id": "paper-tiger", "name": "Paper Tiger Cafe", "area": "Lincoln Park", "address": "628 W Webster Ave, Chicago, IL 60614", "lat": 41.9220066, "lng": -87.6449534, "placeId": "ChIJawtiYUPTD4gR0_NQk_ma89M", "tags": ["Matcha", "Outlets", "Quiet mornings"], "layout": "long", "noise": "quiet", "wait": 7},
-    {"id": "good-ambler", "name": "Good Ambler", "area": "Fulton Market", "address": "216 N Peoria St, Chicago, IL 60607", "lat": 41.8862684, "lng": -87.6502086, "placeId": "ChIJDfFD0NItDogRWomokc_00D8", "tags": ["Good lighting", "Plants", "Laptop-friendly"], "layout": "long", "noise": "moderate", "wait": 5},
-    {"id": "olive-oak", "name": "Olive and Oak", "area": "Lincoln Park", "address": "955 W Webster Ave, Chicago, IL 60614", "lat": 41.9216552, "lng": -87.6531469, "placeId": "ChIJiQk9fQDTD4gRWU-W3YwE1hc", "tags": ["Outlets", "Fast Wi-Fi", "Busy after 3pm"], "layout": "square", "noise": "quiet", "wait": 6},
-    {"id": "froth", "name": "Froth", "area": "Near West Side", "address": "1515 W Monroe St, Chicago, IL 60607", "lat": 41.880083, "lng": -87.6653982, "placeId": "ChIJs4pZgnwtDogRH0aGcmcrXzI", "tags": ["Outlets", "Quiet", "Students"], "layout": "long", "noise": "quiet", "wait": 5},
-    {"id": "marshalls-landing", "name": "Marshall's Landing", "area": "River North · The Mart", "address": "222 W Merchandise Mart Plaza, 2nd floor, Chicago, IL 60654", "lat": 41.8884096, "lng": -87.6354498, "placeId": "ChIJgSOI-rYsDogRgNSc-P2ppfo", "tags": ["Outlets", "Lots of seats", "River views"], "layout": "square", "noise": "quiet", "wait": 4},
-    {"id": "wormhole", "name": "Wormhole", "area": "Wicker Park", "address": "1462 N Milwaukee Ave, Chicago, IL 60622", "lat": 41.9084133, "lng": -87.6746028, "placeId": "ChIJY473WcbSD4gRUo5DhCPezNs", "tags": ["Retro decor", "Lively", "Board games"], "layout": "long", "noise": "lively", "wait": 6},
-    {"id": "metric", "name": "Metric by Mili", "area": "West Town", "address": "2021 W Fulton St, Chicago, IL 60612", "lat": 41.8864901, "lng": -87.6783, "placeId": "ChIJFe_FAUgtDogRNvsYZUbeFFk", "tags": ["Roastery", "Quick stop", "Pour-over"], "layout": "kiosk", "noise": "moderate", "wait": 3}
-  ],
-  "friends": [
-    {"id": "maya", "name": "Maya", "initials": "MA", "color": "study"},
-    {"id": "jordan", "name": "Jordan", "initials": "JO", "color": "social"},
-    {"id": "priya", "name": "Priya", "initials": "PR", "color": "grab"},
-    {"id": "leo", "name": "Leo", "initials": "LE", "color": "neutral"}
-  ],
-  "friendScores": {
-    "paper-tiger": {"study": {"maya": 9.6, "priya": 9.1, "leo": 8.8}, "social": {"jordan": 4.2, "maya": 7.9, "leo": 6}, "grab": {"priya": 7.4}},
-    "olive-oak": {"study": {"maya": 8.9, "leo": 8.4}, "social": {"jordan": 7.1}, "grab": {"priya": 6.2, "leo": 6.8}},
-    "bueno-days": {"study": {"maya": 7, "leo": 4.1}, "social": {"jordan": 9.4, "priya": 8.8, "maya": 9}, "grab": {"priya": 5.5}},
-    "dunkin": {"study": {"leo": 5.2}, "social": {"jordan": 5.8}, "grab": {"priya": 9.5, "maya": 9.2, "leo": 8.9, "jordan": 8.6}},
-    "good-ambler": {"study": {"maya": 8.1, "priya": 5}, "social": {"jordan": 8.3, "leo": 8}, "grab": {"priya": 7}},
-    "post-card": {"study": {"leo": 2.9}, "social": {"jordan": 9.1, "leo": 8.7, "priya": 6}, "grab": {}},
-    "metric": {"study": {}, "social": {"jordan": 3.8}, "grab": {"priya": 8.4, "maya": 7.9, "jordan": 8.1}},
-    "froth": {"study": {"maya": 9.3, "leo": 9, "priya": 8.6}, "social": {"jordan": 6.1}, "grab": {"leo": 6.4}},
-    "starbucks": {"study": {"priya": 6.8, "maya": 7.2}, "social": {"jordan": 7.7, "maya": 8}, "grab": {"priya": 7.6, "leo": 4.4}},
-    "wormhole": {"study": {"leo": 5.1}, "social": {"jordan": 8.9, "maya": 5.8, "priya": 9.2}, "grab": {}},
-    "matcha-loop": {"study": {}, "social": {}, "grab": {"priya": 8.8, "leo": 9}},
-    "marshalls-landing": {"study": {"maya": 9.8, "leo": 9.4}, "social": {"jordan": 3.1}, "grab": {}}
+ "_about": "Café names, addresses and map locations (lat/lng, Google placeId) are REAL Chicago cafés, taken from Google Maps in Dec 2026. EVERYTHING ELSE is made up for the P4 prototype and labelled \"Sample\" on screen: tags, friends and their scores, busyness, floor plans, café facts and the demo starting states. Deliberately no distances, opening hours, \"now\" or owner info: the prototype has no real source for them.",
+ "cafes": [
+  {
+   "id": "starbucks",
+   "name": "Starbucks",
+   "area": "IIT · Bronzeville",
+   "address": "3506 S State St, Chicago, IL 60609",
+   "lat": 41.8307727,
+   "lng": -87.626843,
+   "placeId": "ChIJ2ay52Q0sDogRfAXWGul3VvI",
+   "tags": [
+    "Mobile order",
+    "Near campus",
+    "Pastries"
+   ],
+   "layout": "square",
+   "noise": "moderate",
+   "wait": 5
   },
-  "_factsNote": "Sample: each café's noise (quiet / moderate / lively) and wait (typical minutes to get your drink) are made up. Outlets and seats are counted from its sample floor plan.",
-  "_busynessNote": "Per café, one entry per hour (7am-9pm): level 0-100 and the % of people there for study / social / grab. Generated once from four hand-made daily curves, then frozen here.",
-  "busyness": {
-    "paper-tiger": [
-      {"hour": 7, "level": 33, "mix": {"study": 20, "social": 5, "grab": 75}},
-      {"hour": 8, "level": 40, "mix": {"study": 40, "social": 5, "grab": 55}},
-      {"hour": 9, "level": 62, "mix": {"study": 70, "social": 5, "grab": 25}},
-      {"hour": 10, "level": 78, "mix": {"study": 80, "social": 10, "grab": 10}},
-      {"hour": 11, "level": 66, "mix": {"study": 78, "social": 12, "grab": 10}},
-      {"hour": 12, "level": 89, "mix": {"study": 45, "social": 20, "grab": 35}},
-      {"hour": 13, "level": 79, "mix": {"study": 70, "social": 20, "grab": 10}},
-      {"hour": 14, "level": 72, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 15, "level": 78, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 16, "level": 55, "mix": {"study": 72, "social": 20, "grab": 8}},
-      {"hour": 17, "level": 42, "mix": {"study": 55, "social": 35, "grab": 10}},
-      {"hour": 18, "level": 33, "mix": {"study": 45, "social": 45, "grab": 10}},
-      {"hour": 19, "level": 37, "mix": {"study": 40, "social": 55, "grab": 5}},
-      {"hour": 20, "level": 16, "mix": {"study": 45, "social": 50, "grab": 5}},
-      {"hour": 21, "level": 9, "mix": {"study": 50, "social": 45, "grab": 5}}
-    ],
-    "olive-oak": [
-      {"hour": 7, "level": 28, "mix": {"study": 20, "social": 5, "grab": 75}},
-      {"hour": 8, "level": 52, "mix": {"study": 40, "social": 5, "grab": 55}},
-      {"hour": 9, "level": 58, "mix": {"study": 70, "social": 5, "grab": 25}},
-      {"hour": 10, "level": 74, "mix": {"study": 80, "social": 10, "grab": 10}},
-      {"hour": 11, "level": 79, "mix": {"study": 78, "social": 12, "grab": 10}},
-      {"hour": 12, "level": 76, "mix": {"study": 45, "social": 20, "grab": 35}},
-      {"hour": 13, "level": 84, "mix": {"study": 70, "social": 20, "grab": 10}},
-      {"hour": 14, "level": 86, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 15, "level": 67, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 16, "level": 70, "mix": {"study": 72, "social": 20, "grab": 8}},
-      {"hour": 17, "level": 47, "mix": {"study": 55, "social": 35, "grab": 10}},
-      {"hour": 18, "level": 42, "mix": {"study": 45, "social": 45, "grab": 10}},
-      {"hour": 19, "level": 37, "mix": {"study": 40, "social": 55, "grab": 5}},
-      {"hour": 20, "level": 30, "mix": {"study": 45, "social": 50, "grab": 5}},
-      {"hour": 21, "level": 14, "mix": {"study": 50, "social": 45, "grab": 5}}
-    ],
-    "bueno-days": [
-      {"hour": 7, "level": 8, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 8, "level": 24, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 9, "level": 32, "mix": {"study": 30, "social": 30, "grab": 40}},
-      {"hour": 10, "level": 41, "mix": {"study": 35, "social": 45, "grab": 20}},
-      {"hour": 11, "level": 47, "mix": {"study": 25, "social": 60, "grab": 15}},
-      {"hour": 12, "level": 72, "mix": {"study": 10, "social": 70, "grab": 20}},
-      {"hour": 13, "level": 71, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 14, "level": 51, "mix": {"study": 30, "social": 60, "grab": 10}},
-      {"hour": 15, "level": 61, "mix": {"study": 25, "social": 65, "grab": 10}},
-      {"hour": 16, "level": 58, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 17, "level": 79, "mix": {"study": 5, "social": 90, "grab": 5}},
-      {"hour": 18, "level": 90, "mix": {"study": 5, "social": 92, "grab": 3}},
-      {"hour": 19, "level": 100, "mix": {"study": 3, "social": 95, "grab": 2}},
-      {"hour": 20, "level": 85, "mix": {"study": 2, "social": 96, "grab": 2}},
-      {"hour": 21, "level": 58, "mix": {"study": 2, "social": 96, "grab": 2}}
-    ],
-    "dunkin": [
-      {"hour": 7, "level": 78, "mix": {"study": 5, "social": 5, "grab": 90}},
-      {"hour": 8, "level": 100, "mix": {"study": 5, "social": 5, "grab": 90}},
-      {"hour": 9, "level": 86, "mix": {"study": 10, "social": 5, "grab": 85}},
-      {"hour": 10, "level": 59, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 11, "level": 43, "mix": {"study": 10, "social": 15, "grab": 75}},
-      {"hour": 12, "level": 84, "mix": {"study": 5, "social": 15, "grab": 80}},
-      {"hour": 13, "level": 74, "mix": {"study": 10, "social": 15, "grab": 75}},
-      {"hour": 14, "level": 41, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 15, "level": 54, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 16, "level": 62, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 17, "level": 37, "mix": {"study": 5, "social": 15, "grab": 80}},
-      {"hour": 18, "level": 24, "mix": {"study": 5, "social": 20, "grab": 75}},
-      {"hour": 19, "level": 11, "mix": {"study": 5, "social": 25, "grab": 70}},
-      {"hour": 20, "level": 3, "mix": {"study": 5, "social": 25, "grab": 70}},
-      {"hour": 21, "level": 3, "mix": {"study": 5, "social": 25, "grab": 70}}
-    ],
-    "good-ambler": [
-      {"hour": 7, "level": 38, "mix": {"study": 15, "social": 10, "grab": 75}},
-      {"hour": 8, "level": 42, "mix": {"study": 25, "social": 10, "grab": 65}},
-      {"hour": 9, "level": 49, "mix": {"study": 50, "social": 15, "grab": 35}},
-      {"hour": 10, "level": 56, "mix": {"study": 55, "social": 30, "grab": 15}},
-      {"hour": 11, "level": 57, "mix": {"study": 45, "social": 40, "grab": 15}},
-      {"hour": 12, "level": 92, "mix": {"study": 20, "social": 45, "grab": 35}},
-      {"hour": 13, "level": 78, "mix": {"study": 40, "social": 45, "grab": 15}},
-      {"hour": 14, "level": 69, "mix": {"study": 55, "social": 35, "grab": 10}},
-      {"hour": 15, "level": 66, "mix": {"study": 50, "social": 40, "grab": 10}},
-      {"hour": 16, "level": 67, "mix": {"study": 35, "social": 55, "grab": 10}},
-      {"hour": 17, "level": 62, "mix": {"study": 20, "social": 70, "grab": 10}},
-      {"hour": 18, "level": 66, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 19, "level": 51, "mix": {"study": 10, "social": 80, "grab": 10}},
-      {"hour": 20, "level": 26, "mix": {"study": 10, "social": 82, "grab": 8}},
-      {"hour": 21, "level": 7, "mix": {"study": 10, "social": 82, "grab": 8}}
-    ],
-    "post-card": [
-      {"hour": 7, "level": 9, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 8, "level": 28, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 9, "level": 27, "mix": {"study": 30, "social": 30, "grab": 40}},
-      {"hour": 10, "level": 44, "mix": {"study": 35, "social": 45, "grab": 20}},
-      {"hour": 11, "level": 51, "mix": {"study": 25, "social": 60, "grab": 15}},
-      {"hour": 12, "level": 83, "mix": {"study": 10, "social": 70, "grab": 20}},
-      {"hour": 13, "level": 72, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 14, "level": 63, "mix": {"study": 30, "social": 60, "grab": 10}},
-      {"hour": 15, "level": 58, "mix": {"study": 25, "social": 65, "grab": 10}},
-      {"hour": 16, "level": 61, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 17, "level": 89, "mix": {"study": 5, "social": 90, "grab": 5}},
-      {"hour": 18, "level": 84, "mix": {"study": 5, "social": 92, "grab": 3}},
-      {"hour": 19, "level": 99, "mix": {"study": 3, "social": 95, "grab": 2}},
-      {"hour": 20, "level": 92, "mix": {"study": 2, "social": 96, "grab": 2}},
-      {"hour": 21, "level": 59, "mix": {"study": 2, "social": 96, "grab": 2}}
-    ],
-    "metric": [
-      {"hour": 7, "level": 68, "mix": {"study": 5, "social": 5, "grab": 90}},
-      {"hour": 8, "level": 95, "mix": {"study": 5, "social": 5, "grab": 90}},
-      {"hour": 9, "level": 88, "mix": {"study": 10, "social": 5, "grab": 85}},
-      {"hour": 10, "level": 47, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 11, "level": 54, "mix": {"study": 10, "social": 15, "grab": 75}},
-      {"hour": 12, "level": 83, "mix": {"study": 5, "social": 15, "grab": 80}},
-      {"hour": 13, "level": 69, "mix": {"study": 10, "social": 15, "grab": 75}},
-      {"hour": 14, "level": 49, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 15, "level": 43, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 16, "level": 51, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 17, "level": 34, "mix": {"study": 5, "social": 15, "grab": 80}},
-      {"hour": 18, "level": 18, "mix": {"study": 5, "social": 20, "grab": 75}},
-      {"hour": 19, "level": 5, "mix": {"study": 5, "social": 25, "grab": 70}},
-      {"hour": 20, "level": 9, "mix": {"study": 5, "social": 25, "grab": 70}},
-      {"hour": 21, "level": 10, "mix": {"study": 5, "social": 25, "grab": 70}}
-    ],
-    "froth": [
-      {"hour": 7, "level": 17, "mix": {"study": 20, "social": 5, "grab": 75}},
-      {"hour": 8, "level": 51, "mix": {"study": 40, "social": 5, "grab": 55}},
-      {"hour": 9, "level": 69, "mix": {"study": 70, "social": 5, "grab": 25}},
-      {"hour": 10, "level": 70, "mix": {"study": 80, "social": 10, "grab": 10}},
-      {"hour": 11, "level": 72, "mix": {"study": 78, "social": 12, "grab": 10}},
-      {"hour": 12, "level": 86, "mix": {"study": 45, "social": 20, "grab": 35}},
-      {"hour": 13, "level": 85, "mix": {"study": 70, "social": 20, "grab": 10}},
-      {"hour": 14, "level": 84, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 15, "level": 66, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 16, "level": 56, "mix": {"study": 72, "social": 20, "grab": 8}},
-      {"hour": 17, "level": 45, "mix": {"study": 55, "social": 35, "grab": 10}},
-      {"hour": 18, "level": 36, "mix": {"study": 45, "social": 45, "grab": 10}},
-      {"hour": 19, "level": 31, "mix": {"study": 40, "social": 55, "grab": 5}},
-      {"hour": 20, "level": 34, "mix": {"study": 45, "social": 50, "grab": 5}},
-      {"hour": 21, "level": 16, "mix": {"study": 50, "social": 45, "grab": 5}}
-    ],
-    "starbucks": [
-      {"hour": 7, "level": 25, "mix": {"study": 15, "social": 10, "grab": 75}},
-      {"hour": 8, "level": 46, "mix": {"study": 25, "social": 10, "grab": 65}},
-      {"hour": 9, "level": 55, "mix": {"study": 50, "social": 15, "grab": 35}},
-      {"hour": 10, "level": 64, "mix": {"study": 55, "social": 30, "grab": 15}},
-      {"hour": 11, "level": 66, "mix": {"study": 45, "social": 40, "grab": 15}},
-      {"hour": 12, "level": 84, "mix": {"study": 20, "social": 45, "grab": 35}},
-      {"hour": 13, "level": 80, "mix": {"study": 40, "social": 45, "grab": 15}},
-      {"hour": 14, "level": 71, "mix": {"study": 55, "social": 35, "grab": 10}},
-      {"hour": 15, "level": 64, "mix": {"study": 50, "social": 40, "grab": 10}},
-      {"hour": 16, "level": 52, "mix": {"study": 35, "social": 55, "grab": 10}},
-      {"hour": 17, "level": 59, "mix": {"study": 20, "social": 70, "grab": 10}},
-      {"hour": 18, "level": 57, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 19, "level": 37, "mix": {"study": 10, "social": 80, "grab": 10}},
-      {"hour": 20, "level": 30, "mix": {"study": 10, "social": 82, "grab": 8}},
-      {"hour": 21, "level": 13, "mix": {"study": 10, "social": 82, "grab": 8}}
-    ],
-    "wormhole": [
-      {"hour": 7, "level": 23, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 8, "level": 22, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 9, "level": 43, "mix": {"study": 30, "social": 30, "grab": 40}},
-      {"hour": 10, "level": 37, "mix": {"study": 35, "social": 45, "grab": 20}},
-      {"hour": 11, "level": 53, "mix": {"study": 25, "social": 60, "grab": 15}},
-      {"hour": 12, "level": 70, "mix": {"study": 10, "social": 70, "grab": 20}},
-      {"hour": 13, "level": 69, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 14, "level": 57, "mix": {"study": 30, "social": 60, "grab": 10}},
-      {"hour": 15, "level": 55, "mix": {"study": 25, "social": 65, "grab": 10}},
-      {"hour": 16, "level": 64, "mix": {"study": 15, "social": 75, "grab": 10}},
-      {"hour": 17, "level": 76, "mix": {"study": 5, "social": 90, "grab": 5}},
-      {"hour": 18, "level": 86, "mix": {"study": 5, "social": 92, "grab": 3}},
-      {"hour": 19, "level": 90, "mix": {"study": 3, "social": 95, "grab": 2}},
-      {"hour": 20, "level": 81, "mix": {"study": 2, "social": 96, "grab": 2}},
-      {"hour": 21, "level": 65, "mix": {"study": 2, "social": 96, "grab": 2}}
-    ],
-    "matcha-loop": [
-      {"hour": 7, "level": 78, "mix": {"study": 5, "social": 5, "grab": 90}},
-      {"hour": 8, "level": 87, "mix": {"study": 5, "social": 5, "grab": 90}},
-      {"hour": 9, "level": 83, "mix": {"study": 10, "social": 5, "grab": 85}},
-      {"hour": 10, "level": 57, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 11, "level": 44, "mix": {"study": 10, "social": 15, "grab": 75}},
-      {"hour": 12, "level": 95, "mix": {"study": 5, "social": 15, "grab": 80}},
-      {"hour": 13, "level": 66, "mix": {"study": 10, "social": 15, "grab": 75}},
-      {"hour": 14, "level": 35, "mix": {"study": 15, "social": 15, "grab": 70}},
-      {"hour": 15, "level": 41, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 16, "level": 55, "mix": {"study": 10, "social": 10, "grab": 80}},
-      {"hour": 17, "level": 35, "mix": {"study": 5, "social": 15, "grab": 80}},
-      {"hour": 18, "level": 23, "mix": {"study": 5, "social": 20, "grab": 75}},
-      {"hour": 19, "level": 12, "mix": {"study": 5, "social": 25, "grab": 70}},
-      {"hour": 20, "level": 7, "mix": {"study": 5, "social": 25, "grab": 70}},
-      {"hour": 21, "level": 5, "mix": {"study": 5, "social": 25, "grab": 70}}
-    ],
-    "marshalls-landing": [
-      {"hour": 7, "level": 29, "mix": {"study": 20, "social": 5, "grab": 75}},
-      {"hour": 8, "level": 47, "mix": {"study": 40, "social": 5, "grab": 55}},
-      {"hour": 9, "level": 58, "mix": {"study": 70, "social": 5, "grab": 25}},
-      {"hour": 10, "level": 64, "mix": {"study": 80, "social": 10, "grab": 10}},
-      {"hour": 11, "level": 79, "mix": {"study": 78, "social": 12, "grab": 10}},
-      {"hour": 12, "level": 87, "mix": {"study": 45, "social": 20, "grab": 35}},
-      {"hour": 13, "level": 76, "mix": {"study": 70, "social": 20, "grab": 10}},
-      {"hour": 14, "level": 83, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 15, "level": 77, "mix": {"study": 80, "social": 15, "grab": 5}},
-      {"hour": 16, "level": 62, "mix": {"study": 72, "social": 20, "grab": 8}},
-      {"hour": 17, "level": 53, "mix": {"study": 55, "social": 35, "grab": 10}},
-      {"hour": 18, "level": 48, "mix": {"study": 45, "social": 45, "grab": 10}},
-      {"hour": 19, "level": 29, "mix": {"study": 40, "social": 55, "grab": 5}},
-      {"hour": 20, "level": 22, "mix": {"study": 45, "social": 50, "grab": 5}},
-      {"hour": 21, "level": 3, "mix": {"study": 50, "social": 45, "grab": 5}}
-    ]
+  {
+   "id": "dunkin",
+   "name": "Dunkin'",
+   "area": "Bronzeville · 35th St",
+   "address": "3481 S DuSable Lake Shore Dr, Chicago, IL 60616",
+   "lat": 41.8315272,
+   "lng": -87.6149396,
+   "placeId": "ChIJz9H1xvUrDogRqq6ZTvFqg0A",
+   "tags": [
+    "Fast line",
+    "Drive-thru",
+    "Cheap"
+   ],
+   "layout": "kiosk",
+   "noise": "moderate",
+   "wait": 3
   },
-  "_floorPlansNote": "Hard-coded layouts on a 300 x 220 grid. Kinds: window, table2, table4, bar (n seats), sofa, counter, outlet, restroom, door.",
-  "floorPlans": {
-    "long": [
-      {"k": "window", "x": 10, "y": 4, "w": 280, "h": 6},
-      {"k": "table2", "x": 22, "y": 26},
-      {"k": "table2", "x": 72, "y": 26},
-      {"k": "table2", "x": 122, "y": 26},
-      {"k": "table2", "x": 172, "y": 26},
-      {"k": "outlet", "x": 46, "y": 14},
-      {"k": "outlet", "x": 146, "y": 14},
-      {"k": "table4", "x": 30, "y": 92},
-      {"k": "table4", "x": 110, "y": 92},
-      {"k": "outlet", "x": 90, "y": 118},
-      {"k": "sofa", "x": 22, "y": 160, "w": 120, "h": 30},
-      {"k": "outlet", "x": 150, "y": 176},
-      {"k": "counter", "x": 220, "y": 30, "w": 66, "h": 110, "label": "Order"},
-      {"k": "bar", "x": 164, "y": 160, "n": 3},
-      {"k": "restroom", "x": 264, "y": 178},
-      {"k": "door", "x": 196, "y": 212, "w": 40}
-    ],
-    "square": [
-      {"k": "window", "x": 4, "y": 20, "w": 6, "h": 170, "vertical": true},
-      {"k": "table2", "x": 24, "y": 24},
-      {"k": "table2", "x": 24, "y": 78},
-      {"k": "table2", "x": 24, "y": 132},
-      {"k": "outlet", "x": 14, "y": 56},
-      {"k": "outlet", "x": 14, "y": 110},
-      {"k": "table4", "x": 96, "y": 40},
-      {"k": "table4", "x": 96, "y": 120},
-      {"k": "table4", "x": 168, "y": 40},
-      {"k": "outlet", "x": 158, "y": 110},
-      {"k": "sofa", "x": 160, "y": 140, "w": 60, "h": 50},
-      {"k": "counter", "x": 238, "y": 10, "w": 52, "h": 120, "label": "Order"},
-      {"k": "restroom", "x": 254, "y": 160},
-      {"k": "door", "x": 110, "y": 212, "w": 44}
-    ],
-    "kiosk": [
-      {"k": "window", "x": 10, "y": 4, "w": 280, "h": 6},
-      {"k": "counter", "x": 20, "y": 20, "w": 260, "h": 40, "label": "Order · Pick-up"},
-      {"k": "bar", "x": 20, "y": 82, "n": 6},
-      {"k": "outlet", "x": 150, "y": 74},
-      {"k": "table2", "x": 30, "y": 140},
-      {"k": "table2", "x": 90, "y": 140},
-      {"k": "restroom", "x": 250, "y": 150},
-      {"k": "door", "x": 150, "y": 212, "w": 50}
-    ]
+  {
+   "id": "matcha-loop",
+   "name": "Match-A (The Loop)",
+   "area": "The Loop",
+   "address": "73 E Jackson Blvd, Chicago, IL 60604",
+   "lat": 41.8781282,
+   "lng": -87.6250271,
+   "placeId": "ChIJd10FIG8tDogRSev1ax4AeGM",
+   "tags": [
+    "Matcha",
+    "Quick stop",
+    "Few seats"
+   ],
+   "layout": "kiosk",
+   "noise": "moderate",
+   "wait": 4
   },
-  "_presetsNote": "Starting states for the hidden Reset demo menu. lists[purpose] is ordered best to worst; visits are records {id, cafeId, purpose, at, drink, wouldReturn}, oldest first; at is a local date-time (Nov–Dec 2026, sample) and is turned into a timestamp on load.",
-  "presets": {
-    "standard": {
-      "label": "Standard demo",
-      "desc": "Study list has 4 cafés (1 away from scores). Mixed recent visits.",
-      "lists": {
-        "study": [{"cafeId": "paper-tiger", "feel": "liked"}, {"cafeId": "froth", "feel": "liked"}, {"cafeId": "olive-oak", "feel": "fine"}, {"cafeId": "bueno-days", "feel": "disliked"}],
-        "social": [{"cafeId": "bueno-days", "feel": "liked"}, {"cafeId": "post-card", "feel": "liked"}, {"cafeId": "paper-tiger", "feel": "fine"}],
-        "grab": [{"cafeId": "dunkin", "feel": "liked"}, {"cafeId": "metric", "feel": "fine"}]
-      },
-      "visits": [
-        {"id": "preset-0", "cafeId": "paper-tiger", "purpose": "study", "at": "2026-11-03T15:30", "drink": "Matcha latte", "wouldReturn": null},
-        {"id": "preset-1", "cafeId": "dunkin", "purpose": "grab", "at": "2026-11-05T08:40", "drink": "Cold brew", "wouldReturn": null},
-        {"id": "preset-2", "cafeId": "bueno-days", "purpose": "social", "at": "2026-11-08T17:10", "drink": "Horchata latte", "wouldReturn": null},
-        {"id": "preset-3", "cafeId": "froth", "purpose": "study", "at": "2026-11-12T14:00", "drink": "Latte", "wouldReturn": null},
-        {"id": "preset-4", "cafeId": "metric", "purpose": "grab", "at": "2026-11-14T09:05", "drink": "Drip coffee", "wouldReturn": null},
-        {"id": "preset-5", "cafeId": "olive-oak", "purpose": "study", "at": "2026-11-18T13:20", "drink": "Matcha latte", "wouldReturn": null},
-        {"id": "preset-6", "cafeId": "post-card", "purpose": "social", "at": "2026-11-21T18:30", "drink": "Latte", "wouldReturn": null},
-        {"id": "preset-7", "cafeId": "dunkin", "purpose": "grab", "at": "2026-11-25T08:15", "drink": "Cold brew", "wouldReturn": null},
-        {"id": "preset-8", "cafeId": "paper-tiger", "purpose": "social", "at": "2026-11-29T16:45", "drink": "Chai", "wouldReturn": null},
-        {"id": "preset-9", "cafeId": "froth", "purpose": "study", "at": "2026-12-01T11:30", "drink": "Cold brew", "wouldReturn": null},
-        {"id": "preset-10", "cafeId": "bueno-days", "purpose": "study", "at": "2026-12-02T15:00", "drink": null, "wouldReturn": null},
-        {"id": "preset-11", "cafeId": "metric", "purpose": "grab", "at": "2026-12-03T08:50", "drink": "Latte", "wouldReturn": null},
-        {"id": "preset-12", "cafeId": "post-card", "purpose": "social", "at": "2026-12-04T19:00", "drink": "Matcha latte", "wouldReturn": null},
-        {"id": "preset-13", "cafeId": "paper-tiger", "purpose": "study", "at": "2026-12-05T14:10", "drink": "Matcha latte", "wouldReturn": null}
-      ]
-    },
-    "habit": {
-      "label": "Habit demo",
-      "desc": "Last 3 visits were all grab-and-go, so the app skips the “why” question.",
-      "lists": {
-        "study": [{"cafeId": "paper-tiger", "feel": "liked"}, {"cafeId": "olive-oak", "feel": "fine"}],
-        "social": [{"cafeId": "bueno-days", "feel": "liked"}],
-        "grab": [{"cafeId": "dunkin", "feel": "liked"}, {"cafeId": "matcha-loop", "feel": "liked"}, {"cafeId": "metric", "feel": "fine"}, {"cafeId": "starbucks", "feel": "disliked"}]
-      },
-      "visits": [
-        {"id": "preset-0", "cafeId": "paper-tiger", "purpose": "study", "at": "2026-11-10T15:00", "drink": "Matcha latte", "wouldReturn": null},
-        {"id": "preset-1", "cafeId": "olive-oak", "purpose": "study", "at": "2026-11-20T13:30", "drink": "Latte", "wouldReturn": null},
-        {"id": "preset-2", "cafeId": "dunkin", "purpose": "grab", "at": "2026-11-27T08:20", "drink": "Cold brew", "wouldReturn": null},
-        {"id": "preset-3", "cafeId": "matcha-loop", "purpose": "grab", "at": "2026-12-02T12:40", "drink": "Matcha latte", "wouldReturn": null},
-        {"id": "preset-4", "cafeId": "metric", "purpose": "grab", "at": "2026-12-04T08:55", "drink": "Drip coffee", "wouldReturn": null}
-      ]
-    },
-    "empty": {
-      "label": "Brand-new user",
-      "desc": "Nothing ranked yet. Shows empty states and the first comparisons.",
-      "lists": {
-        "study": [],
-        "social": [],
-        "grab": []
-      },
-      "visits": []
+  {
+   "id": "bueno-days",
+   "name": "Bueno Days",
+   "area": "Little Village",
+   "address": "2901 W Cermak Rd, Chicago, IL 60623",
+   "lat": 41.8517461,
+   "lng": -87.6995633,
+   "placeId": "ChIJMbPfLLIzDogRPnRaH57IxdU",
+   "tags": [
+    "Big tables",
+    "Music",
+    "Pan dulce"
+   ],
+   "layout": "square",
+   "noise": "lively",
+   "wait": 6
+  },
+  {
+   "id": "post-card",
+   "name": "Postcard",
+   "area": "West Loop",
+   "address": "170 N Morgan St, Chicago, IL 60607",
+   "lat": 41.8850011,
+   "lng": -87.6524784,
+   "placeId": "ChIJX3blq3ktDogRhxSSypiXYwI",
+   "tags": [
+    "Good lighting",
+    "Brunch crowd",
+    "Pastries"
+   ],
+   "layout": "square",
+   "noise": "lively",
+   "wait": 6
+  },
+  {
+   "id": "paper-tiger",
+   "name": "Paper Tiger Cafe",
+   "area": "Lincoln Park",
+   "address": "628 W Webster Ave, Chicago, IL 60614",
+   "lat": 41.9220066,
+   "lng": -87.6449534,
+   "placeId": "ChIJawtiYUPTD4gR0_NQk_ma89M",
+   "tags": [
+    "Matcha",
+    "Outlets",
+    "Quiet mornings"
+   ],
+   "layout": "long",
+   "noise": "quiet",
+   "wait": 7
+  },
+  {
+   "id": "good-ambler",
+   "name": "Good Ambler",
+   "area": "Fulton Market",
+   "address": "216 N Peoria St, Chicago, IL 60607",
+   "lat": 41.8862684,
+   "lng": -87.6502086,
+   "placeId": "ChIJDfFD0NItDogRWomokc_00D8",
+   "tags": [
+    "Good lighting",
+    "Plants",
+    "Laptop-friendly"
+   ],
+   "layout": "long",
+   "noise": "moderate",
+   "wait": 5
+  },
+  {
+   "id": "olive-oak",
+   "name": "Olive and Oak",
+   "area": "Lincoln Park",
+   "address": "955 W Webster Ave, Chicago, IL 60614",
+   "lat": 41.9216552,
+   "lng": -87.6531469,
+   "placeId": "ChIJiQk9fQDTD4gRWU-W3YwE1hc",
+   "tags": [
+    "Outlets",
+    "Fast Wi-Fi",
+    "Busy after 3pm"
+   ],
+   "layout": "square",
+   "noise": "quiet",
+   "wait": 6
+  },
+  {
+   "id": "froth",
+   "name": "Froth",
+   "area": "Near West Side",
+   "address": "1515 W Monroe St, Chicago, IL 60607",
+   "lat": 41.880083,
+   "lng": -87.6653982,
+   "placeId": "ChIJs4pZgnwtDogRH0aGcmcrXzI",
+   "tags": [
+    "Outlets",
+    "Quiet",
+    "Students"
+   ],
+   "layout": "long",
+   "noise": "quiet",
+   "wait": 5
+  },
+  {
+   "id": "marshalls-landing",
+   "name": "Marshall's Landing",
+   "area": "River North · The Mart",
+   "address": "222 W Merchandise Mart Plaza, 2nd floor, Chicago, IL 60654",
+   "lat": 41.8884096,
+   "lng": -87.6354498,
+   "placeId": "ChIJgSOI-rYsDogRgNSc-P2ppfo",
+   "tags": [
+    "Outlets",
+    "Lots of seats",
+    "River views"
+   ],
+   "layout": "square",
+   "noise": "quiet",
+   "wait": 4
+  },
+  {
+   "id": "wormhole",
+   "name": "Wormhole",
+   "area": "Wicker Park",
+   "address": "1462 N Milwaukee Ave, Chicago, IL 60622",
+   "lat": 41.9084133,
+   "lng": -87.6746028,
+   "placeId": "ChIJY473WcbSD4gRUo5DhCPezNs",
+   "tags": [
+    "Retro decor",
+    "Lively",
+    "Board games"
+   ],
+   "layout": "long",
+   "noise": "lively",
+   "wait": 6
+  },
+  {
+   "id": "metric",
+   "name": "Metric by Mili",
+   "area": "West Town",
+   "address": "2021 W Fulton St, Chicago, IL 60612",
+   "lat": 41.8864901,
+   "lng": -87.6783,
+   "placeId": "ChIJFe_FAUgtDogRNvsYZUbeFFk",
+   "tags": [
+    "Roastery",
+    "Quick stop",
+    "Pour-over"
+   ],
+   "layout": "kiosk",
+   "noise": "moderate",
+   "wait": 3
+  }
+ ],
+ "friendScores": {
+  "paper-tiger": {
+   "study": {
+    "maya": 9.5,
+    "priya": 9.1,
+    "leo": 8.8,
+    "nia": 8.7
+   },
+   "social": {
+    "jordan": 4.2,
+    "maya": 7.9,
+    "leo": 6
+   },
+   "grab": {
+    "priya": 7.4
+   }
+  },
+  "olive-oak": {
+   "study": {
+    "maya": 8.9,
+    "leo": 8.4,
+    "theo": 8.0
+   },
+   "social": {
+    "jordan": 7.1
+   },
+   "grab": {
+    "priya": 6.2,
+    "leo": 6.8
+   }
+  },
+  "bueno-days": {
+   "study": {
+    "maya": 7,
+    "leo": 4.1
+   },
+   "social": {
+    "jordan": 9.4,
+    "priya": 8.8,
+    "maya": 9,
+    "nia": 9.3
+   },
+   "grab": {
+    "priya": 5.5
+   }
+  },
+  "dunkin": {
+   "study": {
+    "leo": 5.2
+   },
+   "social": {
+    "jordan": 5.8
+   },
+   "grab": {
+    "priya": 9.5,
+    "maya": 9.2,
+    "leo": 8.9,
+    "jordan": 8.6,
+    "nia": 7.2
+   }
+  },
+  "good-ambler": {
+   "study": {
+    "maya": 8.1,
+    "priya": 5
+   },
+   "social": {
+    "jordan": 8.3,
+    "leo": 8,
+    "sam": 8.4
+   },
+   "grab": {
+    "priya": 7
+   }
+  },
+  "post-card": {
+   "study": {
+    "leo": 2.9
+   },
+   "social": {
+    "jordan": 9.1,
+    "leo": 8.7,
+    "priya": 6
+   },
+   "grab": {}
+  },
+  "metric": {
+   "study": {},
+   "social": {
+    "jordan": 3.8
+   },
+   "grab": {
+    "priya": 8.4,
+    "maya": 7.9,
+    "jordan": 8.1,
+    "sam": 8.6
+   }
+  },
+  "froth": {
+   "study": {
+    "maya": 9.3,
+    "leo": 9,
+    "priya": 8.6,
+    "sam": 8.1
+   },
+   "social": {
+    "jordan": 6.1
+   },
+   "grab": {
+    "leo": 6.4
+   }
+  },
+  "starbucks": {
+   "study": {
+    "priya": 6.8,
+    "maya": 7.2
+   },
+   "social": {
+    "jordan": 7.7,
+    "maya": 8
+   },
+   "grab": {
+    "priya": 7.6,
+    "leo": 4.4
+   }
+  },
+  "wormhole": {
+   "study": {
+    "leo": 5.1,
+    "sam": 7.8
+   },
+   "social": {
+    "jordan": 8.9,
+    "maya": 5.8,
+    "priya": 9.2,
+    "sam": 9.2
+   },
+   "grab": {}
+  },
+  "matcha-loop": {
+   "study": {},
+   "social": {},
+   "grab": {
+    "priya": 8.8,
+    "leo": 9,
+    "theo": 9.1
+   }
+  },
+  "marshalls-landing": {
+   "study": {
+    "maya": 9.5,
+    "leo": 9.4,
+    "sam": 9.0
+   },
+   "social": {
+    "jordan": 3.1
+   },
+   "grab": {}
+  }
+ },
+ "_factsNote": "Sample: each café's noise (quiet / moderate / lively) and wait (typical minutes to get your drink) are made up. Outlets and seats are counted from its sample floor plan.",
+ "_busynessNote": "Per café, one entry per hour (7am-9pm): level 0-100 and the % of people there for study / social / grab. Generated once from four hand-made daily curves, then frozen here.",
+ "busyness": {
+  "paper-tiger": [
+   {
+    "hour": 7,
+    "level": 33,
+    "mix": {
+     "study": 20,
+     "social": 5,
+     "grab": 75
     }
-  },
-  "_eventsNote": "SAMPLE: every event is made up. inDays is counted from today, so the demo never runs out of upcoming events. The cafés are real; these events are not.",
-  "events": [
-    {"id": "e1", "cafeId": "bueno-days", "kind": "music", "inDays": 1, "time": "7–9pm", "title": "Acoustic night", "blurb": "Two local guitarists, pan dulce on the counter."},
-    {"id": "e2", "cafeId": "paper-tiger", "kind": "study", "inDays": 2, "time": "9am–12pm", "title": "Quiet study morning", "blurb": "Phones down, outlets shared, one free refill."},
-    {"id": "e3", "cafeId": "wormhole", "kind": "meetup", "inDays": 3, "time": "6–8pm", "title": "Retro game meetup", "blurb": "Bring a friend; the console corner is open to all."},
-    {"id": "e4", "cafeId": "matcha-loop", "kind": "popup", "inDays": 4, "time": "11am–3pm", "title": "Seasonal matcha pop-up", "blurb": "A short menu of new matcha drinks to try."},
-    {"id": "e5", "cafeId": "good-ambler", "kind": "workshop", "inDays": 5, "time": "5–6:30pm", "title": "Latte art basics", "blurb": "Hands-on, small group; drinks included."},
-    {"id": "e6", "cafeId": "froth", "kind": "study", "inDays": 6, "time": "1–5pm", "title": "Finals study block", "blurb": "Long tables reserved for students."},
-    {"id": "e7", "cafeId": "post-card", "kind": "popup", "inDays": 8, "time": "10am–2pm", "title": "Bakery pop-up", "blurb": "A guest baker for one morning."},
-    {"id": "e8", "cafeId": "metric", "kind": "workshop", "inDays": 10, "time": "10–11am", "title": "Pour-over tasting", "blurb": "Three single origins side by side."},
-    {"id": "e9", "cafeId": "marshalls-landing", "kind": "meetup", "inDays": 12, "time": "5:30–7pm", "title": "Student founders meetup", "blurb": "Casual intros over coffee by the river windows."},
-    {"id": "e10", "cafeId": "wormhole", "kind": "music", "inDays": 14, "time": "8–10pm", "title": "Vinyl night", "blurb": "Bring a record; the house plays the rest."}
+   },
+   {
+    "hour": 8,
+    "level": 40,
+    "mix": {
+     "study": 40,
+     "social": 5,
+     "grab": 55
+    }
+   },
+   {
+    "hour": 9,
+    "level": 62,
+    "mix": {
+     "study": 70,
+     "social": 5,
+     "grab": 25
+    }
+   },
+   {
+    "hour": 10,
+    "level": 78,
+    "mix": {
+     "study": 80,
+     "social": 10,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 11,
+    "level": 66,
+    "mix": {
+     "study": 78,
+     "social": 12,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 12,
+    "level": 89,
+    "mix": {
+     "study": 45,
+     "social": 20,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 13,
+    "level": 79,
+    "mix": {
+     "study": 70,
+     "social": 20,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 72,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 15,
+    "level": 78,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 16,
+    "level": 55,
+    "mix": {
+     "study": 72,
+     "social": 20,
+     "grab": 8
+    }
+   },
+   {
+    "hour": 17,
+    "level": 42,
+    "mix": {
+     "study": 55,
+     "social": 35,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 18,
+    "level": 33,
+    "mix": {
+     "study": 45,
+     "social": 45,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 19,
+    "level": 37,
+    "mix": {
+     "study": 40,
+     "social": 55,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 20,
+    "level": 16,
+    "mix": {
+     "study": 45,
+     "social": 50,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 21,
+    "level": 9,
+    "mix": {
+     "study": 50,
+     "social": 45,
+     "grab": 5
+    }
+   }
+  ],
+  "olive-oak": [
+   {
+    "hour": 7,
+    "level": 28,
+    "mix": {
+     "study": 20,
+     "social": 5,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 8,
+    "level": 52,
+    "mix": {
+     "study": 40,
+     "social": 5,
+     "grab": 55
+    }
+   },
+   {
+    "hour": 9,
+    "level": 58,
+    "mix": {
+     "study": 70,
+     "social": 5,
+     "grab": 25
+    }
+   },
+   {
+    "hour": 10,
+    "level": 74,
+    "mix": {
+     "study": 80,
+     "social": 10,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 11,
+    "level": 79,
+    "mix": {
+     "study": 78,
+     "social": 12,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 12,
+    "level": 76,
+    "mix": {
+     "study": 45,
+     "social": 20,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 13,
+    "level": 84,
+    "mix": {
+     "study": 70,
+     "social": 20,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 86,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 15,
+    "level": 67,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 16,
+    "level": 70,
+    "mix": {
+     "study": 72,
+     "social": 20,
+     "grab": 8
+    }
+   },
+   {
+    "hour": 17,
+    "level": 47,
+    "mix": {
+     "study": 55,
+     "social": 35,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 18,
+    "level": 42,
+    "mix": {
+     "study": 45,
+     "social": 45,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 19,
+    "level": 37,
+    "mix": {
+     "study": 40,
+     "social": 55,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 20,
+    "level": 30,
+    "mix": {
+     "study": 45,
+     "social": 50,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 21,
+    "level": 14,
+    "mix": {
+     "study": 50,
+     "social": 45,
+     "grab": 5
+    }
+   }
+  ],
+  "bueno-days": [
+   {
+    "hour": 7,
+    "level": 8,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 8,
+    "level": 24,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 9,
+    "level": 32,
+    "mix": {
+     "study": 30,
+     "social": 30,
+     "grab": 40
+    }
+   },
+   {
+    "hour": 10,
+    "level": 41,
+    "mix": {
+     "study": 35,
+     "social": 45,
+     "grab": 20
+    }
+   },
+   {
+    "hour": 11,
+    "level": 47,
+    "mix": {
+     "study": 25,
+     "social": 60,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 12,
+    "level": 72,
+    "mix": {
+     "study": 10,
+     "social": 70,
+     "grab": 20
+    }
+   },
+   {
+    "hour": 13,
+    "level": 71,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 51,
+    "mix": {
+     "study": 30,
+     "social": 60,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 15,
+    "level": 61,
+    "mix": {
+     "study": 25,
+     "social": 65,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 16,
+    "level": 58,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 17,
+    "level": 79,
+    "mix": {
+     "study": 5,
+     "social": 90,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 18,
+    "level": 90,
+    "mix": {
+     "study": 5,
+     "social": 92,
+     "grab": 3
+    }
+   },
+   {
+    "hour": 19,
+    "level": 100,
+    "mix": {
+     "study": 3,
+     "social": 95,
+     "grab": 2
+    }
+   },
+   {
+    "hour": 20,
+    "level": 85,
+    "mix": {
+     "study": 2,
+     "social": 96,
+     "grab": 2
+    }
+   },
+   {
+    "hour": 21,
+    "level": 58,
+    "mix": {
+     "study": 2,
+     "social": 96,
+     "grab": 2
+    }
+   }
+  ],
+  "dunkin": [
+   {
+    "hour": 7,
+    "level": 78,
+    "mix": {
+     "study": 5,
+     "social": 5,
+     "grab": 90
+    }
+   },
+   {
+    "hour": 8,
+    "level": 100,
+    "mix": {
+     "study": 5,
+     "social": 5,
+     "grab": 90
+    }
+   },
+   {
+    "hour": 9,
+    "level": 86,
+    "mix": {
+     "study": 10,
+     "social": 5,
+     "grab": 85
+    }
+   },
+   {
+    "hour": 10,
+    "level": 59,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 11,
+    "level": 43,
+    "mix": {
+     "study": 10,
+     "social": 15,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 12,
+    "level": 84,
+    "mix": {
+     "study": 5,
+     "social": 15,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 13,
+    "level": 74,
+    "mix": {
+     "study": 10,
+     "social": 15,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 14,
+    "level": 41,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 15,
+    "level": 54,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 16,
+    "level": 62,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 17,
+    "level": 37,
+    "mix": {
+     "study": 5,
+     "social": 15,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 18,
+    "level": 24,
+    "mix": {
+     "study": 5,
+     "social": 20,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 19,
+    "level": 11,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 20,
+    "level": 3,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 21,
+    "level": 3,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   }
+  ],
+  "good-ambler": [
+   {
+    "hour": 7,
+    "level": 38,
+    "mix": {
+     "study": 15,
+     "social": 10,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 8,
+    "level": 42,
+    "mix": {
+     "study": 25,
+     "social": 10,
+     "grab": 65
+    }
+   },
+   {
+    "hour": 9,
+    "level": 49,
+    "mix": {
+     "study": 50,
+     "social": 15,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 10,
+    "level": 56,
+    "mix": {
+     "study": 55,
+     "social": 30,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 11,
+    "level": 57,
+    "mix": {
+     "study": 45,
+     "social": 40,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 12,
+    "level": 92,
+    "mix": {
+     "study": 20,
+     "social": 45,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 13,
+    "level": 78,
+    "mix": {
+     "study": 40,
+     "social": 45,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 14,
+    "level": 69,
+    "mix": {
+     "study": 55,
+     "social": 35,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 15,
+    "level": 66,
+    "mix": {
+     "study": 50,
+     "social": 40,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 16,
+    "level": 67,
+    "mix": {
+     "study": 35,
+     "social": 55,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 17,
+    "level": 62,
+    "mix": {
+     "study": 20,
+     "social": 70,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 18,
+    "level": 66,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 19,
+    "level": 51,
+    "mix": {
+     "study": 10,
+     "social": 80,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 20,
+    "level": 26,
+    "mix": {
+     "study": 10,
+     "social": 82,
+     "grab": 8
+    }
+   },
+   {
+    "hour": 21,
+    "level": 7,
+    "mix": {
+     "study": 10,
+     "social": 82,
+     "grab": 8
+    }
+   }
+  ],
+  "post-card": [
+   {
+    "hour": 7,
+    "level": 9,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 8,
+    "level": 28,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 9,
+    "level": 27,
+    "mix": {
+     "study": 30,
+     "social": 30,
+     "grab": 40
+    }
+   },
+   {
+    "hour": 10,
+    "level": 44,
+    "mix": {
+     "study": 35,
+     "social": 45,
+     "grab": 20
+    }
+   },
+   {
+    "hour": 11,
+    "level": 51,
+    "mix": {
+     "study": 25,
+     "social": 60,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 12,
+    "level": 83,
+    "mix": {
+     "study": 10,
+     "social": 70,
+     "grab": 20
+    }
+   },
+   {
+    "hour": 13,
+    "level": 72,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 63,
+    "mix": {
+     "study": 30,
+     "social": 60,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 15,
+    "level": 58,
+    "mix": {
+     "study": 25,
+     "social": 65,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 16,
+    "level": 61,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 17,
+    "level": 89,
+    "mix": {
+     "study": 5,
+     "social": 90,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 18,
+    "level": 84,
+    "mix": {
+     "study": 5,
+     "social": 92,
+     "grab": 3
+    }
+   },
+   {
+    "hour": 19,
+    "level": 99,
+    "mix": {
+     "study": 3,
+     "social": 95,
+     "grab": 2
+    }
+   },
+   {
+    "hour": 20,
+    "level": 92,
+    "mix": {
+     "study": 2,
+     "social": 96,
+     "grab": 2
+    }
+   },
+   {
+    "hour": 21,
+    "level": 59,
+    "mix": {
+     "study": 2,
+     "social": 96,
+     "grab": 2
+    }
+   }
+  ],
+  "metric": [
+   {
+    "hour": 7,
+    "level": 68,
+    "mix": {
+     "study": 5,
+     "social": 5,
+     "grab": 90
+    }
+   },
+   {
+    "hour": 8,
+    "level": 95,
+    "mix": {
+     "study": 5,
+     "social": 5,
+     "grab": 90
+    }
+   },
+   {
+    "hour": 9,
+    "level": 88,
+    "mix": {
+     "study": 10,
+     "social": 5,
+     "grab": 85
+    }
+   },
+   {
+    "hour": 10,
+    "level": 47,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 11,
+    "level": 54,
+    "mix": {
+     "study": 10,
+     "social": 15,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 12,
+    "level": 83,
+    "mix": {
+     "study": 5,
+     "social": 15,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 13,
+    "level": 69,
+    "mix": {
+     "study": 10,
+     "social": 15,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 14,
+    "level": 49,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 15,
+    "level": 43,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 16,
+    "level": 51,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 17,
+    "level": 34,
+    "mix": {
+     "study": 5,
+     "social": 15,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 18,
+    "level": 18,
+    "mix": {
+     "study": 5,
+     "social": 20,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 19,
+    "level": 5,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 20,
+    "level": 9,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 21,
+    "level": 10,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   }
+  ],
+  "froth": [
+   {
+    "hour": 7,
+    "level": 17,
+    "mix": {
+     "study": 20,
+     "social": 5,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 8,
+    "level": 51,
+    "mix": {
+     "study": 40,
+     "social": 5,
+     "grab": 55
+    }
+   },
+   {
+    "hour": 9,
+    "level": 69,
+    "mix": {
+     "study": 70,
+     "social": 5,
+     "grab": 25
+    }
+   },
+   {
+    "hour": 10,
+    "level": 70,
+    "mix": {
+     "study": 80,
+     "social": 10,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 11,
+    "level": 72,
+    "mix": {
+     "study": 78,
+     "social": 12,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 12,
+    "level": 86,
+    "mix": {
+     "study": 45,
+     "social": 20,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 13,
+    "level": 85,
+    "mix": {
+     "study": 70,
+     "social": 20,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 84,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 15,
+    "level": 66,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 16,
+    "level": 56,
+    "mix": {
+     "study": 72,
+     "social": 20,
+     "grab": 8
+    }
+   },
+   {
+    "hour": 17,
+    "level": 45,
+    "mix": {
+     "study": 55,
+     "social": 35,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 18,
+    "level": 36,
+    "mix": {
+     "study": 45,
+     "social": 45,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 19,
+    "level": 31,
+    "mix": {
+     "study": 40,
+     "social": 55,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 20,
+    "level": 34,
+    "mix": {
+     "study": 45,
+     "social": 50,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 21,
+    "level": 16,
+    "mix": {
+     "study": 50,
+     "social": 45,
+     "grab": 5
+    }
+   }
+  ],
+  "starbucks": [
+   {
+    "hour": 7,
+    "level": 25,
+    "mix": {
+     "study": 15,
+     "social": 10,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 8,
+    "level": 46,
+    "mix": {
+     "study": 25,
+     "social": 10,
+     "grab": 65
+    }
+   },
+   {
+    "hour": 9,
+    "level": 55,
+    "mix": {
+     "study": 50,
+     "social": 15,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 10,
+    "level": 64,
+    "mix": {
+     "study": 55,
+     "social": 30,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 11,
+    "level": 66,
+    "mix": {
+     "study": 45,
+     "social": 40,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 12,
+    "level": 84,
+    "mix": {
+     "study": 20,
+     "social": 45,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 13,
+    "level": 80,
+    "mix": {
+     "study": 40,
+     "social": 45,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 14,
+    "level": 71,
+    "mix": {
+     "study": 55,
+     "social": 35,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 15,
+    "level": 64,
+    "mix": {
+     "study": 50,
+     "social": 40,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 16,
+    "level": 52,
+    "mix": {
+     "study": 35,
+     "social": 55,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 17,
+    "level": 59,
+    "mix": {
+     "study": 20,
+     "social": 70,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 18,
+    "level": 57,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 19,
+    "level": 37,
+    "mix": {
+     "study": 10,
+     "social": 80,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 20,
+    "level": 30,
+    "mix": {
+     "study": 10,
+     "social": 82,
+     "grab": 8
+    }
+   },
+   {
+    "hour": 21,
+    "level": 13,
+    "mix": {
+     "study": 10,
+     "social": 82,
+     "grab": 8
+    }
+   }
+  ],
+  "wormhole": [
+   {
+    "hour": 7,
+    "level": 23,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 8,
+    "level": 22,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 9,
+    "level": 43,
+    "mix": {
+     "study": 30,
+     "social": 30,
+     "grab": 40
+    }
+   },
+   {
+    "hour": 10,
+    "level": 37,
+    "mix": {
+     "study": 35,
+     "social": 45,
+     "grab": 20
+    }
+   },
+   {
+    "hour": 11,
+    "level": 53,
+    "mix": {
+     "study": 25,
+     "social": 60,
+     "grab": 15
+    }
+   },
+   {
+    "hour": 12,
+    "level": 70,
+    "mix": {
+     "study": 10,
+     "social": 70,
+     "grab": 20
+    }
+   },
+   {
+    "hour": 13,
+    "level": 69,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 57,
+    "mix": {
+     "study": 30,
+     "social": 60,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 15,
+    "level": 55,
+    "mix": {
+     "study": 25,
+     "social": 65,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 16,
+    "level": 64,
+    "mix": {
+     "study": 15,
+     "social": 75,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 17,
+    "level": 76,
+    "mix": {
+     "study": 5,
+     "social": 90,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 18,
+    "level": 86,
+    "mix": {
+     "study": 5,
+     "social": 92,
+     "grab": 3
+    }
+   },
+   {
+    "hour": 19,
+    "level": 90,
+    "mix": {
+     "study": 3,
+     "social": 95,
+     "grab": 2
+    }
+   },
+   {
+    "hour": 20,
+    "level": 81,
+    "mix": {
+     "study": 2,
+     "social": 96,
+     "grab": 2
+    }
+   },
+   {
+    "hour": 21,
+    "level": 65,
+    "mix": {
+     "study": 2,
+     "social": 96,
+     "grab": 2
+    }
+   }
+  ],
+  "matcha-loop": [
+   {
+    "hour": 7,
+    "level": 78,
+    "mix": {
+     "study": 5,
+     "social": 5,
+     "grab": 90
+    }
+   },
+   {
+    "hour": 8,
+    "level": 87,
+    "mix": {
+     "study": 5,
+     "social": 5,
+     "grab": 90
+    }
+   },
+   {
+    "hour": 9,
+    "level": 83,
+    "mix": {
+     "study": 10,
+     "social": 5,
+     "grab": 85
+    }
+   },
+   {
+    "hour": 10,
+    "level": 57,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 11,
+    "level": 44,
+    "mix": {
+     "study": 10,
+     "social": 15,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 12,
+    "level": 95,
+    "mix": {
+     "study": 5,
+     "social": 15,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 13,
+    "level": 66,
+    "mix": {
+     "study": 10,
+     "social": 15,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 14,
+    "level": 35,
+    "mix": {
+     "study": 15,
+     "social": 15,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 15,
+    "level": 41,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 16,
+    "level": 55,
+    "mix": {
+     "study": 10,
+     "social": 10,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 17,
+    "level": 35,
+    "mix": {
+     "study": 5,
+     "social": 15,
+     "grab": 80
+    }
+   },
+   {
+    "hour": 18,
+    "level": 23,
+    "mix": {
+     "study": 5,
+     "social": 20,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 19,
+    "level": 12,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 20,
+    "level": 7,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   },
+   {
+    "hour": 21,
+    "level": 5,
+    "mix": {
+     "study": 5,
+     "social": 25,
+     "grab": 70
+    }
+   }
+  ],
+  "marshalls-landing": [
+   {
+    "hour": 7,
+    "level": 29,
+    "mix": {
+     "study": 20,
+     "social": 5,
+     "grab": 75
+    }
+   },
+   {
+    "hour": 8,
+    "level": 47,
+    "mix": {
+     "study": 40,
+     "social": 5,
+     "grab": 55
+    }
+   },
+   {
+    "hour": 9,
+    "level": 58,
+    "mix": {
+     "study": 70,
+     "social": 5,
+     "grab": 25
+    }
+   },
+   {
+    "hour": 10,
+    "level": 64,
+    "mix": {
+     "study": 80,
+     "social": 10,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 11,
+    "level": 79,
+    "mix": {
+     "study": 78,
+     "social": 12,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 12,
+    "level": 87,
+    "mix": {
+     "study": 45,
+     "social": 20,
+     "grab": 35
+    }
+   },
+   {
+    "hour": 13,
+    "level": 76,
+    "mix": {
+     "study": 70,
+     "social": 20,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 14,
+    "level": 83,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 15,
+    "level": 77,
+    "mix": {
+     "study": 80,
+     "social": 15,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 16,
+    "level": 62,
+    "mix": {
+     "study": 72,
+     "social": 20,
+     "grab": 8
+    }
+   },
+   {
+    "hour": 17,
+    "level": 53,
+    "mix": {
+     "study": 55,
+     "social": 35,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 18,
+    "level": 48,
+    "mix": {
+     "study": 45,
+     "social": 45,
+     "grab": 10
+    }
+   },
+   {
+    "hour": 19,
+    "level": 29,
+    "mix": {
+     "study": 40,
+     "social": 55,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 20,
+    "level": 22,
+    "mix": {
+     "study": 45,
+     "social": 50,
+     "grab": 5
+    }
+   },
+   {
+    "hour": 21,
+    "level": 3,
+    "mix": {
+     "study": 50,
+     "social": 45,
+     "grab": 5
+    }
+   }
   ]
+ },
+ "_floorPlansNote": "Hard-coded layouts on a 300 x 220 grid. Kinds: window, table2, table4, bar (n seats), sofa, counter, outlet, restroom, door.",
+ "floorPlans": {
+  "long": [
+   {
+    "k": "window",
+    "x": 10,
+    "y": 4,
+    "w": 280,
+    "h": 6
+   },
+   {
+    "k": "table2",
+    "x": 22,
+    "y": 26
+   },
+   {
+    "k": "table2",
+    "x": 72,
+    "y": 26
+   },
+   {
+    "k": "table2",
+    "x": 122,
+    "y": 26
+   },
+   {
+    "k": "table2",
+    "x": 172,
+    "y": 26
+   },
+   {
+    "k": "outlet",
+    "x": 46,
+    "y": 14
+   },
+   {
+    "k": "outlet",
+    "x": 146,
+    "y": 14
+   },
+   {
+    "k": "table4",
+    "x": 30,
+    "y": 92
+   },
+   {
+    "k": "table4",
+    "x": 110,
+    "y": 92
+   },
+   {
+    "k": "outlet",
+    "x": 90,
+    "y": 118
+   },
+   {
+    "k": "sofa",
+    "x": 22,
+    "y": 160,
+    "w": 120,
+    "h": 30
+   },
+   {
+    "k": "outlet",
+    "x": 150,
+    "y": 176
+   },
+   {
+    "k": "counter",
+    "x": 220,
+    "y": 30,
+    "w": 66,
+    "h": 110,
+    "label": "Order"
+   },
+   {
+    "k": "bar",
+    "x": 164,
+    "y": 160,
+    "n": 3
+   },
+   {
+    "k": "restroom",
+    "x": 264,
+    "y": 178
+   },
+   {
+    "k": "door",
+    "x": 196,
+    "y": 212,
+    "w": 40
+   }
+  ],
+  "square": [
+   {
+    "k": "window",
+    "x": 4,
+    "y": 20,
+    "w": 6,
+    "h": 170,
+    "vertical": true
+   },
+   {
+    "k": "table2",
+    "x": 24,
+    "y": 24
+   },
+   {
+    "k": "table2",
+    "x": 24,
+    "y": 78
+   },
+   {
+    "k": "table2",
+    "x": 24,
+    "y": 132
+   },
+   {
+    "k": "outlet",
+    "x": 14,
+    "y": 56
+   },
+   {
+    "k": "outlet",
+    "x": 14,
+    "y": 110
+   },
+   {
+    "k": "table4",
+    "x": 96,
+    "y": 40
+   },
+   {
+    "k": "table4",
+    "x": 96,
+    "y": 120
+   },
+   {
+    "k": "table4",
+    "x": 168,
+    "y": 40
+   },
+   {
+    "k": "outlet",
+    "x": 158,
+    "y": 110
+   },
+   {
+    "k": "sofa",
+    "x": 160,
+    "y": 140,
+    "w": 60,
+    "h": 50
+   },
+   {
+    "k": "counter",
+    "x": 238,
+    "y": 10,
+    "w": 52,
+    "h": 120,
+    "label": "Order"
+   },
+   {
+    "k": "restroom",
+    "x": 254,
+    "y": 160
+   },
+   {
+    "k": "door",
+    "x": 110,
+    "y": 212,
+    "w": 44
+   }
+  ],
+  "kiosk": [
+   {
+    "k": "window",
+    "x": 10,
+    "y": 4,
+    "w": 280,
+    "h": 6
+   },
+   {
+    "k": "counter",
+    "x": 20,
+    "y": 20,
+    "w": 260,
+    "h": 40,
+    "label": "Order · Pick-up"
+   },
+   {
+    "k": "bar",
+    "x": 20,
+    "y": 82,
+    "n": 6
+   },
+   {
+    "k": "outlet",
+    "x": 150,
+    "y": 74
+   },
+   {
+    "k": "table2",
+    "x": 30,
+    "y": 140
+   },
+   {
+    "k": "table2",
+    "x": 90,
+    "y": 140
+   },
+   {
+    "k": "restroom",
+    "x": 250,
+    "y": 150
+   },
+   {
+    "k": "door",
+    "x": 150,
+    "y": 212,
+    "w": 50
+   }
+  ]
+ },
+ "_presetsNote": "Starting states for the hidden Reset demo menu. lists[purpose] is ordered best to worst; visits are records {id, cafeId, purpose, at, drink, wouldReturn}, oldest first; at is a local date-time (Nov–Dec 2026, sample) and is turned into a timestamp on load. Each preset also sets your friends and pending requests (see users).",
+ "presets": {
+  "standard": {
+   "label": "Standard demo",
+   "desc": "Study list has 4 cafés (1 away from scores). Mixed recent visits.",
+   "lists": {
+    "study": [
+     {
+      "cafeId": "paper-tiger",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "froth",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "olive-oak",
+      "feel": "fine"
+     },
+     {
+      "cafeId": "bueno-days",
+      "feel": "disliked"
+     }
+    ],
+    "social": [
+     {
+      "cafeId": "bueno-days",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "post-card",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "paper-tiger",
+      "feel": "fine"
+     }
+    ],
+    "grab": [
+     {
+      "cafeId": "dunkin",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "metric",
+      "feel": "fine"
+     }
+    ]
+   },
+   "visits": [
+    {
+     "id": "preset-0",
+     "cafeId": "paper-tiger",
+     "purpose": "study",
+     "at": "2026-11-03T15:30",
+     "drink": "Matcha latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-1",
+     "cafeId": "dunkin",
+     "purpose": "grab",
+     "at": "2026-11-05T08:40",
+     "drink": "Cold brew",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-2",
+     "cafeId": "bueno-days",
+     "purpose": "social",
+     "at": "2026-11-08T17:10",
+     "drink": "Horchata latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-3",
+     "cafeId": "froth",
+     "purpose": "study",
+     "at": "2026-11-12T14:00",
+     "drink": "Latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-4",
+     "cafeId": "metric",
+     "purpose": "grab",
+     "at": "2026-11-14T09:05",
+     "drink": "Drip coffee",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-5",
+     "cafeId": "olive-oak",
+     "purpose": "study",
+     "at": "2026-11-18T13:20",
+     "drink": "Matcha latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-6",
+     "cafeId": "post-card",
+     "purpose": "social",
+     "at": "2026-11-21T18:30",
+     "drink": "Latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-7",
+     "cafeId": "dunkin",
+     "purpose": "grab",
+     "at": "2026-11-25T08:15",
+     "drink": "Cold brew",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-8",
+     "cafeId": "paper-tiger",
+     "purpose": "social",
+     "at": "2026-11-29T16:45",
+     "drink": "Chai",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-9",
+     "cafeId": "froth",
+     "purpose": "study",
+     "at": "2026-12-01T11:30",
+     "drink": "Cold brew",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-10",
+     "cafeId": "bueno-days",
+     "purpose": "study",
+     "at": "2026-12-02T15:00",
+     "drink": null,
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-11",
+     "cafeId": "metric",
+     "purpose": "grab",
+     "at": "2026-12-03T08:50",
+     "drink": "Latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-12",
+     "cafeId": "post-card",
+     "purpose": "social",
+     "at": "2026-12-04T19:00",
+     "drink": "Matcha latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-13",
+     "cafeId": "paper-tiger",
+     "purpose": "study",
+     "at": "2026-12-05T14:10",
+     "drink": "Matcha latte",
+     "wouldReturn": null
+    }
+   ],
+   "friends": [
+    "maya",
+    "jordan",
+    "priya",
+    "leo"
+   ],
+   "incoming": [
+    "nia"
+   ]
+  },
+  "habit": {
+   "label": "Habit demo",
+   "desc": "Last 3 visits were all grab-and-go, so the app skips the “why” question.",
+   "lists": {
+    "study": [
+     {
+      "cafeId": "paper-tiger",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "olive-oak",
+      "feel": "fine"
+     }
+    ],
+    "social": [
+     {
+      "cafeId": "bueno-days",
+      "feel": "liked"
+     }
+    ],
+    "grab": [
+     {
+      "cafeId": "dunkin",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "matcha-loop",
+      "feel": "liked"
+     },
+     {
+      "cafeId": "metric",
+      "feel": "fine"
+     },
+     {
+      "cafeId": "starbucks",
+      "feel": "disliked"
+     }
+    ]
+   },
+   "visits": [
+    {
+     "id": "preset-0",
+     "cafeId": "paper-tiger",
+     "purpose": "study",
+     "at": "2026-11-10T15:00",
+     "drink": "Matcha latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-1",
+     "cafeId": "olive-oak",
+     "purpose": "study",
+     "at": "2026-11-20T13:30",
+     "drink": "Latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-2",
+     "cafeId": "dunkin",
+     "purpose": "grab",
+     "at": "2026-11-27T08:20",
+     "drink": "Cold brew",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-3",
+     "cafeId": "matcha-loop",
+     "purpose": "grab",
+     "at": "2026-12-02T12:40",
+     "drink": "Matcha latte",
+     "wouldReturn": null
+    },
+    {
+     "id": "preset-4",
+     "cafeId": "metric",
+     "purpose": "grab",
+     "at": "2026-12-04T08:55",
+     "drink": "Drip coffee",
+     "wouldReturn": null
+    }
+   ],
+   "friends": [
+    "maya",
+    "jordan",
+    "priya",
+    "leo"
+   ],
+   "incoming": [
+    "nia"
+   ]
+  },
+  "empty": {
+   "label": "Brand-new user",
+   "desc": "Nothing ranked yet. Shows empty states and the first comparisons.",
+   "lists": {
+    "study": [],
+    "social": [],
+    "grab": []
+   },
+   "visits": [],
+   "friends": [],
+   "incoming": [
+    "nia"
+   ]
+  }
+ },
+ "_eventsNote": "SAMPLE: every event is made up. inDays is counted from today, so the demo never runs out of upcoming events. The cafés are real; these events are not.",
+ "events": [
+  {
+   "id": "e1",
+   "cafeId": "bueno-days",
+   "kind": "music",
+   "inDays": 1,
+   "time": "7–9pm",
+   "title": "Acoustic night",
+   "blurb": "Two local guitarists, pan dulce on the counter."
+  },
+  {
+   "id": "e2",
+   "cafeId": "paper-tiger",
+   "kind": "study",
+   "inDays": 2,
+   "time": "9am–12pm",
+   "title": "Quiet study morning",
+   "blurb": "Phones down, outlets shared, one free refill."
+  },
+  {
+   "id": "e3",
+   "cafeId": "wormhole",
+   "kind": "meetup",
+   "inDays": 3,
+   "time": "6–8pm",
+   "title": "Retro game meetup",
+   "blurb": "Bring a friend; the console corner is open to all."
+  },
+  {
+   "id": "e4",
+   "cafeId": "matcha-loop",
+   "kind": "popup",
+   "inDays": 4,
+   "time": "11am–3pm",
+   "title": "Seasonal matcha pop-up",
+   "blurb": "A short menu of new matcha drinks to try."
+  },
+  {
+   "id": "e5",
+   "cafeId": "good-ambler",
+   "kind": "workshop",
+   "inDays": 5,
+   "time": "5–6:30pm",
+   "title": "Latte art basics",
+   "blurb": "Hands-on, small group; drinks included."
+  },
+  {
+   "id": "e6",
+   "cafeId": "froth",
+   "kind": "study",
+   "inDays": 6,
+   "time": "1–5pm",
+   "title": "Finals study block",
+   "blurb": "Long tables reserved for students."
+  },
+  {
+   "id": "e7",
+   "cafeId": "post-card",
+   "kind": "popup",
+   "inDays": 8,
+   "time": "10am–2pm",
+   "title": "Bakery pop-up",
+   "blurb": "A guest baker for one morning."
+  },
+  {
+   "id": "e8",
+   "cafeId": "metric",
+   "kind": "workshop",
+   "inDays": 10,
+   "time": "10–11am",
+   "title": "Pour-over tasting",
+   "blurb": "Three single origins side by side."
+  },
+  {
+   "id": "e9",
+   "cafeId": "marshalls-landing",
+   "kind": "meetup",
+   "inDays": 12,
+   "time": "5:30–7pm",
+   "title": "Student founders meetup",
+   "blurb": "Casual intros over coffee by the river windows."
+  },
+  {
+   "id": "e10",
+   "cafeId": "wormhole",
+   "kind": "music",
+   "inDays": 14,
+   "time": "8–10pm",
+   "title": "Vinyl night",
+   "blurb": "Bring a record; the house plays the rest."
+  }
+ ],
+ "_usersNote": "DEMO ACCOUNTS. None of these people are real. Maya, Jordan, Priya and Leo start as your friends; Nia has sent you a request; Sam (demo account) accepts friend requests automatically so you can test adding a friend; Theo leaves requests pending. Usernames are unique.",
+ "users": [
+  {
+   "id": "maya",
+   "username": "maya.reads",
+   "name": "Maya",
+   "area": "Lincoln Park",
+   "bio": "Law school reading marathons. Will trade a window seat for an outlet.",
+   "drink": "Matcha latte",
+   "joined": "2026-09"
+  },
+  {
+   "id": "jordan",
+   "username": "jordan.k",
+   "name": "Jordan",
+   "area": "Bronzeville",
+   "bio": "Here for the people-watching and the pastry case.",
+   "drink": "Horchata latte",
+   "joined": "2026-09"
+  },
+  {
+   "id": "priya",
+   "username": "priya.p",
+   "name": "Priya",
+   "area": "The Loop",
+   "bio": "Green Line commuter. Coffee in hand, always running.",
+   "drink": "Cold brew",
+   "joined": "2026-10"
+  },
+  {
+   "id": "leo",
+   "username": "leo.lattes",
+   "name": "Leo",
+   "area": "West Loop",
+   "bio": "Rates latte art. Strictly.",
+   "drink": "Latte",
+   "joined": "2026-10"
+  },
+  {
+   "id": "sam",
+   "username": "sam.sips",
+   "name": "Sam Rivera",
+   "area": "Wicker Park",
+   "bio": "Cold brew, a sketchbook and the window seat at Wormhole.",
+   "drink": "Cold brew",
+   "joined": "2026-11",
+   "autoAccept": true
+  },
+  {
+   "id": "nia",
+   "username": "nia.brews",
+   "name": "Nia",
+   "area": "Hyde Park",
+   "bio": "Chai first, questions later. Hunting for the quietest study table in the city.",
+   "drink": "Chai",
+   "joined": "2026-11"
+  },
+  {
+   "id": "theo",
+   "username": "theo.tea",
+   "name": "Theo",
+   "area": "Fulton Market",
+   "bio": "Tea over coffee. Will argue about it.",
+   "drink": "Tea",
+   "joined": "2026-11"
+  }
+ ],
+ "_friendPhotosNote": "SAMPLE PHOTOS: drink illustrations in assets/sample-drinks/, standing in for photos friends shared. Replace the files to use real photos.",
+ "friendPhotos": [
+  {
+   "id": "fp1",
+   "userId": "maya",
+   "cafeId": "paper-tiger",
+   "drink": "Matcha latte",
+   "img": "assets/sample-drinks/matcha-latte.svg",
+   "at": "2026-11-30",
+   "purpose": "study"
+  },
+  {
+   "id": "fp2",
+   "userId": "maya",
+   "cafeId": "olive-oak",
+   "drink": "Latte",
+   "img": "assets/sample-drinks/latte.svg",
+   "at": "2026-11-22",
+   "purpose": "study"
+  },
+  {
+   "id": "fp3",
+   "userId": "jordan",
+   "cafeId": "bueno-days",
+   "drink": "Horchata latte",
+   "img": "assets/sample-drinks/horchata-latte.svg",
+   "at": "2026-12-01",
+   "purpose": "social"
+  },
+  {
+   "id": "fp4",
+   "userId": "jordan",
+   "cafeId": "post-card",
+   "drink": "Cappuccino",
+   "img": "assets/sample-drinks/cappuccino.svg",
+   "at": "2026-11-18",
+   "purpose": "social"
+  },
+  {
+   "id": "fp5",
+   "userId": "priya",
+   "cafeId": "dunkin",
+   "drink": "Cold brew",
+   "img": "assets/sample-drinks/cold-brew.svg",
+   "at": "2026-12-02",
+   "purpose": "grab"
+  },
+  {
+   "id": "fp6",
+   "userId": "priya",
+   "cafeId": "metric",
+   "drink": "Iced latte",
+   "img": "assets/sample-drinks/iced-latte.svg",
+   "at": "2026-11-26",
+   "purpose": "grab"
+  },
+  {
+   "id": "fp7",
+   "userId": "leo",
+   "cafeId": "paper-tiger",
+   "drink": "Latte",
+   "img": "assets/sample-drinks/latte.svg",
+   "at": "2026-11-27",
+   "purpose": "study"
+  },
+  {
+   "id": "fp8",
+   "userId": "leo",
+   "cafeId": "froth",
+   "drink": "Cappuccino",
+   "img": "assets/sample-drinks/cappuccino.svg",
+   "at": "2026-12-03",
+   "purpose": "study"
+  },
+  {
+   "id": "fp9",
+   "userId": "sam",
+   "cafeId": "wormhole",
+   "drink": "Cold brew",
+   "img": "assets/sample-drinks/cold-brew.svg",
+   "at": "2026-12-04",
+   "purpose": "social"
+  },
+  {
+   "id": "fp10",
+   "userId": "sam",
+   "cafeId": "good-ambler",
+   "drink": "Espresso",
+   "img": "assets/sample-drinks/espresso.svg",
+   "at": "2026-11-29",
+   "purpose": "social"
+  },
+  {
+   "id": "fp11",
+   "userId": "sam",
+   "cafeId": "marshalls-landing",
+   "drink": "Matcha latte",
+   "img": "assets/sample-drinks/matcha-latte.svg",
+   "at": "2026-11-20",
+   "purpose": "study"
+  },
+  {
+   "id": "fp12",
+   "userId": "nia",
+   "cafeId": "paper-tiger",
+   "drink": "Chai",
+   "img": "assets/sample-drinks/chai.svg",
+   "at": "2026-12-02",
+   "purpose": "study"
+  },
+  {
+   "id": "fp13",
+   "userId": "theo",
+   "cafeId": "matcha-loop",
+   "drink": "Matcha latte",
+   "img": "assets/sample-drinks/matcha-latte.svg",
+   "at": "2026-11-25",
+   "purpose": "grab"
+  }
+ ]
 }

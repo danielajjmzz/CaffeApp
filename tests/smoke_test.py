@@ -267,7 +267,7 @@ with sync_playwright() as p:
     check('[P4] Busy detail gives advice for the hour', any(a in detail for a in ('Easy to find a seat', 'Good for focus', 'Good focus energy', 'Relaxed for a chat', 'Better for meeting', 'In and out', 'Short line', 'Expect a line')), detail.replace('\n', ' '))
     check('[P4] Screen-reader hour list includes the advice', 'Good focus energy' in pg.inner_text('[data-busy-summary]') or 'Good for focus' in pg.inner_text('[data-busy-summary]'))
     check("[E] Friends' Take, tags, busy bar and plan are labelled as sample", pg.eval_on_selector_all('#view .sample-tag', 'els => els.length') >= 4)
-    social_row = pg.inner_text('#ft-title >> xpath=../..')   # the Friends' take section   # the Friends' take card
+    social_row = pg.inner_text('#ft-title >> xpath=../../..')   # the Friends' take section
     check('[K] Split friends: the range is the headline, with who is high and low',
           '4.2–7.9' in social_row and 'loves it' in social_row and "doesn't" in social_row)
     check("[P] Each friend's score is folded away by default", pg.eval_on_selector('.disclosure', 'd => !d.open'))
@@ -333,7 +333,7 @@ with sync_playwright() as p:
     p2.route('https://tile.openstreetmap.org/**', lambda r: r.abort())
     p2.goto(URL + '#cafe-paper-tiger'); p2.wait_for_selector('#map-cafe-fallback:not([hidden])', timeout=12000)
     check('[P5] When tiles fail, the map hides and the fallback text shows', p2.is_visible('#map-cafe-fallback')
-          and 'The map did not load here. The address below still works.' in p2.inner_text('#map-cafe-fallback') and not p2.is_visible('#map-cafe'))
+          and 'The map did not load here. The address above still works.' in p2.inner_text('#map-cafe-fallback') and not p2.is_visible('#map-cafe'))
     p2.goto(URL + '#explore-study'); p2.wait_for_selector('#map-explore-fallback:not([hidden])', timeout=12000)
     check('[P5] Explore falls back too (no "tap a dot" caption), list still works',
           not p2.is_visible('#map-explore-caption') and len(p2.query_selector_all('#all-cafes [data-act=open-cafe]')) == 12)
@@ -392,9 +392,9 @@ with sync_playwright() as p:
     kinds = [k.inner_text() for k in pg.query_selector_all('.event-kind')]
     check('[P9] Filter chips narrow the list (#events-music)', kinds and all(k.startswith('Live music') for k in kinds), str(kinds))
     pg.click('.event-cafe >> nth=0'); pg.wait_for_selector('#events-here-title')
-    check('[P9] Tapping the café opens it, with an "Events here" card', 'Bueno Days' in pg.inner_text('h1') and 'Acoustic night' in pg.inner_text('#events-here-title >> xpath=../..'))
+    check('[P9] Tapping the café opens it, with an "Events here" card', 'Bueno Days' in pg.inner_text('h1') and 'Acoustic night' in pg.inner_text('#events-here-title >> xpath=../../..'))
     pg.goto(URL + '#cafe-starbucks'); pg.wait_for_selector('#events-here-title')
-    check('[P9] A café with no events says so', 'Nothing announced here yet.' in pg.inner_text('#events-here-title >> xpath=../..'))
+    check('[P9] A café with no events says so', 'Nothing announced here yet.' in pg.inner_text('#events-here-title >> xpath=../../..'))
 
     # ---------- 9. Explore wording (L) ----------
     pg.goto(URL + '#explore-social')
@@ -438,7 +438,163 @@ with sync_playwright() as p:
           'New stamp in your Café Passport.' in banner and 'Stamped' in tile and len(pg.query_selector_all('.stamp')) == 0 and hidden_kept
           and stamped_before >= 1, banner.replace('\n', ' / '))
 
-    # ---------- 11. Persistence + errors ----------
+    # ---------- 11. Friends: search, requests, profiles ----------
+    pg.goto(URL + '#demo'); pg.click('[data-act=reset][data-k=standard]')
+    def take_avg(cafe, purpose):
+        return pg.evaluate("([c, p]) => { const el = [...document.querySelectorAll('#all-cafes .row-wrap')].find(r => r.querySelector('[data-id=\"' + c + '\"]')); return el ? el.innerText : '' }", [cafe, purpose])
+    pg.goto(URL + '#explore-social'); pg.wait_for_selector('#all-cafes')
+    wormhole_before = take_avg('wormhole', 'social')
+    pg.goto(URL + '#friends'); pg.wait_for_selector('#friend-q')
+    pg.type('#friend-q', '@SAM.S')
+    found = [n.inner_text() for n in pg.query_selector_all('#view .row-name')]
+    check('[Friends] Username search finds the demo friend (case and "@" ignored)', found == ['@sam.sips'], str(found))
+    pg.fill('#friend-q', ''); pg.type('#friend-q', 'zzz')
+    check('[Friends] No match explains and offers Clear search', 'No one with the username “zzz”' in pg.inner_text('#view') and pg.query_selector('[data-act=clear-friend-search]'))
+    pg.click('[data-act=clear-friend-search]')
+    pg.type('#friend-q', 'sam')
+    pg.click('[data-act=friend-add][data-id=sam]')
+    sent = pg.query_selector('[data-act=friend-cancel][data-id=sam]') is not None and 'Request sent' in pg.inner_text('[data-user=sam]')
+    pg.wait_for_function("(k) => JSON.parse(localStorage.getItem(k)).friends.includes('sam')", arg=STORAGE_KEY, timeout=5000)
+    pg.wait_for_function("() => !document.querySelector('[data-act=friend-cancel][data-id=sam]')", timeout=3000)
+    check('[Friends] Add sends a request, then the demo account accepts it', sent and 'accepted your friend request' in pg.inner_text('#toast'))
+    pg.goto(URL + '#user-sam'); pg.reload(); pg.wait_for_selector('#their-spots-title')
+    check('[Friends] After a reload Sam is still a friend; his profile shows top spots, photos and activity',
+          'Friends' in pg.inner_text('.rel-status') and len(pg.query_selector_all('#their-photos-title >> xpath=../../.. >> .photo')) == 3
+          and 'Had a cold brew at Wormhole' in pg.inner_text('.activity'))
+    pg.goto(URL + '#explore-social'); pg.wait_for_selector('#all-cafes')
+    wormhole_after = take_avg('wormhole', 'social')
+    check("[Friends] A new friend's scores change your Explore averages", wormhole_before != wormhole_after, f'{wormhole_before!r} → {wormhole_after!r}')
+    pg.goto(URL + '#friends'); pg.wait_for_selector('#requests-title')
+    pg.click('[data-act=friend-accept][data-id=nia]')
+    check('[Friends] Accepting a request moves them into Your friends', '@nia.brews' in pg.inner_text('#friends-title >> xpath=../../..') and not pg.query_selector('#requests-title'))
+    pg.type('#friend-q', 'theo'); pg.click('[data-act=friend-add][data-id=theo]'); pg.wait_for_timeout(1800)
+    still_pending = pg.query_selector('[data-act=friend-cancel][data-id=theo]') is not None
+    pg.click('[data-act=friend-cancel][data-id=theo]')
+    check('[Friends] A request stays pending until answered, and can be cancelled', still_pending and pg.query_selector('[data-act=friend-add][data-id=theo]'))
+    # remove a friend: confirm first, and their photos leave café pages
+    pg.goto(URL + '#user-maya'); pg.wait_for_selector('[data-act=friend-remove]')
+    pg.click('[data-act=friend-remove]')
+    asked = pg.inner_text('.modal')
+    pg.click('.modal [data-act=close-modal]')
+    kept = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).friends.includes('maya')", STORAGE_KEY)
+    pg.click('[data-act=friend-remove]'); pg.click('[data-act=confirm-remove-friend]')
+    gone = not pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).friends.includes('maya')", STORAGE_KEY)
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#friend-photos-title')
+    photos_text = pg.inner_text('#friend-photos-title >> xpath=../../..')
+    check('[Friends] Remove asks first ("Keep it" keeps them), then removes; their photo leaves the café page',
+          'Remove @maya.reads?' in asked and kept and gone and '@maya.reads' not in photos_text and '@leo.lattes' in photos_text)
+    # decline + undo
+    pg.goto(URL + '#demo'); pg.click('[data-act=reset][data-k=standard]')
+    pg.goto(URL + '#friends'); pg.wait_for_selector('[data-act=friend-decline][data-id=nia]')
+    pg.click('[data-act=friend-decline][data-id=nia]')
+    declined = not pg.query_selector('[data-act=friend-accept][data-id=nia]')
+    pg.click('[data-act=undo-toast]')
+    check('[Friends] Decline removes the request, with Undo', declined and pg.query_selector('[data-act=friend-accept][data-id=nia]'))
+
+    # ---------- 12. Café page: actions on top, friends' photos ----------
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('.action-row')
+    order = pg.evaluate("() => { const a = document.querySelector('.address'); return [a.nextElementSibling.className, a.compareDocumentPosition(document.querySelector('#map-cafe')) & 4] }")
+    check('[Café] Rank and Save sit right under the address, above the map', order[0] == 'action-row' and order[1] == 4, str(order))
+    photos_text = pg.inner_text('#friend-photos-title >> xpath=../../..')
+    check("[Café] Friends' photos show who shared them, the drink and their score; friends without a photo get a line, not an empty frame",
+          '@maya.reads' in photos_text and '9.5 Study' in photos_text and '@leo.lattes' in photos_text
+          and 'ranked it 4.2 for Social · no photo shared' in photos_text and len(pg.query_selector_all('#friend-photos-title >> xpath=../../.. >> .photo img')) == 2)
+    pg.click('[data-act=view-friend-photo] >> nth=0')
+    check('[Café] A friend photo opens larger, labelled as a sample', pg.query_selector('.modal .photo-large') and 'Sample photo' in pg.inner_text('.modal'))
+    pg.click('.modal [data-act=close-modal]')
+    ctx3 = browser.new_context(viewport={'width': 390, 'height': 844}); p3 = ctx3.new_page()
+    p3.route('**/assets/sample-drinks/**', lambda r: r.abort())
+    p3.route('https://tile.openstreetmap.org/**', lambda r: r.fulfill(status=200, content_type='image/png', body=TILE_PNG))
+    p3.goto(URL + '#cafe-paper-tiger'); p3.wait_for_selector('#friend-photos-title'); p3.wait_for_timeout(500)
+    check('[Café] A photo that fails to load shows the drink name instead of a broken image',
+          len(p3.query_selector_all('.photo.broken')) == 2 and p3.is_visible('.photo.broken .photo-fallback'))
+    ctx3.close()
+    # save persists across navigation
+    pg.click('.action-row [data-act=toggle-save]')
+    pg.goto(URL + '#explore'); pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('.action-row')
+    check('[Café] Save updates at once and is still on after leaving and coming back',
+          pg.get_attribute('.action-row [data-act=toggle-save]', 'aria-pressed') == 'true' and 'Paper Tiger Cafe' in list_names(pg, 'saved'))
+
+    # ---------- 13. Ranking from the café page, and re-ranking ----------
+    pg.goto(URL + '#cafe-good-ambler'); pg.wait_for_selector('.action-row')
+    pg.click('.action-row [data-act=rank]')
+    pg.click('[data-act=pick-purpose][data-p=study]'); pg.click('[data-act=pick-feel][data-f=liked]')
+    while pg.query_selector('[data-act=answer][data-a=new]'):
+        pg.click('[data-act=answer][data-a=new]')
+    pg.wait_for_selector('#view .placed')
+    check('[Rank] Ranking from a café page comes back to that café with the banner and the new score',
+          pg.evaluate("() => location.hash") == '#cafe-good-ambler' and 'Good Ambler is #1 for studying' in pg.inner_text('.placed')
+          and '#1 of 5' in pg.inner_text('.score-card.on.study'))
+    pg.goto(URL + '#explore'); pg.wait_for_selector('#all-cafes')
+    check('[Rank] Explore shows your own rank next to friends\' scores', 'You: #1 Study' in pg.inner_text('#all-cafes'))
+    visits_before = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).visits.length", STORAGE_KEY)
+    pg.goto(URL + '#cafe-good-ambler'); pg.wait_for_selector('[data-act=manage]')
+    pg.click('[data-act=manage]'); pg.click('[data-act=rerank][data-p=study]')
+    rerank_note = pg.inner_text('.habit')
+    pg.click('[data-act=pick-feel][data-f=fine]')
+    while pg.query_selector('[data-act=answer][data-a=old]'):
+        pg.click('[data-act=answer][data-a=old]')
+    pg.wait_for_selector('#view .placed')
+    banner = pg.inner_text('.placed')
+    visits_after = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).visits.length", STORAGE_KEY)
+    check('[Rank] Re-rank updates the ranking, says where it was, and does not log a new visit',
+          "doesn't count as a new visit" in rerank_note and banner.startswith('Updated: Good Ambler is #') and '(was #1)' in banner and visits_after == visits_before, banner.replace('\n', ' / '))
+    pg.click('[data-act=undo-placed]')
+    check('[Rank] Undo on a re-rank puts it back', pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).lists.study[0].cafeId", STORAGE_KEY) == 'good-ambler')
+
+    # ---------- 14. Your photos: upload, view, delete (with confirm), errors ----------
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('#cafe-photo-input', state='attached')
+    pg.set_input_files('#cafe-photo-input', files=[{'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}])
+    check('[Photos] A non-image file is refused with a clear error', "isn't a photo" in pg.inner_text('#my-photos-title >> xpath=../../..') and not pg.query_selector('[data-act=view-photo]'))
+    pg.set_input_files('#cafe-photo-input', files=[{'name': 'latte.png', 'mimeType': 'image/png', 'buffer': TILE_PNG}])
+    pg.wait_for_selector('[data-act=view-photo]')
+    stored = pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1'))")
+    check('[Photos] Upload saves a shrunk JPEG for this café and user, shows it, and confirms',
+          len(stored) == 1 and stored[0]['cafeId'] == 'froth' and stored[0]['by'] == 'demo.student' and stored[0]['url'].startswith('data:image/jpeg')
+          and 'Photo added to Froth' in pg.inner_text('#toast') and not pg.query_selector('#cafe-photo-input-error'))
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#my-photos-title')
+    other = pg.query_selector('[data-act=view-photo]') is None
+    pg.goto(URL + '#me'); pg.wait_for_selector('.stats')
+    check("[Photos] It belongs to Froth only, and Me counts it", other and pg.inner_text('.stats').split('\n').count('1') >= 1 and 'Photos' in pg.inner_text('.stats'))
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=view-photo]')
+    pg.click('[data-act=view-photo]'); pg.click('[data-act=ask-delete-photo]')
+    confirm_text = pg.inner_text('.modal')
+    pg.click('.modal [data-act=close-modal]')
+    still = pg.query_selector('[data-act=view-photo]') is not None
+    pg.click('[data-act=view-photo]'); pg.click('[data-act=ask-delete-photo]'); pg.click('[data-act=confirm-delete-photo]')
+    check('[Photos] Delete asks first ("Keep it" keeps it), then removes it for good',
+          "can't be undone" in confirm_text and still and not pg.query_selector('[data-act=view-photo]')
+          and pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).length") == 0)
+
+    # ---------- 15. Journal: write, validate, edit, delete ----------
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=new-note]')
+    pg.click('[data-act=new-note]'); pg.click('[data-act=save-note]')
+    check('[Journal] An empty note is not saved and says why', 'Write something before saving.' in pg.inner_text('#note-error') and pg.get_attribute('#note-text', 'aria-invalid') == 'true')
+    pg.fill('#note-date', '2026-12-01'); pg.fill('#note-text', 'Corner table, oat cortado.\nLoud after 3pm.')
+    pg.click('[data-act=save-note]')
+    pg.reload(); pg.wait_for_selector('.note')
+    check('[Journal] A note saves to the café with its visit date and is still there after a reload',
+          'Corner table, oat cortado.' in pg.inner_text('.journal') and 'Tue, Dec 1, 2026' in pg.inner_text('.journal'))
+    pg.click('[data-act=edit-note]'); pg.fill('#note-text', 'Corner table, oat cortado. Go before 3pm.'); pg.click('[data-act=save-note]')
+    check('[Journal] Editing keeps one note and marks it edited', len(pg.query_selector_all('.note')) == 1 and 'Go before 3pm.' in pg.inner_text('.journal') and 'Edited' in pg.inner_text('.journal'))
+    pg.click('[data-act=new-note]'); pg.fill('#note-date', '2099-01-01'); pg.fill('#note-text', 'future'); pg.click('[data-act=save-note]')
+    future_err = "can't be in the future" in pg.inner_text('#view')
+    pg.click('[data-act=cancel-note]')
+    pg.goto(URL + '#me'); pg.wait_for_selector('#me-journal-title')
+    check('[Journal] Future dates are refused; Me → Your journal lists the note and opens the café',
+          future_err and 'Froth' in pg.inner_text('#me-journal-title >> xpath=../../..'))
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=delete-note]')
+    pg.click('[data-act=delete-note]'); pg.click('[data-act=confirm-delete-note]')
+    check('[Journal] Delete asks first, then removes the note', not pg.query_selector('.note') and not pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).notes.froth", STORAGE_KEY))
+
+    # ---------- 16. Every screen loads, with no dead ends ----------
+    dead = []
+    for h in ('#explore', '#explore-grab', '#lists-social', '#lists-saved', '#me', '#friends', '#events', '#events-music', '#user-jordan', '#user-theo', '#cafe-metric'):
+        pg.goto(URL + h); pg.wait_for_selector('#view h1')
+        if not pg.inner_text('#view h1').strip(): dead.append(h)
+    check('[QA] Every route renders a titled screen', not dead, str(dead))
+
+    # ---------- 17. Persistence + errors ----------
     pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
     check('State persists after reload', 'Good Ambler' in list_names(pg, 'study'))
     check('No JavaScript errors', not errors, '; '.join(errors))

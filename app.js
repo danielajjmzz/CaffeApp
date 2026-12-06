@@ -4,8 +4,10 @@
      1. Boot: load the demo data from data.json
      2. Store: localStorage state + the ranking engine
      3. Helpers: vocabulary, icons, escaping
-     4. Router + screens: Explore, My spots, Café profile, Events, Me (+ Game mode)
-     5. Café profile extras: Friends' Take, busy bar, floor plan
+     4. Router + screens: Explore, My spots, Café profile, Events, Me (+ Game mode),
+        Friends + profiles
+     5. Café profile extras: your photos, journal, friends' photos,
+        Friends' Take, busy bar, floor plan
      6. Rank flow: pick → visit → compare → done
      7. Events
    ===================================================================== */
@@ -34,12 +36,15 @@
   const FEEL_ORDER = ['liked', 'fine', 'disliked'];
 
   let state = null;
+  const DEFAULT_FRIENDS = ['maya', 'jordan', 'priya', 'leo'];   // demo accounts you start out friends with
+  const ME = { username: 'demo.student', name: 'Demo student' };   // this device's user (no accounts in the prototype)
 
   // A visit is a record, oldest first: { id, cafeId, purpose, at, drink, wouldReturn }.
   // Older saves stored just the purpose string; upgrade those in place.
   const upgradeVisit = (v, i) => (typeof v === 'string'
     ? { id: 'old' + i, cafeId: null, purpose: v, at: null, drink: null, wouldReturn: null }
     : { drink: null, wouldReturn: null, cafeId: null, ...v, at: typeof v.at === 'string' ? new Date(v.at).getTime() : (v.at ?? null), id: v.id || 'old' + i });
+  const ymdOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const newVisitId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const Store = {
@@ -47,7 +52,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && saved.v === 1 && saved.lists) {
-          state = { recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false, ...saved };
+          state = { recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false, notes: {},
+            friends: DEFAULT_FRIENDS.slice(), requests: { incoming: ['nia'], outgoing: [] }, ...saved };
           state.visits = (state.visits || []).map(upgradeVisit);
           return;
         }
@@ -60,7 +66,8 @@
     reset(presetKey) {
       const preset = DATA.presets[presetKey] || DATA.presets.standard;
       state = { v: 1, preset: presetKey, lists: structuredClone(preset.lists), visits: preset.visits.map(upgradeVisit), lastRanked: null,
-        recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false };
+        recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false, notes: {},
+        friends: (preset.friends || DEFAULT_FRIENDS).slice(), requests: { incoming: (preset.incoming || []).slice(), outgoing: [] } };
       Store.save();
     },
 
@@ -136,7 +143,8 @@
     },
 
     // Undo support: copy of everything a ranking, move or removal can change.
-    snapshot: () => structuredClone({ lists: state.lists, visits: state.visits, recent: state.recent, lastRanked: state.lastRanked, saved: state.saved }),
+    snapshot: () => structuredClone({ lists: state.lists, visits: state.visits, recent: state.recent, lastRanked: state.lastRanked, saved: state.saved,
+      friends: state.friends, requests: state.requests, notes: state.notes }),
     restore(snap) { Object.assign(state, structuredClone(snap)); Store.save(); },
     remove(cafeId, purpose) { state.lists[purpose] = Store.list(purpose).filter((e) => e.cafeId !== cafeId); Store.save(); },
     set(key, value) { state[key] = value; Store.save(); },
@@ -154,11 +162,66 @@
       return v;
     },
 
-    // Friends' average per purpose, and whether they disagree.
+    // ---------- People (demo accounts; your friends list is real and saved) ----------
+    user: (id) => DATA.users.find((u) => u.id === id),
+    relation(id) {
+      if (state.friends.includes(id)) return 'friend';
+      if (state.requests.outgoing.includes(id)) return 'outgoing';
+      if (state.requests.incoming.includes(id)) return 'incoming';
+      return 'none';
+    },
+    // Search by username (or name). "@" is optional. Best matches first.
+    findUsers(q) {
+      q = q.trim().toLowerCase().replace(/^@/, '');
+      if (!q) return [];
+      const rank = (u) => (u.username.startsWith(q) ? 0 : u.username.includes(q) ? 1 : 2);
+      return DATA.users.filter((u) => u.username.includes(q) || u.name.toLowerCase().includes(q))
+        .sort((a, b) => rank(a) - rank(b) || a.username.localeCompare(b.username));
+    },
+    sendRequest(id) { if (Store.relation(id) === 'none') { state.requests.outgoing.push(id); Store.save(); } },
+    cancelRequest(id) { state.requests.outgoing = state.requests.outgoing.filter((x) => x !== id); Store.save(); },
+    acceptRequest(id) {
+      state.requests.incoming = state.requests.incoming.filter((x) => x !== id);
+      state.requests.outgoing = state.requests.outgoing.filter((x) => x !== id);
+      if (!state.friends.includes(id)) state.friends.push(id);
+      Store.save();
+    },
+    declineRequest(id) { state.requests.incoming = state.requests.incoming.filter((x) => x !== id); Store.save(); },
+    removeFriend(id) { state.friends = state.friends.filter((x) => x !== id); Store.save(); },
+    // A friend's own scores (sample) for every café they've ranked
+    userScores(id) {
+      const out = [];
+      Object.entries(DATA.friendScores).forEach(([cafeId, byP]) => PURPOSES.forEach((p) => {
+        if (byP[p] && byP[p][id] != null) out.push({ cafeId, purpose: p, score: byP[p][id] });
+      }));
+      return out;
+    },
+    userScore: (id, cafeId, p) => (((DATA.friendScores[cafeId] || {})[p] || {})[id] ?? null),
+
+    // ---------- Journal: your notes per café ----------
+    notes: (cafeId) => (state.notes[cafeId] || []).slice()
+      .sort((a, b) => (b.date || ymdOf(b.created)).localeCompare(a.date || ymdOf(a.created)) || b.created - a.created),
+    saveNote(cafeId, { id, text, date }) {
+      const list = state.notes[cafeId] = state.notes[cafeId] || [];
+      const now = Date.now();
+      const old = id && list.find((n) => n.id === id);
+      if (old) Object.assign(old, { text, date: date || null, updated: now });
+      else list.push({ id: 'n' + now.toString(36) + Math.random().toString(36).slice(2, 5), text, date: date || null, created: now, updated: null });
+      Store.save();
+      return old ? old.id : list[list.length - 1].id;
+    },
+    deleteNote(cafeId, id) {
+      state.notes[cafeId] = (state.notes[cafeId] || []).filter((n) => n.id !== id);
+      if (!state.notes[cafeId].length) delete state.notes[cafeId];
+      Store.save();
+    },
+
+    // Friends' average per purpose, and whether they disagree. Only people
+    // who are your friends count, so adding or removing a friend changes it.
     friendTake(cafeId, purpose) {
       const scores = (DATA.friendScores[cafeId] || {})[purpose] || {};
-      const entries = Object.keys(scores)
-        .map((fid) => ({ friend: DATA.friends.find((f) => f.id === fid), score: scores[fid] }))
+      const entries = Object.keys(scores).filter((fid) => state.friends.includes(fid))
+        .map((fid) => ({ friend: Store.user(fid), score: scores[fid] }))
         .sort((a, b) => b.score - a.score);
       if (!entries.length) return { n: 0, entries };
       const vals = entries.map((e) => e.score);
@@ -251,6 +314,10 @@
     earlier: svgIcon('<path d="M15 5l-7 7 7 7"/>', 'icon-md'),
     next:    svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-sm icon-muted'),
     camera:  svgIcon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+    person:  svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+    addUser: svgIcon('<circle cx="10" cy="8" r="4"/><path d="M3 21c1.3-4 4-6 7-6 1.4 0 2.7.4 3.8 1.2"/><path d="M18 14v6M15 17h6"/>'),
+    alert:   svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>', 'icon-sm'),
+    trash:   svgIcon('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', 'icon-sm'),
     later:   svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-md'),
     // purpose icons, so purpose is never shown by color alone: book / two people / to-go cup
     purpose: (p, cls) => svgIcon({
@@ -280,6 +347,16 @@
   const scoreBlock = (p, value, sub) => `<span class="row-score"><span class="score-line">${dot(p)}<span class="sr-only">score </span><span class="num">${value}</span></span>${sub ? `<span class="score-sub">${sub}</span>` : ''}</span>`;
   // Section title + muted subtitle, with an optional text link on the right
   const sectionHead = (id, title, sub, link) => `<div class="section-head"><div><h2 id="${id}">${title}</h2>${sub ? `<p class="section-sub">${sub}</p>` : ''}</div>${link || ''}</div>`;
+  const avatar = (u, cls) => `<span class="avatar ${cls || ''}" aria-hidden="true">${esc(initials(u.name) || u.name.slice(0, 2).toUpperCase())}</span>`;
+  const handle = (u) => `@${esc(u.username)}`;
+  const shortDate = (d) => new Date(d.length === 10 ? d + 'T12:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const longDay = (d) => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const formError = (id, msg) => (msg ? `<p class="form-error" id="${id}" role="alert">${ICON.alert}<span>${esc(msg)}</span></p>` : '');
+  // Your own rankings for a café, as a short line: "You: #1 Study · #3 Social"
+  function yourLine(cafeId) {
+    const mine = PURPOSES.map((p) => ({ p, s: Store.standing(cafeId, p) })).filter((x) => x.s);
+    return mine.length ? `<span class="row-facts">You: ${mine.map(({ p, s }) => `${num('#' + s.rank)} ${P[p].label}`).join(' · ')}</span>` : '';
+  }
   const hourSpaced = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
   // Score-unlock ring: n of 5 in the purpose color, with "n/5" inside
   const ring = (p, n, cls) => `<span class="ring ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-track" cx="18" cy="18" r="15.5" pathLength="100"/><circle class="ring-fill ${p}" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${(Math.min(n, UNLOCK_AT) / UNLOCK_AT) * 100} 100"/></svg><span class="ring-text num">${Math.min(n, UNLOCK_AT)}/${UNLOCK_AT}</span></span>`;
@@ -429,6 +506,8 @@
     if (name === 'explore') return { name: 'explore', purpose: purpose || 'all' };
     if (name === 'cafe' && Store.cafe(arg)) return { name: 'cafe', id: arg };
     if (name === 'me') return { name: 'me' };
+    if (name === 'friends') return { name: 'friends' };
+    if (name === 'user' && Store.user(arg)) return { name: 'user', id: arg };
     if (name === 'events') return { name: 'events', kind: KINDS[arg] ? arg : null };
     if (name === 'lists') {
       const listTab = LIST_TABS.includes(arg) ? arg : null;
@@ -439,13 +518,15 @@
 
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
-  const TITLES = { lists: () => 'My spots', explore: () => 'Explore', cafe: () => Store.cafe(route.id).name, me: () => 'Me', events: () => 'Events' };
+  const TITLES = { lists: () => 'My spots', explore: () => 'Explore', cafe: () => Store.cafe(route.id).name, me: () => 'Me', events: () => 'Events',
+    friends: () => 'Friends', user: () => '@' + Store.user(route.id).username };
 
   let pendingFocusId = null;   // set by arrow keys on the tabs
   let focusHeadingNext = false; // set when the rank sheet closes onto a screen
+  let pendingScrollId = null;   // scroll a section into view after the next render
 
   function render({ moveFocus } = {}) {
-    const screens = { lists: renderLists, explore: renderExplore, cafe: renderCafe, me: renderMe, events: renderEvents };
+    const screens = { lists: renderLists, explore: renderExplore, cafe: renderCafe, me: renderMe, events: renderEvents, friends: renderFriends, user: renderUser };
     const key = focusKey(document.activeElement);
     $view.innerHTML = screens[route.name]();
     document.title = `${TITLES[route.name]()} · Café rankings`;
@@ -457,11 +538,13 @@
       else if (moveFocus || headingWanted) focusHeading($view);   // new screen: start screen readers at its title
       else refocus(key);
     }
-    const activeTab = route.name === 'events' ? 'explore' : route.name;   // Events lives under Explore; café pages light no tab
+    // Events lives under Explore, Friends and profiles under Me; café pages light no tab
+    const activeTab = { events: 'explore', friends: 'me', user: 'me' }[route.name] || route.name;
     document.querySelectorAll('.tabbar a').forEach((a) => {
       if (a.dataset.tab === activeTab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const hooks = afterRender; afterRender = []; hooks.forEach((f) => f());
+    if (pendingScrollId) { const el = document.getElementById(pendingScrollId); pendingScrollId = null; if (el) el.scrollIntoView({ block: 'start' }); }
   }
 
   // My spots tabs: three purposes + Saved. Active = a thin underline in its purpose color (ink for Saved).
@@ -508,7 +591,7 @@
       : `<span class="unlock-note">${num(Store.needToUnlock(p))} more to unlock scores</span>`;
     return `<section class="placed ${p}" aria-labelledby="placed-title">
       <div class="placed-head">
-        <h2 id="placed-title" class="placed-title" tabindex="-1">${esc(c.name)} is ${num('#' + j.rank)} ${P[p].for}${j.moved ? ` (moved from ${P[j.moved].label})` : ''}</h2>
+        <h2 id="placed-title" class="placed-title" tabindex="-1">${j.was ? 'Updated: ' : ''}${esc(c.name)} is ${num('#' + j.rank)} ${P[p].for}${j.moved ? ` (moved from ${P[j.moved].label})` : j.was ? ` (was ${num('#' + j.was)})` : ''}</h2>
         <button class="icon-btn-plain" data-act="dismiss-placed" aria-label="Dismiss">${ICON.close}</button>
       </div>
       <p class="small">Out of ${num(j.of)} · ${status}</p>
@@ -527,7 +610,7 @@
   function drinkDetails(j) {
     const v = state.visits.find((x) => x.id === j.visitId) || {};
     return `<details class="disclosure drink-details"${j.drinkOpen ? ' open' : ''}>
-      <summary>Add your drink (optional)${ICON.chevron}</summary>
+      <summary>Add your drink or a photo (optional)${ICON.chevron}</summary>
       <div class="stack-md drink-body">
         <label class="drink-field"><span class="small strong">Your drink</span>
           <input id="drink-q" data-act="drink-input" type="text" maxlength="60" placeholder="e.g. Iced matcha latte" value="${esc(v.drink || '')}" autocomplete="off">
@@ -539,6 +622,7 @@
         <div class="chips" role="group" aria-labelledby="return-label">
           ${Object.entries(RETURN).map(([k, label]) => `<button class="chip chip-btn" data-act="would-return" data-k="${k}" aria-pressed="${v.wouldReturn === k}">${label}</button>`).join('')}
         </div>
+        ${photoUpload(j.cafeId, 'visit-photo-input', 'Add a photo from this visit')}
       </div>
     </details>`;
   }
@@ -670,13 +754,13 @@
     afterRender.push(() => mountMap('map-explore', shown));
     const take = (c) => (p === 'all' ? bestTake(c) : { p, t: Store.friendTake(c.id, p) });
     const rows = shown.map((c) => ({ c, ...take(c) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
-    const score = (bp, t) => (!t.n ? '<span class="row-score score-sub">No friends yet</span>'
+    const score = (bp, t) => (!t.n ? `<span class="row-score score-sub">${state.friends.length ? 'No friend scores' : 'No friends yet'}</span>`
       : t.split ? scoreBlock(bp, `${t.min.toFixed(1)}–${t.max.toFixed(1)}`, 'friends split')
       : scoreBlock(bp, t.avg.toFixed(1), 'friends'));
     const list = rows.length
       ? `<div class="rows">${rows.map(({ c, p: bp, t }) => `<div class="row-wrap">
         <button class="row" data-act="open-cafe" data-id="${c.id}">
-          ${rowBody(c, t.split ? `<span><span class="tag-split">Friends split · avg ${num(t.avg.toFixed(1))}</span></span>` : '')}
+          ${rowBody(c, (t.split ? `<span><span class="tag-split">Friends split · avg ${num(t.avg.toFixed(1))}</span></span>` : '') + yourLine(c.id))}
           ${score(bp, t)}
         </button>${saveButton(c)}</div>`).join('')}</div>`
       : `<div class="empty">
@@ -685,6 +769,9 @@
         </div>`;
     const studySpots = DATA.cafes.map((c) => ({ c, t: Store.friendTake(c.id, 'study') })).filter((x) => x.t.n)
       .sort((a, b) => b.t.avg - a.t.avg).slice(0, 3);
+    const spotsBody = studySpots.length ? `<div class="rows">${studySpots.map(({ c, t }) => `<button class="row" data-act="open-cafe" data-id="${c.id}">
+          ${rowBody(c, `<span class="row-facts">${factsLine(c)}</span>`)}${scoreBlock('study', t.avg.toFixed(1), 'friends')}</button>`).join('')}</div>`
+      : `<div class="empty"><p>Add friends to see where they like to study.</p><a class="btn btn-ghost" href="#friends">${ICON.addUser}Find friends</a></div>`;
     return `<section class="screen">
       ${pageHead('Explore', 'Cafés around IIT and Chicago, and what is happening in them.')}
       <label class="search">${ICON.search}<input id="explore-q" data-act="explore-search" type="search" placeholder="Search a café or neighborhood" aria-label="Search a café or neighborhood" value="${esc(exploreQuery)}" autocomplete="off"></label>
@@ -692,16 +779,16 @@
       ${shown.length ? mapBlock('map-explore', `Map of ${shown.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.',
         `${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a dot to open it.`) : ''}
       <section class="section" aria-labelledby="spots-title">
-        ${sectionHead('spots-title', 'Study spots', `Top ${num(3)} by friends' Study scores. ${sampleTag('Sample friends')}`, '<a class="text-link" href="#explore-study">All study spots</a>')}
-        <div class="rows">${studySpots.map(({ c, t }) => `<button class="row" data-act="open-cafe" data-id="${c.id}">
-          ${rowBody(c, `<span class="row-facts">${factsLine(c)}</span>`)}${scoreBlock('study', t.avg.toFixed(1), 'friends')}</button>`).join('')}</div>
+        ${sectionHead('spots-title', 'Study spots', `Top ${num(3)} by friends' Study scores. ${sampleTag('Sample friends')}`, '<button class="text-link" data-act="see-all-study">All study spots</button>')}
+        ${spotsBody}
       </section>
       <section class="section" aria-labelledby="coming-title">
         ${sectionHead('coming-title', 'Gatherings & events', `What's coming up at the cafés. ${sampleTag('Sample events')}`, `<a class="text-link" href="#events">All events</a>`)}
         <ul class="events">${upcoming().slice(0, 3).map((e) => eventRow(e)).join('')}</ul>
       </section>
       <section class="section" id="all-cafes" aria-labelledby="all-title">
-        ${sectionHead('all-title', 'All cafés', p === 'all' ? "Best overall first, by your friends' top score per café." : `Best ${P[p].for} first, by your friends' scores.`)}
+        ${sectionHead('all-title', 'All cafés', p === 'all' ? "Best overall first, by your friends' top score per café." : `Best ${P[p].for} first, by your friends' scores.`,
+          `<a class="text-link" href="#friends">${state.friends.length ? `Friends (${num(state.friends.length)})` : 'Find friends'}</a>`)}
         ${list}
       </section>
     </section>`;
@@ -725,33 +812,43 @@
 
   function renderCafe() {
     const c = Store.cafe(route.id);
+    const saved = Store.isSaved(c.id);
     afterRender.push(() => mountMap('map-cafe', [c]));
+    const ranked = PURPOSES.some((p) => Store.standing(c.id, p));
     return `<section class="screen screen-detail">
       <div class="topbar">
         <button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button>
         <p class="topbar-title">Café profile</p>
         <span class="topbar-spacer"></span>
       </div>
-      <div class="stack-sm">
-        ${pageHead(esc(c.name), esc(c.area))}
-        ${mapBlock('map-cafe', `Map showing ${c.name}`, 'The map did not load here. The address below still works.')}
-        <p class="small">${numify(c.address)}</p>
+      ${pageHead(esc(c.name), esc(c.area))}
+      <div class="address">
+        <p>${numify(c.address)}</p>
         <a class="maps-link" href="${esc(mapsUrl(c))}" target="_blank" rel="noreferrer">${ICON.pin}Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
-      <h2 class="label">Your rankings by purpose</h2>
-      <div class="scores3">${PURPOSES.map((p) => scoreCard(c, p)).join('')}</div>
-      ${PURPOSES.some((p) => Store.standing(c.id, p)) ? `<button class="link-btn self-start" data-act="manage" data-id="${c.id}">Move or remove a ranking…</button>` : ''}
-      <h2 class="label">What friends noted ${sampleTag()}</h2>
-      <div class="chips">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
-      ${eventsHere(c)}
+      <div class="action-row">
+        <button class="btn btn-primary grow" data-act="rank" data-id="${c.id}">${ICON.plus}Rank a visit</button>
+        <button class="btn btn-ghost" data-act="toggle-save" data-id="${c.id}" aria-pressed="${saved}">${ICON.bookmark(saved)}${saved ? 'Saved' : 'Save'}</button>
+      </div>
+      ${justPlaced && justPlaced.cafeId === c.id ? placedBanner(justPlaced.purpose) : ''}
+      ${mapBlock('map-cafe', `Map showing ${c.name}`, 'The map did not load here. The address above still works.')}
+      <section class="section" aria-labelledby="yours-title">
+        ${sectionHead('yours-title', 'Your rankings', ranked ? 'Tap a purpose to see its full list.' : 'Tap a purpose to rank it.',
+          ranked ? `<button class="text-link" data-act="manage" data-id="${c.id}">Change</button>` : '')}
+        <div class="scores3">${PURPOSES.map((p) => scoreCard(c, p)).join('')}</div>
+      </section>
+      ${journal(c)}
+      ${myPhotos(c)}
+      ${friendsPhotos(c)}
       ${friendsTake(c)}
+      <section class="section" aria-labelledby="tags-title">
+        ${sectionHead('tags-title', 'What friends noted', sampleTag())}
+        <div class="chips">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+      </section>
+      ${eventsHere(c)}
       ${busyBar(c)}
       ${factsStrip(c)}
       ${floorPlan(c)}
-      <div class="action-row">
-        <button class="btn btn-ghost" data-act="toggle-save" data-id="${c.id}" aria-pressed="${Store.isSaved(c.id)}">${ICON.bookmark(Store.isSaved(c.id))}${Store.isSaved(c.id) ? 'Saved' : 'Save'}</button>
-        <button class="btn btn-primary grow" data-act="rank" data-id="${c.id}">Rank this visit</button>
-      </div>
     </section>`;
   }
 
@@ -765,23 +862,48 @@
     const recent = state.visits.slice(-5).reverse();
     const habit = Store.habitPurpose();
     const cafesRanked = new Set(PURPOSES.flatMap((p) => Store.list(p).map((e) => e.cafeId))).size;
+    const incoming = state.requests.incoming.map(Store.user).filter(Boolean);
+    const allNotes = Object.keys(state.notes).flatMap((id) => Store.notes(id).map((n) => ({ ...n, cafeId: id })))
+      .sort((a, b) => (b.date || ymdOf(b.created)).localeCompare(a.date || ymdOf(a.created))).slice(0, 3);
+    const photoCount = CafePhotos.all().length;
     return `<section class="screen">
-      ${pageHead('Me', 'Demo student · saved on this device only')}
+      ${pageHead('Me', `${handle(ME)} · Demo student · saved on this device only`)}
       <h2 class="label">My stats</h2>
       <div class="stats">
         <div class="stat"><span class="stat-value">${cafesRanked}</span><span class="stat-label">Cafés ranked</span></div>
         <div class="stat"><span class="stat-value">${state.visits.length}</span><span class="stat-label">Visits logged</span></div>
+        <div class="stat"><span class="stat-value">${photoCount}</span><span class="stat-label">Photos</span></div>
       </div>
       <div class="rows">${PURPOSES.map((p) => `<button class="row row-compact" data-act="go-list" data-p="${p}">
-          <span class="row-body"><span class="row-name">${dot(p)}${P[p].label} list</span></span><span class="num">${Store.list(p).length}</span></button>`).join('')}</div>
-      <h3 class="group-label">Recent visits</h3>
-      ${recent.length ? `<ul class="visit-lines">${recent.map((v) => {
-          const c = v.cafeId && Store.cafe(v.cafeId);
-          const extra = [c && esc(c.name), v.drink && esc(v.drink), v.wouldReturn && RETURN_NOTE[v.wouldReturn]].filter(Boolean).join(' · ');
-          return `<li>${dot(v.purpose)}${P[v.purpose].label}${extra ? ` · ${extra}` : ''}</li>`;
-        }).join('')}</ul>` : '<p class="muted small">No visits yet.</p>'}
-      ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
-      <p class="small muted">Friends in this demo: ${DATA.friends.map((f) => esc(f.name)).join(', ')}. ${sampleTag('Sample friends')}</p>
+          <span class="row-body"><span class="row-name">${dot(p)}${P[p].label} list</span></span><span class="num">${Store.list(p).length}</span>${ICON.next}</button>`).join('')}</div>
+
+      <section class="section" aria-labelledby="me-friends-title">
+        ${sectionHead('me-friends-title', 'Friends', `${plural(state.friends.length, 'friend')}${incoming.length ? ` · ${plural(incoming.length, 'request')} waiting` : ''}`,
+          '<a class="text-link" href="#friends">Find friends</a>')}
+        ${incoming.length ? `<div class="rows">${incoming.map(userRow).join('')}</div>` : ''}
+        ${state.friends.length
+          ? `<a class="row row-compact" href="#friends"><span class="row-body"><span class="row-name">See all friends</span></span><span class="num">${state.friends.length}</span>${ICON.next}</a>`
+          : '<p class="small muted">No friends yet. Search for a username to add someone.</p>'}
+      </section>
+
+      <section class="section" aria-labelledby="me-journal-title">
+        ${sectionHead('me-journal-title', 'Your journal', 'Your latest notes. Each café keeps its own.')}
+        ${allNotes.length ? `<div class="rows">${allNotes.map((n) => {
+            const c = Store.cafe(n.cafeId);
+            return `<button class="row" data-act="open-cafe" data-id="${c.id}"><span class="row-body"><span class="row-name">${esc(c.name)}</span>
+              <span class="row-sub">${n.date ? num(longDay(n.date)) : 'No date'}</span><span class="row-facts note-excerpt">${esc(n.text)}</span></span>${ICON.next}</button>`;
+          }).join('')}</div>` : '<p class="small muted">No notes yet. Open any café and tap “Write a note”.</p>'}
+      </section>
+
+      <section class="section" aria-labelledby="me-visits-title">
+        ${sectionHead('me-visits-title', 'Recent visits')}
+        ${recent.length ? `<ul class="visit-lines">${recent.map((v) => {
+            const c = v.cafeId && Store.cafe(v.cafeId);
+            const extra = [c && `<a href="#cafe-${c.id}">${esc(c.name)}</a>`, v.drink && esc(v.drink), v.wouldReturn && RETURN_NOTE[v.wouldReturn]].filter(Boolean).join(' · ');
+            return `<li>${dot(v.purpose)}<span>${P[v.purpose].label}${extra ? ` · ${extra}` : ''}</span></li>`;
+          }).join('')}</ul>` : '<p class="muted small">No visits yet.</p>'}
+        ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
+      </section>
 
       <h2 class="label">Settings</h2>
       <div class="settings">
@@ -791,6 +913,97 @@
           <button class="btn btn-ghost" data-act="open-demo">Reset demo…</button></details>
       </div>
       ${state.gameMode ? renderGame() : ''}
+    </section>`;
+  }
+
+  // ---------- Friends ----------
+  let friendQuery = '';
+  const friendTimers = {};
+  // A person row: opens their profile, with the right action beside it
+  function userRow(u) {
+    const rel = Store.relation(u.id);
+    const sub = rel === 'friend' ? `${esc(u.name)} · ${esc(u.area)}` : rel === 'outgoing' ? 'Request sent' : rel === 'incoming' ? 'Wants to be friends' : `${esc(u.name)} · ${esc(u.area)}`;
+    const actions = {
+      friend: '',
+      outgoing: `<button class="btn btn-ghost btn-sm" data-act="friend-cancel" data-id="${u.id}" aria-label="Cancel request to ${handle(u)}">Cancel</button>`,
+      incoming: `<button class="btn btn-primary btn-sm" data-act="friend-accept" data-id="${u.id}" aria-label="Accept ${handle(u)}">Accept</button>
+        <button class="btn btn-ghost btn-sm" data-act="friend-decline" data-id="${u.id}" aria-label="Decline ${handle(u)}">Decline</button>`,
+      none: `<button class="btn btn-primary btn-sm" data-act="friend-add" data-id="${u.id}" aria-label="Add ${handle(u)} as a friend">${ICON.plus}Add</button>`
+    }[rel];
+    return `<div class="row-wrap" data-user="${u.id}">
+      <a class="row" href="#user-${u.id}">${avatar(u)}<span class="row-body"><span class="row-name">${handle(u)}</span><span class="row-sub">${sub}</span></span></a>
+      ${actions ? `<span class="row-actions">${actions}</span>` : ''}</div>`;
+  }
+
+  function renderFriends() {
+    const q = friendQuery.trim();
+    const results = Store.findUsers(q);
+    const people = (ids) => ids.map(Store.user).filter(Boolean);
+    const incoming = people(state.requests.incoming), outgoing = people(state.requests.outgoing), friends = people(state.friends);
+    const suggested = DATA.users.filter((u) => Store.relation(u.id) === 'none');
+    const block = (id, title, sub, list, empty) => `<section class="section" aria-labelledby="${id}">
+        ${sectionHead(id, title, sub)}
+        ${list.length ? `<div class="rows">${list.map(userRow).join('')}</div>` : `<p class="small muted">${empty}</p>`}</section>`;
+    const body = q
+      ? (results.length
+        ? `<section class="section" aria-labelledby="results-title">${sectionHead('results-title', 'Results', `${plural(results.length, 'person')} matching “${esc(q)}”`.replace('persons', 'people'))}
+            <div class="rows">${results.map(userRow).join('')}</div></section>`
+        : `<div class="empty">
+            <p>No one with the username “${esc(q.replace(/^@/, ''))}”. Usernames look like ${num('sam.sips')}: check the spelling or ask your friend for theirs.</p>
+            <button class="btn btn-ghost" data-act="clear-friend-search">Clear search</button></div>`)
+      : (incoming.length || outgoing.length ? block('requests-title', 'Requests', 'People who want to be friends, and requests you sent.', [...incoming, ...outgoing], '') : '')
+        + block('friends-title', 'Your friends', "Their scores feed your Explore averages and café pages.", friends, 'No friends yet. Search above or add someone below.')
+        + (suggested.length ? block('suggested-title', 'People to try', `Demo accounts you can add. ${num('@sam.sips')} accepts right away.`, suggested, '') : '');
+    return `<section class="screen">
+      <div class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button></div>
+      ${pageHead('Friends', `Find people by username. Everyone here is a demo account. ${sampleTag('Demo accounts')}`)}
+      <label class="search">${ICON.search}<input id="friend-q" type="search" placeholder="Search a username" aria-label="Search by username" value="${esc(friendQuery)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      ${body}
+    </section>`;
+  }
+
+  function renderUser() {
+    const u = Store.user(route.id);
+    const rel = Store.relation(u.id);
+    const scores = Store.userScores(u.id);
+    const photos = DATA.friendPhotos.filter((ph) => ph.userId === u.id).sort((a, b) => b.at.localeCompare(a.at));
+    const cafesCount = new Set(scores.map((x) => x.cafeId)).size;
+    const relBlock = {
+      friend: `<p class="rel-status">${ICON.check}Friends</p><button class="btn btn-ghost" data-act="friend-remove" data-id="${u.id}">Remove friend</button>`,
+      outgoing: `<p class="rel-status">Request sent${u.autoAccept ? ' · demo account, accepts in a moment' : ''}</p><button class="btn btn-ghost" data-act="friend-cancel" data-id="${u.id}">Cancel request</button>`,
+      incoming: `<button class="btn btn-primary grow" data-act="friend-accept" data-id="${u.id}">Accept request</button><button class="btn btn-ghost" data-act="friend-decline" data-id="${u.id}">Decline</button>`,
+      none: `<button class="btn btn-primary grow" data-act="friend-add" data-id="${u.id}">${ICON.addUser}Add friend</button>`
+    }[rel];
+    const top = (p) => scores.filter((x) => x.purpose === p).sort((a, b) => b.score - a.score).slice(0, 3);
+    const spots = PURPOSES.filter((p) => top(p).length).map((p) => `<h3 class="group-label">${dot(p)} ${P[p].label}</h3>
+      <div class="rows">${top(p).map((x) => {
+        const c = Store.cafe(x.cafeId), mine = Store.standing(c.id, p);
+        return `<button class="row" data-act="open-cafe" data-id="${c.id}">${rowBody(c, `<span class="row-facts">${mine ? `You: ${num('#' + mine.rank)}${mine.unlocked ? ` · ${num(mine.score.toFixed(1))}` : ''}` : "You haven't ranked it"}</span>`)}
+          ${scoreBlock(p, x.score.toFixed(1), esc(u.name.split(' ')[0]))}</button>`;
+      }).join('')}</div>`).join('');
+    const activity = photos.map((ph) => {
+      const c = Store.cafe(ph.cafeId), sc = Store.userScore(u.id, ph.cafeId, ph.purpose);
+      return `<li><span class="event-date" aria-hidden="true"><span class="event-day num">${shortDate(ph.at)}</span></span>
+        <span>Had a ${esc(ph.drink.toLowerCase())} at <a href="#cafe-${c.id}">${esc(c.name)}</a>${sc != null ? ` · ranked it ${num(sc.toFixed(1))} for ${P[ph.purpose].label}` : ''}<span class="sr-only">, ${shortDate(ph.at)}</span></span></li>`;
+    }).join('');
+    return `<section class="screen">
+      <div class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button><p class="topbar-title">Profile</p><span class="topbar-spacer"></span></div>
+      <header class="profile-head">${avatar(u, 'avatar-lg')}
+        <div class="page-head"><h1>${esc(u.name)}</h1><p class="page-desc">${handle(u)} · ${esc(u.area)}</p></div></header>
+      <p>${esc(u.bio)}</p>
+      <p class="small muted">Usually orders: ${esc(u.drink)} · ${sampleTag('Demo account')}</p>
+      <div class="action-row">${relBlock}</div>
+      <div class="stats">
+        <div class="stat"><span class="stat-value">${cafesCount}</span><span class="stat-label">Cafés ranked</span></div>
+        <div class="stat"><span class="stat-value">${photos.length}</span><span class="stat-label">Photos</span></div>
+      </div>
+      ${rel === 'friend' ? `
+        <section class="section" aria-labelledby="their-spots-title">${sectionHead('their-spots-title', 'Top spots', `${esc(u.name.split(' ')[0])}'s best cafés per purpose, next to yours.`)}${spots}</section>
+        <section class="section" aria-labelledby="their-photos-title">${sectionHead('their-photos-title', 'Photos', sampleTag('Sample photos'))}
+          ${photos.length ? `<div class="photo-grid">${photos.map((ph) => friendPhotoTile(ph, { showUser: false })).join('')}</div>` : '<p class="small muted">No photos shared yet.</p>'}</section>
+        <section class="section" aria-labelledby="activity-title">${sectionHead('activity-title', 'Recent activity')}
+          ${activity ? `<ul class="activity">${activity}</ul>` : '<p class="small muted">Nothing yet.</p>'}</section>`
+      : `<div class="empty"><p>${rel === 'none' ? `Add ${esc(u.name.split(' ')[0])} as a friend to see their rankings, photos and activity.` : rel === 'incoming' ? 'Accept to see their rankings, photos and activity.' : 'You will see their rankings, photos and activity once they accept.'}</p></div>`}
     </section>`;
   }
 
@@ -850,7 +1063,7 @@
       const vs = visitsOn(k);
       const purposes = [...new Set(vs.map((v) => v.purpose))];
       const future = k > todayKey;
-      const photo = photos[k];
+      const photo = photos[k] || (CafePhotos.onDay(k)[0] || {}).url;
       const label = `${longDate(d)}: ${vs.length ? `${vs.length} café ${vs.length === 1 ? 'visit' : 'visits'}` : 'nothing logged'}${photo ? ', drink photo' : ''}`;
       return `<button class="day${photo ? ' has-photo' : ''}${k === todayKey ? ' today' : ''}" data-act="diary-day" data-k="${k}" aria-pressed="${k === sel}" aria-label="${label}"${future ? ' disabled' : ''}${photo ? ` style="--photo:url('${photo}')"` : ''}>
         <span class="day-num num">${i + 1}</span>${purposes.length ? `<span class="day-dots">${purposes.map(dot).join('')}</span>` : ''}</button>`;
@@ -878,6 +1091,7 @@
             return `<li>${dot(v.purpose)}${c ? esc(c.name) : 'A café'} · ${v.drink ? esc(v.drink) : 'no drink noted'} · ${P[v.purpose].label}</li>`;
           }).join('')}</ul>` : '<p class="small muted">Nothing logged this day.</p>'}
         ${photos[sel] ? `<img class="day-photo" src="${photos[sel]}" alt="Your drink photo from ${esc(selDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))}">` : ''}
+        ${CafePhotos.onDay(sel).length ? `<div class="photo-grid">${CafePhotos.onDay(sel).map((ph) => `<button class="photo" data-act="view-photo" data-id="${ph.id}" aria-label="Your photo at ${esc(Store.cafe(ph.cafeId).name)}, open"><img src="${ph.url}" alt=""><span class="photo-fallback">Photo unavailable</span></button>`).join('')}</div>` : ''}
         ${photoError ? `<p class="small strong" role="alert">${esc(photoError)}</p>` : ''}
         ${selFuture ? '' : `<input id="photo-input" class="sr-only photo-input" type="file" accept="image/*" capture="environment" data-k="${sel}">
           <label class="btn btn-ghost photo-btn" for="photo-input">${ICON.camera}Take or add a photo</label>`}
@@ -952,14 +1166,21 @@
     if (modalOpener && modalOpener !== document.body && document.contains(modalOpener)) modalOpener.focus();
     else if (!refocus(key)) focusHeading($view);
   }
-  function openModal(titleId, inner) {
-    modalOpener = document.activeElement;
+  // closeLabel: null = no extra close button (the content has its own)
+  function openModal(titleId, inner, closeLabel = 'Cancel') {
+    if (!$modal.innerHTML) modalOpener = document.activeElement;   // a confirm step replaces the menu, keep the first opener
     setBackgroundInert(true);
     $modal.innerHTML = `<div class="modal-bg" data-act="close-modal">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-stop>${inner}
-        <button class="btn btn-ghost" data-act="close-modal">Cancel</button>
+        ${closeLabel ? `<button class="btn btn-ghost" data-act="close-modal">${closeLabel}</button>` : ''}
       </div></div>`;
-    $modal.querySelector('.modal button').focus();
+    $modal.querySelector('.modal button, .modal [tabindex]').focus();
+  }
+  // Confirmation step before anything permanent. confirmAct runs on "yes".
+  function confirmModal({ title, body, yes, act, id, k }) {
+    openModal('confirm-title', `<h2 id="confirm-title">${title}</h2><p class="muted">${body}</p>
+      <div class="action-row"><button class="btn btn-primary grow" data-act="${act}" data-id="${id || ''}" data-k="${k || ''}">${yes}</button>
+      <button class="btn btn-ghost" data-act="close-modal">Keep it</button></div>`, null);
   }
   function openDemoMenu() {
     openModal('demo-title', `<h2 id="demo-title">Reset demo</h2>
@@ -970,10 +1191,11 @@
     const c = Store.cafe(cafeId);
     const rows = PURPOSES.map((p) => ({ p, s: Store.standing(cafeId, p) })).filter((x) => x.s);
     openModal('manage-title', `<h2 id="manage-title">${esc(c.name)}</h2>
-      <p class="muted small">Fix a ranking. You can undo right after.</p>
+      <p class="muted small">Re-rank, move or remove. You can undo right after.</p>
       ${rows.map(({ p, s }) => `<div class="manage-row">
         <p class="strong inline-sm">${ICON.purpose(p)}${P[p].label} · ${num('#' + s.rank)} of ${num(s.of)}</p>
         <div class="chips">
+          <button class="chip chip-btn" data-act="rerank" data-id="${cafeId}" data-p="${p}">Re-rank</button>
           ${PURPOSES.filter((x) => x !== p).map((x) => `<button class="chip chip-btn" data-act="move" data-id="${cafeId}" data-p="${p}" data-k="${x}">Move to ${P[x].label}</button>`).join('')}
           <button class="chip chip-btn" data-act="remove" data-id="${cafeId}" data-p="${p}">Remove from ${P[p].label}</button>
         </div></div>`).join('')}`);
@@ -983,11 +1205,114 @@
   // 5. CAFÉ PROFILE EXTRAS
   // =====================================================================
 
+  // ---------- Your photos (this device) ----------
+  // Stored separately from the rankings: { id, cafeId, by, url (a 640-pixel JPEG data URL), at }
+  const CAFE_PHOTO_KEY = 'cafeRank.cafePhotos.v1';
+  const CafePhotos = {
+    all() { try { return JSON.parse(localStorage.getItem(CAFE_PHOTO_KEY)) || []; } catch (e) { return []; } },
+    forCafe: (cafeId) => CafePhotos.all().filter((ph) => ph.cafeId === cafeId).sort((a, b) => b.at - a.at),
+    onDay: (day) => CafePhotos.all().filter((ph) => ymdOf(ph.at) === day),
+    add(cafeId, url) {   // throws when storage is full
+      const all = CafePhotos.all();
+      const ph = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), cafeId, by: ME.username, url, at: Date.now() };
+      localStorage.setItem(CAFE_PHOTO_KEY, JSON.stringify([...all, ph]));
+      return ph;
+    },
+    remove(id) { localStorage.setItem(CAFE_PHOTO_KEY, JSON.stringify(CafePhotos.all().filter((ph) => ph.id !== id))); },
+    clear() { try { localStorage.removeItem(CAFE_PHOTO_KEY); } catch (e) { /* nothing stored */ } }
+  };
+  const photoState = { busy: null, error: null, cafeId: null };   // upload status, per café
+  const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+
+  // The upload control: a real file input (camera on phones) with a visible label
+  function photoUpload(cafeId, inputId, label) {
+    const busy = photoState.busy === cafeId, err = photoState.cafeId === cafeId ? photoState.error : null;
+    return `<div class="upload">
+      <input id="${inputId}" class="sr-only photo-input cafe-photo-input" type="file" accept="image/*" data-cafe="${cafeId}"${busy ? ' disabled' : ''}>
+      <label class="btn btn-ghost photo-btn${busy ? ' is-busy' : ''}" for="${inputId}" aria-disabled="${busy}">${ICON.camera}${busy ? 'Adding photo…' : label}</label>
+      ${busy ? '<p class="small muted" role="status">Shrinking and saving your photo…</p>' : ''}
+      ${formError(inputId + '-error', err)}
+    </div>`;
+  }
+
+  function myPhotos(c) {
+    const photos = CafePhotos.forCafe(c.id);
+    return `<section class="section" aria-labelledby="my-photos-title">
+      ${sectionHead('my-photos-title', 'Your photos', 'Saved on this device. Only you see them.')}
+      ${photos.length ? `<div class="photo-grid">${photos.map((ph) => `<button class="photo" data-act="view-photo" data-id="${ph.id}" aria-label="Your photo from ${shortDate(ymdOf(ph.at))}, open">
+          <img src="${ph.url}" alt=""><span class="photo-fallback">Photo unavailable</span></button>`).join('')}</div>` : '<p class="small muted">No photos yet.</p>'}
+      ${photoUpload(c.id, 'cafe-photo-input', 'Add a photo')}
+    </section>`;
+  }
+
+  // A friend's photo: the picture (tap to enlarge), who shared it and how they ranked the café
+  function friendPhotoTile(ph, { showUser = true } = {}) {
+    const u = Store.user(ph.userId), c = Store.cafe(ph.cafeId);
+    const sc = Store.userScore(u.id, c.id, ph.purpose);
+    return `<figure class="photo-card">
+      <button class="photo" data-act="view-friend-photo" data-id="${ph.id}" aria-label="${esc(u.name)}'s ${esc(ph.drink.toLowerCase())} at ${esc(c.name)}, open">
+        <img src="${esc(ph.img)}" alt="" loading="lazy"><span class="photo-fallback">${esc(ph.drink)}</span></button>
+      <figcaption>
+        ${showUser ? `<a class="photo-user" href="#user-${u.id}">${handle(u)}</a>` : `<a class="photo-user" href="#cafe-${c.id}">${esc(c.name)}</a>`}
+        <span class="small muted">${esc(ph.drink)} · ${num(shortDate(ph.at))}</span>
+        ${sc != null ? `<span class="small score-line-sm">${dot(ph.purpose)}<span>${num(sc.toFixed(1))} ${P[ph.purpose].label}</span></span>` : ''}
+      </figcaption></figure>`;
+  }
+
+  function friendsPhotos(c) {
+    const photos = DATA.friendPhotos.filter((ph) => ph.cafeId === c.id && state.friends.includes(ph.userId)).sort((a, b) => b.at.localeCompare(a.at));
+    const withPhoto = new Set(photos.map((ph) => ph.userId));
+    // Friends who ranked it but shared no photo: say so in words, never an empty frame
+    const noPhoto = state.friends.filter((id) => !withPhoto.has(id)).map((id) => {
+      const best = PURPOSES.map((p) => ({ p, sc: Store.userScore(id, c.id, p) })).filter((x) => x.sc != null).sort((a, b) => b.sc - a.sc)[0];
+      return best && { u: Store.user(id), ...best };
+    }).filter(Boolean);
+    return `<section class="section" aria-labelledby="friend-photos-title">
+      ${sectionHead('friend-photos-title', "Friends' photos", `What your friends ordered here. ${sampleTag('Sample photos')}`)}
+      ${photos.length ? `<div class="photo-grid">${photos.map((ph) => friendPhotoTile(ph)).join('')}</div>` : ''}
+      ${noPhoto.length ? `<ul class="visit-lines">${noPhoto.map(({ u, p, sc }) => `<li>${dot(p)}<span><a href="#user-${u.id}">${handle(u)}</a> ranked it ${num(sc.toFixed(1))} for ${P[p].label} · no photo shared</span></li>`).join('')}</ul>` : ''}
+      ${!photos.length && !noPhoto.length ? `<p class="small muted">${state.friends.length ? 'None of your friends have been here yet.' : 'Add friends to see their photos here.'} <a href="#friends">Find friends</a></p>` : ''}
+    </section>`;
+  }
+
+  // ---------- Journal: personal notes per café ----------
+  let noteEdit = null;   // { cafeId, id (null = new), text, date, error }
+  const NOTE_MAX = 1000;
+  function noteForm(n) {
+    return `<form class="note-form" data-cafe="${noteEdit.cafeId}" aria-labelledby="note-form-title">
+      <h3 id="note-form-title" tabindex="-1">${n ? 'Edit note' : 'New note'}</h3>
+      <label class="field"><span class="small strong">Visit date <span class="normal-weight muted">(optional)</span></span>
+        <input id="note-date" type="date" value="${esc(noteEdit.date || '')}" max="${ymdOf(Date.now())}"></label>
+      <label class="field"><span class="small strong">Your note</span>
+        <textarea id="note-text" rows="5" maxlength="${NOTE_MAX}" placeholder="What did you order? Where did you sit? Would you go back?"${noteEdit.error ? ' aria-invalid="true" aria-describedby="note-error"' : ''}>${esc(noteEdit.text)}</textarea></label>
+      <p class="small muted counter"><span class="num" id="note-count">${noteEdit.text.length}</span>/${num(NOTE_MAX)}</p>
+      ${formError('note-error', noteEdit.error)}
+      <div class="action-row"><button type="submit" class="btn btn-primary grow" data-act="save-note">${n ? 'Save changes' : 'Save note'}</button>
+        <button type="button" class="btn btn-ghost" data-act="cancel-note">Cancel</button></div>
+    </form>`;
+  }
+  function journal(c) {
+    const notes = Store.notes(c.id);
+    const editing = noteEdit && noteEdit.cafeId === c.id;
+    const entry = (n) => (editing && noteEdit.id === n.id ? `<li class="note">${noteForm(n)}</li>` : `<li class="note">
+        <h3 class="note-date" id="note-${n.id}" tabindex="-1">${n.date ? num(longDay(n.date)) : 'No visit date'}</h3>
+        <p class="note-text">${esc(n.text)}</p>
+        <p class="small muted">${n.updated ? `Edited ${num(shortDate(ymdOf(n.updated)))}` : `Written ${num(shortDate(ymdOf(n.created)))}`}</p>
+        <div class="note-actions"><button class="link-btn" data-act="edit-note" data-id="${n.id}" aria-label="Edit note${n.date ? ' from ' + longDay(n.date) : ''}">Edit</button>
+          <button class="link-btn" data-act="delete-note" data-id="${n.id}" aria-label="Delete note${n.date ? ' from ' + longDay(n.date) : ''}">Delete</button></div>
+      </li>`);
+    return `<section class="section" aria-labelledby="journal-title">
+      ${sectionHead('journal-title', 'Your journal', 'Private notes about your visits. Only you can see them.')}
+      ${editing && !noteEdit.id ? noteForm(null) : `<button class="btn btn-ghost self-start" data-act="new-note" data-id="${c.id}">${ICON.pencil}Write a note</button>`}
+      ${notes.length ? `<ul class="journal">${notes.map(entry).join('')}</ul>` : (editing ? '' : '<p class="small muted">No notes yet. Write down what you ordered, where you sat, or anything you want to remember.</p>')}
+    </section>`;
+  }
+
   // ---------- Events here (sample) ----------
   function eventsHere(c) {
     const list = upcoming((e) => e.cafeId === c.id);
     return `<section class="section" aria-labelledby="events-here-title">
-      <div class="section-head"><h2 id="events-here-title">Events here</h2>${sampleTag('Sample events')}</div>
+      ${sectionHead('events-here-title', 'Events here', `What's coming up at this café. ${sampleTag('Sample events')}`)}
       ${list.length ? `<ul class="events">${list.map((e) => eventRow(e, { showCafe: false })).join('')}</ul>`
         : '<p class="small muted">Nothing announced here yet.</p>'}
     </section>`;
@@ -1024,8 +1349,7 @@
     }).join('');
     const total = new Set(PURPOSES.flatMap((p) => Store.friendTake(c.id, p).entries.map((e) => e.friend.id))).size;
     return `<section class="section" aria-labelledby="ft-title">
-      <div class="section-head"><h2 id="ft-title">Friends' take</h2>${sampleTag('Sample friends')}</div>
-      <p class="section-sub">Averaged from ${plural(total, 'friend')}' own rankings, one score per purpose.</p>
+      ${sectionHead('ft-title', "Friends' take", `${total ? `Averaged from ${plural(total, 'friend')}' own rankings, one score per purpose.` : 'None of your friends have ranked it yet.'} ${sampleTag('Sample friends')}`)}
       ${rows}
       <details class="disclosure"><summary>See each friend's score${ICON.chevron}</summary><ul class="friend-list">${everyone}</ul></details>
     </section>`;
@@ -1071,8 +1395,7 @@
     const hourText = (d) => `${hourLabel(d.hour)}: ${busyWord(d.level)}, mostly ${REASON[mainReason(d.mix)]}. ${advice(d)} (${PURPOSES.map((p) => `${d.mix[p]}% ${REASON[p]}`).join(', ')})`;
 
     return `<section class="section" aria-labelledby="busy-title">
-      <div class="section-head"><h2 id="busy-title">How busy, and why</h2>${sampleTag()}</div>
-      <p class="section-sub">A typical day. The real app would build this from check-ins.</p>
+      ${sectionHead('busy-title', 'How busy, and why', `A typical day. The real app would build this from check-ins. ${sampleTag()}`)}
       <div aria-hidden="true">
         <div class="busy">${bars}</div>
         <div class="busy-icons">${icons}</div>
@@ -1097,7 +1420,7 @@
   function factsStrip(c) {
     const { seats, outlets } = planCounts(c.layout);
     return `<section class="stack-md" aria-labelledby="facts-title">
-      <div class="section-head"><h2 id="facts-title">At a glance</h2>${sampleTag()}</div>
+      ${sectionHead('facts-title', 'At a glance', sampleTag())}
       <dl class="facts">
         <div><dt>Outlets</dt><dd>${num(outlets)}</dd></div>
         <div><dt>Seats</dt><dd>About ${num(seats)}</dd></div>
@@ -1143,7 +1466,7 @@
       `Order counter: ${spots('counter').join(', ')}. Windows: ${spots('window').join(', ') || 'none'}. About ${seats} seats.`;
 
     return `<section class="section" aria-labelledby="plan-title">
-      <div class="section-head"><h2 id="plan-title">Where to sit</h2>${sampleTag('Sample layout')}</div>
+      ${sectionHead('plan-title', 'Where to sit', sampleTag('Sample layout'))}
       <svg class="plan" viewBox="-6 -6 312 232" role="img" aria-label="Top-down floor plan of ${esc(c.name)}: about ${seats} seats, ${outlets} outlets, one restroom" aria-describedby="plan-desc-${c.id}">
         <rect class="plan-room" x="0" y="0" width="300" height="220" rx="6"/>${shapes}</svg>
       <p class="sr-only" id="plan-desc-${c.id}">${esc(planText)}</p>
@@ -1166,10 +1489,13 @@
 
   // second: optional extra purpose for the café just placed
   // moveFrom: moving a café from one list to another (from the café profile)
-  function openFlow({ cafeId, purpose, second = false, ranked = [], moveFrom = null } = {}) {
+  // rerank: update an existing ranking without counting a new visit
+  // returnTo: where to land afterwards (the café page when you started there)
+  function openFlow({ cafeId, purpose, second = false, ranked = [], moveFrom = null, rerank = false, returnTo = null } = {}) {
     flowOpener = { el: document.activeElement, key: focusKey(document.activeElement) };
+    const back = returnTo || (second && justPlaced ? justPlaced.returnTo : null) || (route.name === 'cafe' && cafeId === route.id ? '#cafe-' + cafeId : null);
     if (!second) justPlaced = null;
-    const habit = second || moveFrom ? null : Store.habitPurpose();
+    const habit = second || moveFrom || rerank ? null : Store.habitPurpose();
     flow = {
       step: cafeId ? 'visit' : 'pick',
       cafeId: cafeId || null,
@@ -1177,8 +1503,9 @@
       autoPurpose: !purpose && !!habit,   // one-way user: skip the "why" question
       showPicker: !!purpose || !habit,
       fromPick: false, feel: null, session: null,
-      ranked, second, moveFrom, query: ''
+      ranked, second, moveFrom, rerank, returnTo: back, query: ''
     };
+    if (rerank) flow.showPicker = false;
     renderFlow();
   }
 
@@ -1252,7 +1579,10 @@
     const c = Store.cafe(flow.cafeId);
     const p = flow.purpose;
     let purposeBlock;
-    if (flow.autoPurpose && !flow.showPicker) {
+    if (flow.rerank) {
+      const s = Store.standing(c.id, p);
+      purposeBlock = `<div class="habit ${p}" role="note">${dot(p)}<p><strong>Updating your ${P[p].label} ranking</strong> (now ${num('#' + s.rank)} of ${num(s.of)}). This doesn't count as a new visit.</p></div>`;
+    } else if (flow.autoPurpose && !flow.showPicker) {
       purposeBlock = `<div class="habit ${p}" role="note">
         ${dot(p)}<p><strong>Adding to ${P[p].label}.</strong> Your last ${num(HABIT_RUN)} visits were all ${P[p].label.toLowerCase()}, so we skipped the question.</p>
         <button class="link-btn" data-act="show-picker">Change</button></div>`;
@@ -1269,10 +1599,10 @@
     const feelBlock = p
       ? `<p class="label" id="feel-label">How was it ${P[p].for}?</p>
         <div class="feel" role="group" aria-labelledby="feel-label">${FEELS.map((f) => `<button data-act="pick-feel" data-f="${f.id}"><span class="face">${ICON.face(f.mouth)}</span>${f.label}</button>`).join('')}</div>
-        ${existing ? `<p class="muted small">Already ${num('#' + existing.rank)} in your ${P[p].label} list. This visit re-ranks it.</p>` : ''}`
+        ${existing && !flow.rerank ? `<p class="muted small">Already ${num('#' + existing.rank)} in your ${P[p].label} list. This visit re-ranks it.</p>` : ''}`
       : '<p class="muted small">Pick one, then say how it was.</p>';
     const back = flow.fromPick ? 'back-pick' : null;
-    const header = flow.second ? 'Rank another purpose' : flow.moveFrom ? 'Move a ranking' : 'This visit';
+    const header = flow.second ? 'Rank another purpose' : flow.moveFrom ? 'Move a ranking' : flow.rerank ? 'Re-rank' : 'This visit';
     return `<div class="screen">
       ${flowHeader(header, back)}
       ${pageHead(esc(c.name), esc(c.area))}
@@ -1323,20 +1653,22 @@
     const undo = Store.snapshot();
     const habitBefore = Store.habitPurpose();
     const newStamp = !PURPOSES.some((x) => Store.list(x).some((e) => e.cafeId === cafeId));   // new to every list
-    const r = Store.commit(flow.session, !flow.second && !flow.moveFrom);   // only real visits count toward the habit
+    const before = Store.standing(cafeId, p);   // already in this list: show where it was
+    const realVisit = !flow.second && !flow.moveFrom && !flow.rerank;   // only real visits count toward the habit
+    const r = Store.commit(flow.session, realVisit);
     if (flow.moveFrom) Store.remove(cafeId, flow.moveFrom);
     const habitAfter = Store.habitPurpose();
     const habitNote = !habitBefore && habitAfter
       ? `Your last ${HABIT_RUN} visits were all ${P[p].label.toLowerCase()}, so next time we'll skip the "what for" question.`
       : habitBefore && !habitAfter ? 'Back to asking what each visit was for.' : '';
-    const realVisit = !flow.second && !flow.moveFrom;
-    justPlaced = { ...r, cafeId, purpose: p, undo, habitNote, newStamp, moved: flow.moveFrom, ranked: [...new Set([...flow.ranked, p])],
+    justPlaced = { ...r, cafeId, purpose: p, undo, habitNote, newStamp, moved: flow.moveFrom, was: before && before.rank !== r.rank || (before && flow.rerank) ? before.rank : null,
+      returnTo: flow.returnTo, ranked: [...new Set([...flow.ranked, ...PURPOSES.filter((x) => Store.standing(cafeId, x))])],
       visitId: realVisit ? state.visits[state.visits.length - 1].id : null, drinkOpen: false };
-    announce(`${Store.cafe(cafeId).name} placed number ${r.rank} ${P[p].for}, out of ${r.of}. ` +
+    announce(`${Store.cafe(cafeId).name} ${before ? 'updated to' : 'placed'} number ${r.rank} ${P[p].for}, out of ${r.of}${before ? `, was number ${before.rank}` : ''}. ` +
       (r.justUnlocked ? `Scores unlocked for ${P[p].label}.` : r.unlocked ? `Score ${r.score.toFixed(1)}.` : `${Store.needToUnlock(p)} more to unlock scores.`) +
       (habitNote ? ' ' + habitNote : '') + (newStamp && state.gameMode ? ' New stamp in your Café Passport.' : ''));
     pendingFocusId = 'placed-title';
-    closeFlow('#lists-' + p);
+    closeFlow(flow.returnTo || '#lists-' + p);
   }
 
   // =====================================================================
@@ -1348,7 +1680,9 @@
     'explore-tab': (t) => go(t.dataset.p === 'all' ? '#explore' : '#explore-' + t.dataset.p),
     'open-cafe': (t) => go('#cafe-' + t.dataset.id),
     'go-list': (t) => go('#lists-' + t.dataset.p),
-    'back': () => { if (prevRoute && prevRoute.name !== 'cafe') history.back(); else go('#explore'); },
+    // Back goes to the previous in-app screen; opened directly, it goes up a level
+    'back': () => { if (prevRoute) history.back(); else go(route.name === 'user' ? '#friends' : '#explore'); },
+    'see-all-study': () => { pendingScrollId = 'all-cafes'; go('#explore-study'); },
     'open-demo': () => openDemoMenu(),
     'busy-hour': (t) => { busySelected[t.dataset.id] = Number(t.dataset.h); const y = window.scrollY; render(); window.scrollTo(0, y); busyAnnouncement(t.dataset.id); },
     'busy-step': (t) => {
@@ -1364,7 +1698,9 @@
     'close-modal': () => closeModal(),
     'reset': (t) => {
       Store.reset(t.dataset.k);
-      Photos.clear(); diaryMonth = null; diaryDay = null; photoError = '';
+      Photos.clear(); CafePhotos.clear(); diaryMonth = null; diaryDay = null; photoError = '';
+      noteEdit = null; friendQuery = ''; Object.assign(photoState, { busy: null, error: null, cafeId: null });
+      Object.values(friendTimers).forEach(clearTimeout);
       $modal.innerHTML = ''; modalOpener = null; flowOpener = null; justPlaced = null;
       toast('Demo reset: ' + DATA.presets[t.dataset.k].label);
       closeFlow('#lists-study');
@@ -1414,6 +1750,78 @@
     'events-kind': (t) => go(t.dataset.k === 'all' ? '#events' : '#events-' + t.dataset.k),
     'dismiss-placed': () => { justPlaced = null; render(); focusHeading($view); },
     'undo-toast': () => { if (toastUndo) { Store.restore(toastUndo); toast('Undone'); announce('Undone.'); render(); } },
+
+    // friends
+    'clear-friend-search': () => { friendQuery = ''; render(); document.getElementById('friend-q').focus(); },
+    'friend-add': (t) => {
+      const u = Store.user(t.dataset.id);
+      Store.sendRequest(u.id); render();
+      toast(`Friend request sent to @${u.username}`); announce(`Request sent to @${u.username}.`);
+      if (u.autoAccept) scheduleAccept(u.id);
+    },
+    'friend-cancel': (t) => {
+      const u = Store.user(t.dataset.id);
+      clearTimeout(friendTimers[u.id]); Store.cancelRequest(u.id); render();
+      toast(`Request to @${u.username} cancelled`); announce('Request cancelled.');
+    },
+    'friend-accept': (t) => {
+      const u = Store.user(t.dataset.id);
+      Store.acceptRequest(u.id); render();
+      toast(`You and @${u.username} are now friends`); announce(`You and ${u.name} are now friends. Their scores now count in your averages.`);
+    },
+    'friend-decline': (t) => {
+      const u = Store.user(t.dataset.id), undo = Store.snapshot();
+      Store.declineRequest(u.id); render();
+      toast(`Declined @${u.username}`, undo); announce('Request declined. Undo is available for a few seconds.');
+    },
+    'friend-remove': (t) => {
+      const u = Store.user(t.dataset.id);
+      confirmModal({ title: `Remove @${u.username}?`, body: `${esc(u.name)}'s scores and photos leave your Explore averages and café pages. You can add them again later.`, yes: 'Remove friend', act: 'confirm-remove-friend', id: u.id });
+    },
+    'confirm-remove-friend': (t) => {
+      const u = Store.user(t.dataset.id);
+      Store.removeFriend(u.id); closeModal(); render();
+      toast(`Removed @${u.username}`); announce(`Removed ${u.name} from your friends.`);
+    },
+
+    // photos
+    'view-photo': (t) => {
+      const ph = CafePhotos.all().find((x) => x.id === t.dataset.id);
+      if (!ph) { render(); return; }
+      const c = Store.cafe(ph.cafeId);
+      openModal('photo-title', `<h2 id="photo-title">Your photo</h2>
+        <img class="photo-large" src="${ph.url}" alt="Your photo at ${esc(c.name)}">
+        <p class="small muted">${esc(c.name)} · added ${num(longDay(ymdOf(ph.at)))}</p>
+        <button class="btn btn-ghost" data-act="ask-delete-photo" data-id="${ph.id}">${ICON.trash}Delete photo</button>`, 'Close');
+    },
+    'view-friend-photo': (t) => {
+      const ph = DATA.friendPhotos.find((x) => x.id === t.dataset.id), u = Store.user(ph.userId), c = Store.cafe(ph.cafeId);
+      const sc = Store.userScore(u.id, c.id, ph.purpose);
+      openModal('photo-title', `<h2 id="photo-title">${handle(u)}</h2>
+        <img class="photo-large" src="${esc(ph.img)}" alt="${esc(u.name)}'s ${esc(ph.drink.toLowerCase())} at ${esc(c.name)} (sample illustration)">
+        <p class="small muted">${esc(ph.drink)} at ${esc(c.name)} · ${num(shortDate(ph.at))}${sc != null ? ` · ranked it ${num(sc.toFixed(1))} for ${P[ph.purpose].label}` : ''}</p>
+        <p>${sampleTag('Sample photo')}</p>`, 'Close');
+    },
+    'ask-delete-photo': (t) => confirmModal({ title: 'Delete this photo?', body: "It's removed from this device and can't be undone.", yes: 'Delete photo', act: 'confirm-delete-photo', id: t.dataset.id }),
+    'confirm-delete-photo': (t) => {
+      CafePhotos.remove(t.dataset.id); closeModal({ refocusOpener: false }); render(); focusHeading($view);
+      toast('Photo deleted'); announce('Photo deleted.');
+    },
+
+    // journal
+    'new-note': (t) => { noteEdit = { cafeId: t.dataset.id, id: null, text: '', date: ymdOf(Date.now()), error: null }; render(); document.getElementById('note-text').focus(); },
+    'edit-note': (t) => {
+      const n = (state.notes[route.id] || []).find((x) => x.id === t.dataset.id);
+      noteEdit = { cafeId: route.id, id: n.id, text: n.text, date: n.date, error: null }; render(); document.getElementById('note-text').focus();
+    },
+    'cancel-note': () => { const id = noteEdit && noteEdit.id; noteEdit = null; render(); (document.getElementById(id ? 'note-' + id : 'journal-title') || {}).focus?.(); announce('Note not saved.'); },
+    'save-note': (t, e) => { e.preventDefault(); saveNote(); },
+    'delete-note': (t) => confirmModal({ title: 'Delete this note?', body: "It's removed from your journal and can't be undone.", yes: 'Delete note', act: 'confirm-delete-note', id: t.dataset.id }),
+    'confirm-delete-note': (t) => {
+      Store.deleteNote(route.id, t.dataset.id); if (noteEdit && noteEdit.id === t.dataset.id) noteEdit = null;
+      closeModal({ refocusOpener: false }); pendingFocusId = 'journal-title'; render();
+      toast('Note deleted'); announce('Note deleted.');
+    },
     'dismiss-tip': () => { Store.set('tipSeen', true); render(); focusHeading($view); },
     'toggle-ask': () => { Store.set('alwaysAsk', !state.alwaysAsk); render(); },
     'toggle-game': () => {
@@ -1432,6 +1840,7 @@
 
     // café profile: move or remove a ranking
     'manage': (t) => openManage(t.dataset.id),
+    'rerank': (t) => { closeModal({ refocusOpener: false }); openFlow({ cafeId: t.dataset.id, purpose: t.dataset.p, rerank: true }); },
     'move': (t) => { closeModal({ refocusOpener: false }); openFlow({ cafeId: t.dataset.id, purpose: t.dataset.k, moveFrom: t.dataset.p }); },
     'remove': (t) => {
       const undo = Store.snapshot();
@@ -1455,12 +1864,26 @@
   let searchAnnounceTimer;
   document.addEventListener('input', (e) => {
     const id = e.target.id;
-    if (id !== 'cafe-q' && id !== 'explore-q') return;
+    if (id === 'note-text' || id === 'note-date') {   // journal draft: keep it, no re-render
+      if (!noteEdit) return;
+      if (id === 'note-text') { noteEdit.text = e.target.value; document.getElementById('note-count').textContent = e.target.value.length; }
+      else noteEdit.date = e.target.value || null;
+      return;
+    }
+    if (id !== 'cafe-q' && id !== 'explore-q' && id !== 'friend-q') return;
     const pos = e.target.selectionStart;
     if (id === 'cafe-q') {
       if (!flow) return;
       flow.query = e.target.value;
       renderFlow();
+    } else if (id === 'friend-q') {
+      friendQuery = e.target.value;
+      render();
+      clearTimeout(searchAnnounceTimer);
+      searchAnnounceTimer = setTimeout(() => {
+        const n = Store.findUsers(friendQuery).length;
+        announce(friendQuery.trim() ? (n ? `${n} ${n === 1 ? 'person' : 'people'} found.` : 'No one found.') : 'Showing your friends.');
+      }, 600);
     } else {
       exploreQuery = e.target.value;
       render();
@@ -1474,8 +1897,58 @@
     input.focus(); input.setSelectionRange(pos, pos);
   });
 
+  // Café photo (café page or the just-placed banner): check, shrink to a 640-pixel JPEG, keep on this device
+  async function addCafePhoto(input) {
+    const file = input.files[0], cafeId = input.dataset.cafe, inputId = input.id;
+    input.value = '';   // picking the same file again still fires "change"
+    Object.assign(photoState, { cafeId, error: null, busy: null });
+    if (!file.type.startsWith('image/')) photoState.error = "That file isn't a photo. Pick a JPG or PNG image.";
+    else if (file.size > MAX_PHOTO_BYTES) photoState.error = 'That photo is too large (over 20 MB). Try a smaller one.';
+    if (photoState.error) { render(); announce(photoState.error); return; }
+    photoState.busy = cafeId; render(); announce('Adding photo…');
+    try {
+      CafePhotos.add(cafeId, await shrinkPhoto(file));
+      photoState.busy = null; render();
+      const el = document.getElementById(inputId); if (el) el.focus();
+      toast(`Photo added to ${Store.cafe(cafeId).name}`); announce('Photo added.');
+    } catch (err) {
+      photoState.busy = null;
+      photoState.error = err.name === 'QuotaExceededError' || err.code === 22 ? 'This device is out of room for photos. Delete a few and try again.' : "That photo couldn't be opened. Try a JPG or PNG.";
+      render(); announce(photoState.error);
+    }
+  }
+  // Journal: Enter in the date field submits the form; never reload the page
+  document.addEventListener('submit', (e) => { if (e.target.classList.contains('note-form')) { e.preventDefault(); saveNote(); } });
+  function saveNote() {
+    if (!noteEdit) return;
+    const text = noteEdit.text.trim();
+    if (!text) { noteEdit.error = 'Write something before saving.'; render(); document.getElementById('note-text').focus(); announce(noteEdit.error); return; }
+    if (noteEdit.date && noteEdit.date > ymdOf(Date.now())) { noteEdit.error = "The visit date can't be in the future."; render(); document.getElementById('note-date').focus(); announce(noteEdit.error); return; }
+    const wasEdit = !!noteEdit.id;
+    const id = Store.saveNote(noteEdit.cafeId, { id: noteEdit.id, text: text.slice(0, NOTE_MAX), date: noteEdit.date });
+    noteEdit = null; pendingFocusId = 'note-' + id; render();
+    toast(wasEdit ? 'Note updated' : 'Note saved'); announce(wasEdit ? 'Note updated.' : 'Note saved to your journal.');
+  }
+  // Pictures that fail to load show their caption text instead of a broken frame
+  document.addEventListener('error', (e) => {
+    const box = e.target.tagName === 'IMG' && e.target.closest('.photo');
+    if (box) box.classList.add('broken');
+  }, true);
+  // Demo accounts with autoAccept say yes after a moment, like a friend tapping Accept
+  function scheduleAccept(id) {
+    clearTimeout(friendTimers[id]);
+    friendTimers[id] = setTimeout(() => {
+      if (Store.relation(id) !== 'outgoing') return;
+      const u = Store.user(id);
+      Store.acceptRequest(id);
+      if (!flow) render();
+      toast(`@${u.username} accepted your friend request`); announce(`${u.name} accepted your friend request.`);
+    }, 1500);
+  }
+
   // Drink photo for the selected diary day: shrink to a 640-pixel JPEG, keep on this device
   document.addEventListener('change', async (e) => {
+    if (e.target.classList.contains('cafe-photo-input') && e.target.files && e.target.files[0]) { addCafePhoto(e.target); return; }
     if (e.target.id !== 'photo-input' || !e.target.files || !e.target.files[0]) return;
     const day = e.target.dataset.k;
     try {
@@ -1518,12 +1991,14 @@
     prevRoute = route;
     route = parseHash();
     const sameScreen = prevRoute.name === route.name && prevRoute.id === route.id;   // e.g. switching a tab or an events filter
+    const scrollWanted = pendingScrollId;   // e.g. "All study spots" jumps to the list
+    if (!scrollWanted) window.scrollTo(0, 0);
     render({ moveFocus: !sameScreen });
-    window.scrollTo(0, 0);
   });
 
   // start
   Store.load();
+  state.requests.outgoing.filter((id) => (Store.user(id) || {}).autoAccept).forEach(scheduleAccept);   // a request sent before a reload
   route = parseHash();
   render();
 })();

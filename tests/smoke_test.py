@@ -227,6 +227,16 @@ with sync_playwright() as p:
     pg.goto(URL + '#me')
     check('[P2] Me → Recent visits names the café', 'Study · Good Ambler' in pg.inner_text('#view'))
 
+    # all three demo presets: Brand-new user starts empty everywhere
+    pg.goto(URL + '#demo')
+    pg.click('[data-act=reset][data-k=empty]')
+    pg.wait_for_selector('#list-panel .empty')
+    empty_ok = all('No ' in pg.inner_text('#list-panel') for _ in [0]) and all(len(list_names(pg, p)) == 0 for p in ('study', 'social', 'grab'))
+    check('Brand-new user preset starts with all three lists empty', empty_ok)
+    pg.goto(URL + '#demo')
+    pg.click('[data-act=reset][data-k=standard]')
+    rank(pg, 'good-ambler', 'study', 'liked')
+
     # ---------- 8. Café profile: move / remove (B), honesty (C–F), split (K), collapse (P) ----------
     pg.goto(URL + '#cafe-paper-tiger')
     pg.wait_for_selector('#ft-title')

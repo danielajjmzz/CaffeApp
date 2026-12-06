@@ -25,7 +25,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 | 15 | **Skip edge case** | `pickPivot()` in `app.js` | If you skip every café you could be compared with, the new café goes to the top of its "liked / fine / didn't like" group instead of asking more. | Possibly a "rank later" queue. |
 | 16 | **Fonts** | `index.html` | Loaded from Google Fonts at runtime. Offline, the app falls back to Georgia / system sans. | Self-host the font files. |
 | 17 | **Data loading** | `app.js` §1 Boot | All demo data is one static `data.json` fetched at start. The app must be served over http (GitHub Pages or `python3 -m http.server`); double-clicking `index.html` no longer works. | API calls per screen. |
-| 18 | **Tests** | `tests/` | The smoke test drives the real UI in a headless browser but depends on the seeded demo data (e.g. "Study starts with 4 cafés"). 53 checks. | Test fixtures kept separate from demo data. |
+| 18 | **Tests** | `tests/` | The smoke test drives the real UI in a headless browser but depends on the seeded demo data (e.g. "Study starts with 4 cafés"). 100 checks after the Dec 5 round. | Test fixtures kept separate from demo data. |
 | 19 | **"Sample data" labels** | `sampleTag()` in `app.js` | Every screen that shows `data.json` content says so (Sample data / friends / layout). | Remove once the data is real. |
 | 20 | **Add a café** | picker, no-match state | Not built: the empty search says "In the real app you could add a new one here." | An add-café form. |
 | 21 | **Café facts** | `data.json` → `noise`, `wait`; `planCounts()` | Noise level and typical wait are made up per café (Sample). Outlets and seats are counted from the sample floor plan by `planCounts()`, so the facts strip, comparison cards and plan legend always agree. | Owner-entered facts or check-in reports. |
@@ -146,10 +146,11 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 
 ---
 
-## Suggested walkthrough script (≈90 s)
-1. **Lists** → Study tab shows 4 cafés, locked scores, "Rank 1 more…".
-2. **Rank** → *Fern & Fig* (under "New to you") → **Study** → **I liked it** → 1–2 "Which was better for studying?" taps.
-3. You land back on the list: banner **"Fern & Fig is #… for studying · Scores unlocked for Study"**, and scores appear. Show **Undo** if you like, then rank again.
+## Suggested walkthrough script (≈2 min, Standard demo)
+1. **Lists** → the Study tab shows 4 cafés, hidden scores, "Rank 1 more…" and why.
+2. **Rank** → *Good Ambler* (under "New to you") → **Study** → **I liked it** → 1–2 "Which was better for studying?" taps. Point out the deciding fact on each card ("4 outlets · quiet").
+3. You land back on the list: "**Good Ambler is #1 for studying · Scores unlocked for Study**". Scores appear. Open **Add your drink (optional)** → *Matcha latte* → Would return? **Yes**.
 4. In the banner tap **Social** (optional) → **It was fine** → **Too close to call** → you land on the Social list.
-5. Tap **Moss & Mortar** → Friends' Take (dashed *Friends split* on Social) → tap a busy bar → floor plan.
-6. **Me** → tap avatar 5× → **Habit demo** → **Rank** → any café → the purpose question is skipped ("Adding to Grab-and-go… Change").
+5. **Explore** → search "lincoln" → **Paper Tiger Cafe**. Show the real address and Open in Google Maps, Events here, Friends' take (*Friends split* on Social), a busy hour with its advice, At a glance and the floor plan. Tap **Save**.
+6. **Lists → Saved** shows it. Then Explore → **Coming up** → *See all events* → filter **Live music**.
+7. **Me** → recent visits show the drink. Tap the avatar 5× → **Habit demo** → **Rank** → any café: the purpose question is skipped ("Adding to Grab-and-go… Change").

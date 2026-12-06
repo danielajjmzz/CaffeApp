@@ -1,5 +1,7 @@
 # Accessibility pass: WCAG 2.1 AA (Dec 4, 2026)
 
+> Note (Dec 5): café names in this record (Fern & Fig, Moss & Mortar…) are the invented cafés used before the switch to 12 real Chicago cafés. The findings and fixes still apply.
+
 **Scope:** every screen and state of the P4 prototype (Lists, rank flow, café profile, Explore, Me and the demo menu) at phone size (390 × 844).
 **Rules:** text 4.5:1. Bars, icons, outlines and focus rings 3:1. Mood-board rule: lavender and butter only as large fills behind ink text; plum, honey and Moss for small marks.
 **Constraint:** no change to functionality or the mood-board look. Only failures were fixed.

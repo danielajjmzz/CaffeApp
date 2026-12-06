@@ -1,5 +1,7 @@
 # HCI review: Nielsen's 10 heuristics + project findings (Dec 4, 2026)
 
+> Note (Dec 5): café names in this record (Fern & Fig, Moss & Mortar…) are the invented cafés used before the switch to 12 real Chicago cafés. The findings and fixes still apply.
+
 This review covers the core flow of the P4 prototype. Every issue below is now **fixed**. Each fix has an automated check in `tests/smoke_test.py`, tagged with the issue's ID (53/53 checks pass).
 
 **Severity:** 4 = blocks the task · 3 = major · 2 = minor · 1 = cosmetic.

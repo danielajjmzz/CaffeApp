@@ -29,6 +29,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 | 19 | **"Sample data" labels** | `sampleTag()` in `app.js` | Every screen that shows `data.json` content says so (Sample data / friends / layout). | Remove once the data is real. |
 | 20 | **Add a café** | picker, no-match state | Not built: the empty search says "In the real app you could add a new one here." | An add-café form. |
 | 21 | **Café facts** | `data.json` → `noise`, `wait`; `planCounts()` | Noise level and typical wait are made up per café (Sample). Outlets and seats are counted from the sample floor plan by `planCounts()`, so the facts strip, comparison cards and plan legend always agree. | Owner-entered facts or check-in reports. |
+| 22 | **Events** | `data.json` → `events` | 10 made-up events at the real cafés (pop-ups, music, meetups, workshops, study sessions), labelled "Sample events". Dates are `inDays` from today, so the demo never runs out of upcoming events. | Owner-posted events. |
 
 ---
 
@@ -115,6 +116,10 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - **Save / Saved** on each café page (beside Rank this visit) and on every Explore row. The save button sits *beside* the row, because a button can't go inside a button. It's a real toggle (`aria-pressed`) with a bookmark icon that fills in when saved.
 - A 4th **Saved** tab on Lists (`#lists-saved`), newest first. Arrow keys now cycle over 4 tabs. The selected Saved tab gets a dark outline and a check, not a fill, so only the purpose colors are strong.
 - Un-saving from the Saved view shows a toast with **Undo**. Every save or un-save is announced.
+
+### 10e. Café events (Dec 5)
+- An **Events** screen (`#events`, filters as `#events-music` etc.) with filter chips. Each event shows its date and time, title, kind (icon + label, never color alone), the café (a link to its page) and a short blurb. Explore stays the active tab there.
+- **Coming up** on Explore shows the next 3 events plus a link to all of them. Each café page has an **Events here** card ("Nothing announced here yet." when empty). All of it is labelled Sample.
 
 ### 11. HCI review fixes (Dec 4)
 17 issues from a review against Nielsen's heuristics and our findings, all fixed. The table is in **`HCI_REVIEW.md`**. Highlights:

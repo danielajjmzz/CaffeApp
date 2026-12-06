@@ -250,7 +250,7 @@ with sync_playwright() as p:
     check('[P4] Busy detail gives advice for the hour', any(a in detail for a in ('Easy to find a seat', 'Good for focus', 'Good focus energy', 'Relaxed for a chat', 'Better for meeting', 'In and out', 'Short line', 'Expect a line')), detail.replace('\n', ' '))
     check('[P4] Screen-reader hour list includes the advice', 'Good focus energy' in pg.inner_text('[data-busy-summary]') or 'Good for focus' in pg.inner_text('[data-busy-summary]'))
     check("[E] Friends' Take, tags, busy bar and plan are labelled as sample", pg.eval_on_selector_all('#view .sample-tag', 'els => els.length') >= 4)
-    social_row = pg.inner_text('.card')
+    social_row = pg.inner_text('#ft-title >> xpath=../..')   # the Friends' take card
     check('[K] Split friends: the range is the headline, with who is high and low',
           '4.2–7.9' in social_row and 'loves it' in social_row and "doesn't" in social_row)
     check("[P] Each friend's score is folded away by default", pg.eval_on_selector('.disclosure', 'd => !d.open'))
@@ -281,8 +281,8 @@ with sync_playwright() as p:
           and 'The map did not load here. The address below still works.' in pg.inner_text('#map-cafe-fallback') and not pg.is_visible('#map-cafe'))
     check('[P5] Café profile: address and Google Maps link still there', pg.is_visible('.maps-link') and 'Chicago, IL' in pg.inner_text('#view'))
     pg.goto(URL + '#explore-study'); pg.wait_for_selector('.ptabs')
-    check('[P5] Explore: fallback + caption without a key, list still works',
-          pg.is_visible('#map-explore-fallback') and '12 cafés on the map' in pg.inner_text('#view') and len(pg.query_selector_all('[data-act=open-cafe]')) == 12)
+    check('[P5] Explore: fallback (no "tap a pin" caption) without a key, list still works',
+          pg.is_visible('#map-explore-fallback') and not pg.is_visible('#map-explore-caption') and len(pg.query_selector_all('[data-act=open-cafe]')) == 12)
     # a key that can't load (script blocked) must also fall back, never leave an empty box
     ctx2 = browser.new_context(viewport={'width': 390, 'height': 844})
     p2 = ctx2.new_page()
@@ -314,7 +314,7 @@ with sync_playwright() as p:
     check('[P5] Explore map: one pin per café, fitted to all of them', len(pins) == 12 and p3.get_attribute('#map-explore', 'data-fit') == '1', f'{len(pins)} pins')
     check('[P5] Map style is grayscale with POIs and transit hidden, colors from tokens',
           '"saturation":-100' in opts and '"featureType":"poi"' in opts and '"featureType":"transit"' in opts and '#d9e2d2' in opts.lower(), opts[:120])
-    check('[P5] Fallback stays hidden when the map loads', not p3.is_visible('#map-explore-fallback'))
+    check('[P5] Fallback stays hidden when the map loads; caption shows', not p3.is_visible('#map-explore-fallback') and '12 cafés on the map. Tap a pin to open it.' in p3.inner_text('#map-explore-caption'))
     p3.evaluate("() => window.__pins.find(p => p.o.title === 'Good Ambler').l.click()")
     p3.wait_for_selector('#map-cafe[data-mapped]', timeout=8000)
     check('[P5] Tapping a pin opens that café, which shows its own one-pin map', 'Good Ambler' in p3.inner_text('h1') and p3.evaluate("() => window.__pins.length") == 13)
@@ -326,7 +326,7 @@ with sync_playwright() as p:
     names = [n.inner_text() for n in pg.query_selector_all('#view .row-name')]
     check('[P6] Explore search matches by area (Lincoln Park → 2 cafés)', sorted(names) == ['Olive and Oak', 'Paper Tiger Cafe'], str(names))
     check('[P6] Focus stays in the search box while typing', pg.evaluate("() => document.activeElement.id") == 'explore-q' and pg.input_value('#explore-q') == 'lincoln')
-    check('[P6] Map caption follows the search', '2 cafés on the map' in pg.inner_text('#view'))
+    check('[P6] Map caption follows the search', '2 cafés on the map' in pg.text_content('#map-explore-caption'))
     pg.fill('#explore-q', ''); pg.type('#explore-q', 'wormh')
     check('[P6] Explore search matches by name', [n.inner_text() for n in pg.query_selector_all('#view .row-name')] == ['Wormhole'])
     pg.fill('#explore-q', ''); pg.type('#explore-q', 'zzz')
@@ -358,6 +358,22 @@ with sync_playwright() as p:
     check('[P8] Un-save from Saved shows Undo', list_names(pg, 'saved') == ['Froth'])
     pg.goto(URL + '#lists-saved'); pg.click('[data-act=toggle-save][data-id=froth]'); pg.click('[data-act=undo-toast]')
     check('[P8] Undo puts it back', 'Froth' in list_names(pg, 'saved'))
+
+    # [P9] events (sample)
+    pg.goto(URL + '#explore-study'); pg.wait_for_selector('#coming-title')
+    coming = pg.query_selector_all('#coming-title >> xpath=../.. >> .event')
+    check('[P9] Explore shows the next 3 events, labelled sample', len(coming) == 3 and 'Sample events' in pg.inner_text('#coming-title >> xpath=../..'))
+    pg.click('a[href="#events"]'); pg.wait_for_function("() => location.hash === '#events' && document.querySelector('h1').textContent === 'Events'")
+    check('[P9] Events screen lists all 10, soonest first, and Explore stays the active tab',
+          len(pg.query_selector_all('.event')) == 10 and pg.get_attribute('.tabbar [data-tab=explore]', 'aria-current') == 'page'
+          and pg.inner_text('.event-when >> nth=0').startswith('Tomorrow'))
+    pg.click('[data-act=events-kind][data-k=music]'); pg.wait_for_function("() => location.hash === '#events-music' && document.querySelectorAll('.event').length < 10")
+    kinds = [k.inner_text() for k in pg.query_selector_all('.event-kind')]
+    check('[P9] Filter chips narrow the list (#events-music)', kinds and all(k == 'Live music' for k in kinds), str(kinds))
+    pg.click('.event-cafe >> nth=0'); pg.wait_for_selector('#events-here-title')
+    check('[P9] Tapping the café opens it, with an "Events here" card', 'Bueno Days' in pg.inner_text('h1') and 'Acoustic night' in pg.inner_text('#events-here-title >> xpath=../..'))
+    pg.goto(URL + '#cafe-starbucks'); pg.wait_for_selector('#events-here-title')
+    check('[P9] A café with no events says so', 'Nothing announced here yet.' in pg.inner_text('#events-here-title >> xpath=../..'))
 
     # ---------- 9. Explore wording (L) ----------
     pg.goto(URL + '#explore-social')

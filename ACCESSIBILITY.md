@@ -146,3 +146,13 @@ New UI was added: the just-placed banner, the move/remove menu, the "Always ask"
 - **New color pairs:**
   - Facts strip labels: olive on mist-light, 5.43:1.
   - Comparison-card fact line: ink on white, 15.2:1.
+- **New screens and parts:**
+  - Saved tab: a 4th tab in the same WAI-ARIA tab pattern, with arrow keys over all 4. Its selected state is a 2 px ink outline + check, 15.2:1.
+  - Save buttons: real toggles with `aria-pressed` and named "Save <café>". They sit beside each row, not inside it.
+  - Explore search: labelled, keeps focus and caret, and makes one announcement after typing pauses.
+  - Drink section: a native `<details>`. The field has a visible label, and the quick picks and Would return? are `aria-pressed` toggles.
+  - Events: kind = icon + text. The café name is a link. Filter chips are toggles.
+- **Re-audit after Phase 9:**
+  - axe-core: 0 violations on 17 screens/states.
+  - Targets: two were under 44 px and are fixed. The "All" chip was 42 px and a short café link ("Froth") was 38 px wide, so chips and event café links now have a 44 px minimum width.
+  - Focus: 0 focus stops without a visible ring, and 0 background controls reachable while a sheet is open.

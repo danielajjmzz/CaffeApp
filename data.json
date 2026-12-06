@@ -330,5 +330,18 @@
       },
       "visits": []
     }
-  }
+  },
+  "_eventsNote": "SAMPLE: every event is made up. inDays is counted from today, so the demo never runs out of upcoming events. The cafés are real; these events are not.",
+  "events": [
+    {"id": "e1", "cafeId": "bueno-days", "kind": "music", "inDays": 1, "time": "7–9pm", "title": "Acoustic night", "blurb": "Two local guitarists, pan dulce on the counter."},
+    {"id": "e2", "cafeId": "paper-tiger", "kind": "study", "inDays": 2, "time": "9am–12pm", "title": "Quiet study morning", "blurb": "Phones down, outlets shared, one free refill."},
+    {"id": "e3", "cafeId": "wormhole", "kind": "meetup", "inDays": 3, "time": "6–8pm", "title": "Retro game meetup", "blurb": "Bring a friend; the console corner is open to all."},
+    {"id": "e4", "cafeId": "matcha-loop", "kind": "popup", "inDays": 4, "time": "11am–3pm", "title": "Seasonal matcha pop-up", "blurb": "A short menu of new matcha drinks to try."},
+    {"id": "e5", "cafeId": "good-ambler", "kind": "workshop", "inDays": 5, "time": "5–6:30pm", "title": "Latte art basics", "blurb": "Hands-on, small group; drinks included."},
+    {"id": "e6", "cafeId": "froth", "kind": "study", "inDays": 6, "time": "1–5pm", "title": "Finals study block", "blurb": "Long tables reserved for students."},
+    {"id": "e7", "cafeId": "post-card", "kind": "popup", "inDays": 8, "time": "10am–2pm", "title": "Bakery pop-up", "blurb": "A guest baker for one morning."},
+    {"id": "e8", "cafeId": "metric", "kind": "workshop", "inDays": 10, "time": "10–11am", "title": "Pour-over tasting", "blurb": "Three single origins side by side."},
+    {"id": "e9", "cafeId": "marshalls-landing", "kind": "meetup", "inDays": 12, "time": "5:30–7pm", "title": "Student founders meetup", "blurb": "Casual intros over coffee by the river windows."},
+    {"id": "e10", "cafeId": "wormhole", "kind": "music", "inDays": 14, "time": "8–10pm", "title": "Vinyl night", "blurb": "Bring a record; the house plays the rest."}
+  ]
 }

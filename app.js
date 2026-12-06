@@ -201,7 +201,15 @@
   const DRINKS = ['Matcha latte', 'Latte', 'Cold brew', 'Drip coffee', 'Tea'];
   const RETURN = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
   const RETURN_NOTE = { yes: 'would return', maybe: 'maybe back', no: "wouldn't return" };
-  const LIST_TABS = ['study', 'social', 'grab', 'saved'];   // Lists tabs, in arrow-key order
+  const LIST_TABS = ['study', 'social', 'grab', 'saved'];
+  // Event kinds: label + icon, so a kind is never shown by color alone
+  const KINDS = {
+    popup:    { label: 'Pop-up',        icon: '<path d="M4 9h16l-1.5-4h-13z"/><path d="M5 9v10h14V9"/><path d="M10 19v-5h4v5"/>' },
+    music:    { label: 'Live music',    icon: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>' },
+    meetup:   { label: 'Meetup',        icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.8-3 3-5 6-5s5.2 2 6 5"/><path d="M15 14.5c2.4 0 4.3 1.6 5 4.5"/>' },
+    workshop: { label: 'Workshop',      icon: '<path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6z"/>' },
+    study:    { label: 'Study session', icon: '<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>' }
+  };   // Lists tabs, in arrow-key order
   const NOISE = { quiet: 'Quiet', moderate: 'Some chatter', lively: 'Lively' };
 
   // Seats and outlets come from the café's floor plan, so the facts strip,
@@ -333,15 +341,18 @@
   ];
 
   // Container + hidden fallback; the map itself is created after render.
-  function mapBlock(id, label, fallbackText) {
+  // caption: optional line that only makes sense when the map shows ("Tap a pin…")
+  function mapBlock(id, label, fallbackText, caption) {
+    const on = !!window.MAPS_KEY;
     return `<div class="map-wrap">
-      <div class="map" id="${id}" role="region" aria-label="${esc(label)}"${window.MAPS_KEY ? '' : ' hidden'}></div>
-      <p class="map-fallback small muted" id="${id}-fallback"${window.MAPS_KEY ? ' hidden' : ''}>${esc(fallbackText)}</p>
+      <div class="map" id="${id}" role="region" aria-label="${esc(label)}"${on ? '' : ' hidden'}></div>
+      ${caption ? `<p class="small muted" id="${id}-caption"${on ? '' : ' hidden'}>${numify(caption)}</p>` : ''}
+      <p class="map-fallback small muted" id="${id}-fallback"${on ? ' hidden' : ''}>${esc(fallbackText)}</p>
     </div>`;
   }
   function showMapFallback(id) {
-    const map = document.getElementById(id), fb = document.getElementById(id + '-fallback');
-    if (map) map.hidden = true;
+    ['', '-caption'].forEach((suffix) => { const el = document.getElementById(id + suffix); if (el) el.hidden = true; });
+    const fb = document.getElementById(id + '-fallback');
     if (fb) fb.hidden = false;
   }
   // Pins are a pointer shortcut only; the café list is the accessible path.
@@ -382,19 +393,20 @@
     if (name === 'explore') return { name: 'explore', purpose: purpose || 'study' };
     if (name === 'cafe' && Store.cafe(arg)) return { name: 'cafe', id: arg };
     if (name === 'me') return { name: 'me' };
+    if (name === 'events') return { name: 'events', kind: KINDS[arg] ? arg : null };
     const listTab = LIST_TABS.includes(arg) ? arg : null;
     return { name: 'lists', purpose: listTab || (route.name === 'lists' ? route.purpose : 'study') };
   }
 
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
-  const TITLES = { lists: () => 'My lists', explore: () => 'Explore', cafe: () => Store.cafe(route.id).name, me: () => 'Me' };
+  const TITLES = { lists: () => 'My lists', explore: () => 'Explore', cafe: () => Store.cafe(route.id).name, me: () => 'Me', events: () => 'Events' };
 
   let pendingFocusId = null;   // set by arrow keys on the tabs
   let focusHeadingNext = false; // set when the rank sheet closes onto a screen
 
   function render({ moveFocus } = {}) {
-    const screens = { lists: renderLists, explore: renderExplore, cafe: renderCafe, me: renderMe };
+    const screens = { lists: renderLists, explore: renderExplore, cafe: renderCafe, me: renderMe, events: renderEvents };
     const key = focusKey(document.activeElement);
     $view.innerHTML = screens[route.name]();
     document.title = `${TITLES[route.name]()} · Café rankings`;
@@ -406,8 +418,9 @@
       else if (moveFocus || headingWanted) focusHeading($view);   // new screen: start screen readers at its title
       else refocus(key);
     }
+    const activeTab = route.name === 'events' ? 'explore' : route.name;   // Events lives under Explore
     document.querySelectorAll('.tabbar a').forEach((a) => {
-      if (a.dataset.tab === route.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.tab === activeTab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const hooks = afterRender; afterRender = []; hooks.forEach((f) => f());
   }
@@ -571,6 +584,40 @@
   }
 
   // ---------- Explore ----------
+  // ---------- Events (sample) ----------
+  // inDays counts from today, so the demo never runs out of upcoming events.
+  const eventDate = (e) => { const d = new Date(); d.setDate(d.getDate() + e.inDays); return d; };
+  const eventDay = (e) => (e.inDays === 0 ? 'Today' : e.inDays === 1 ? 'Tomorrow'
+    : eventDate(e).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+  const upcoming = (filter) => DATA.events.filter(filter || (() => true)).slice().sort((a, b) => a.inDays - b.inDays);
+  const kindIcon = (k) => svgIcon(KINDS[k].icon, 'icon-sm icon-muted');
+
+  function eventRow(e, { showCafe = true } = {}) {
+    const c = Store.cafe(e.cafeId);
+    return `<li class="event">
+      <p class="event-when">${numify(eventDay(e))} · ${numify(e.time)}</p>
+      <h3 class="event-title">${esc(e.title)}</h3>
+      <p class="event-kind small">${kindIcon(e.kind)}${KINDS[e.kind].label}</p>
+      ${showCafe ? `<a class="event-cafe" href="#cafe-${c.id}">${esc(c.name)}<span class="sr-only">, open café</span></a>` : ''}
+      <p class="small muted">${esc(e.blurb)}</p>
+    </li>`;
+  }
+
+  function renderEvents() {
+    const kind = route.kind;
+    const list = upcoming((e) => !kind || e.kind === kind);
+    const chip = (k, label) => `<button class="chip chip-btn" data-act="events-kind" data-k="${k}" aria-pressed="${(kind || 'all') === k}">${(kind || 'all') === k ? ICON.check : ''}${k === 'all' ? '' : kindIcon(k)}${label}</button>`;
+    return `<section class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button>
+        <h1 class="grow">Events</h1>${sampleTag('Sample events')}
+      </div>
+      <div class="chips" role="group" aria-label="Show">${chip('all', 'All')}${Object.entries(KINDS).map(([k, v]) => chip(k, v.label)).join('')}</div>
+      ${list.length ? `<ul class="events">${list.map((e) => eventRow(e)).join('')}</ul>`
+        : `<div class="empty"><h2>Nothing of this kind coming up yet.</h2><button class="btn btn-ghost" data-act="events-kind" data-k="all">Show all events</button></div>`}
+    </section>`;
+  }
+
   // Explore search text lives here, not in the hash (the router splits on "-")
   let exploreQuery = '';
   const matchesQuery = (c, q) => !q || c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q);
@@ -603,10 +650,15 @@
       <label class="search">${ICON.search}<input id="explore-q" data-act="explore-search" type="search" placeholder="Search cafés or areas" aria-label="Search cafés or areas" value="${esc(exploreQuery)}" autocomplete="off"></label>
       <p class="label" id="going-label">Show me the best for…</p>
       <div class="ptabs" role="group" aria-labelledby="going-label">${purposeTabs(p, 'press')}</div>
-      ${shown.length ? `${mapBlock('map-explore', `Map of ${shown.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.')}
-      <p class="muted small">${numify(`${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a pin to open it.`)}</p>` : ''}
+      ${shown.length ? mapBlock('map-explore', `Map of ${shown.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.',
+        `${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a pin to open it.`) : ''}
       <h2>Best ${P[p].for} · friends</h2>
       ${list}
+      <section class="card" aria-labelledby="coming-title">
+        <div class="card-head"><h2 id="coming-title">Coming up</h2>${sampleTag('Sample events')}</div>
+        <ul class="events">${upcoming().slice(0, 3).map((e) => eventRow(e)).join('')}</ul>
+        <a class="maps-link" href="#events">See all ${num(DATA.events.length)} events</a>
+      </section>
     </section>`;
   }
 
@@ -648,6 +700,7 @@
       ${PURPOSES.some((p) => Store.standing(c.id, p)) ? `<button class="link-btn self-start" data-act="manage" data-id="${c.id}">Move or remove a ranking…</button>` : ''}
       <p class="label">What friends noted ${sampleTag()}</p>
       <div class="chips">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+      ${eventsHere(c)}
       ${friendsTake(c)}
       ${busyBar(c)}
       ${factsStrip(c)}
@@ -745,6 +798,16 @@
   // =====================================================================
   // 5. CAFÉ PROFILE EXTRAS
   // =====================================================================
+
+  // ---------- Events here (sample) ----------
+  function eventsHere(c) {
+    const list = upcoming((e) => e.cafeId === c.id);
+    return `<section class="card" aria-labelledby="events-here-title">
+      <div class="card-head"><h2 id="events-here-title">Events here</h2>${sampleTag('Sample events')}</div>
+      ${list.length ? `<ul class="events">${list.map((e) => eventRow(e, { showCafe: false })).join('')}</ul>`
+        : '<p class="small muted">Nothing announced here yet.</p>'}
+    </section>`;
+  }
 
   // ---------- Friends' Take ----------
   function friendsTake(c) {
@@ -1161,6 +1224,7 @@
       if (fromSavedView && !now) toast(`Removed ${c.name} from Saved`, undo);
       announce(now ? `Saved ${c.name}.` : `Removed ${c.name} from Saved.`);
     },
+    'events-kind': (t) => go(t.dataset.k === 'all' ? '#events' : '#events-' + t.dataset.k),
     'dismiss-placed': () => { justPlaced = null; render(); focusHeading($view); },
     'undo-toast': () => { if (toastUndo) { Store.restore(toastUndo); toast('Undone'); announce('Undone.'); render(); } },
     'dismiss-tip': () => { Store.set('tipSeen', true); render(); focusHeading($view); },
@@ -1238,7 +1302,7 @@
   window.addEventListener('hashchange', () => {
     prevRoute = route;
     route = parseHash();
-    const sameScreen = prevRoute.name === route.name && prevRoute.id === route.id;
+    const sameScreen = prevRoute.name === route.name && prevRoute.id === route.id;   // e.g. switching a tab or an events filter
     render({ moveFocus: !sameScreen });
     window.scrollTo(0, 0);
   });

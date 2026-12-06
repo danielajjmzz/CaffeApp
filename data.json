@@ -289,7 +289,7 @@
       {"k": "door", "x": 150, "y": 212, "w": 50}
     ]
   },
-  "_presetsNote": "Starting states for the hidden Reset demo menu. lists[purpose] is ordered best to worst; visits are records {id, cafeId, purpose, at, drink, wouldReturn}, oldest first (at: null = before the demo started).",
+  "_presetsNote": "Starting states for the hidden Reset demo menu. lists[purpose] is ordered best to worst; visits are records {id, cafeId, purpose, at, drink, wouldReturn}, oldest first; at is a local date-time (Nov–Dec 2026, sample) and is turned into a timestamp on load.",
   "presets": {
     "standard": {
       "label": "Standard demo",
@@ -300,9 +300,20 @@
         "grab": [{"cafeId": "dunkin", "feel": "liked"}, {"cafeId": "metric", "feel": "fine"}]
       },
       "visits": [
-        {"id": "preset-0", "cafeId": "dunkin", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null},
-        {"id": "preset-1", "cafeId": "bueno-days", "purpose": "social", "at": null, "drink": null, "wouldReturn": null},
-        {"id": "preset-2", "cafeId": "paper-tiger", "purpose": "study", "at": null, "drink": null, "wouldReturn": null}
+        {"id": "preset-0", "cafeId": "paper-tiger", "purpose": "study", "at": "2026-11-03T15:30", "drink": "Matcha latte", "wouldReturn": null},
+        {"id": "preset-1", "cafeId": "dunkin", "purpose": "grab", "at": "2026-11-05T08:40", "drink": "Cold brew", "wouldReturn": null},
+        {"id": "preset-2", "cafeId": "bueno-days", "purpose": "social", "at": "2026-11-08T17:10", "drink": "Horchata latte", "wouldReturn": null},
+        {"id": "preset-3", "cafeId": "froth", "purpose": "study", "at": "2026-11-12T14:00", "drink": "Latte", "wouldReturn": null},
+        {"id": "preset-4", "cafeId": "metric", "purpose": "grab", "at": "2026-11-14T09:05", "drink": "Drip coffee", "wouldReturn": null},
+        {"id": "preset-5", "cafeId": "olive-oak", "purpose": "study", "at": "2026-11-18T13:20", "drink": "Matcha latte", "wouldReturn": null},
+        {"id": "preset-6", "cafeId": "post-card", "purpose": "social", "at": "2026-11-21T18:30", "drink": "Latte", "wouldReturn": null},
+        {"id": "preset-7", "cafeId": "dunkin", "purpose": "grab", "at": "2026-11-25T08:15", "drink": "Cold brew", "wouldReturn": null},
+        {"id": "preset-8", "cafeId": "paper-tiger", "purpose": "social", "at": "2026-11-29T16:45", "drink": "Chai", "wouldReturn": null},
+        {"id": "preset-9", "cafeId": "froth", "purpose": "study", "at": "2026-12-01T11:30", "drink": "Cold brew", "wouldReturn": null},
+        {"id": "preset-10", "cafeId": "bueno-days", "purpose": "study", "at": "2026-12-02T15:00", "drink": null, "wouldReturn": null},
+        {"id": "preset-11", "cafeId": "metric", "purpose": "grab", "at": "2026-12-03T08:50", "drink": "Latte", "wouldReturn": null},
+        {"id": "preset-12", "cafeId": "post-card", "purpose": "social", "at": "2026-12-04T19:00", "drink": "Matcha latte", "wouldReturn": null},
+        {"id": "preset-13", "cafeId": "paper-tiger", "purpose": "study", "at": "2026-12-05T14:10", "drink": "Matcha latte", "wouldReturn": null}
       ]
     },
     "habit": {
@@ -314,10 +325,11 @@
         "grab": [{"cafeId": "dunkin", "feel": "liked"}, {"cafeId": "matcha-loop", "feel": "liked"}, {"cafeId": "metric", "feel": "fine"}, {"cafeId": "starbucks", "feel": "disliked"}]
       },
       "visits": [
-        {"id": "preset-0", "cafeId": "paper-tiger", "purpose": "study", "at": null, "drink": null, "wouldReturn": null},
-        {"id": "preset-1", "cafeId": "dunkin", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null},
-        {"id": "preset-2", "cafeId": "matcha-loop", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null},
-        {"id": "preset-3", "cafeId": "metric", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}
+        {"id": "preset-0", "cafeId": "paper-tiger", "purpose": "study", "at": "2026-11-10T15:00", "drink": "Matcha latte", "wouldReturn": null},
+        {"id": "preset-1", "cafeId": "olive-oak", "purpose": "study", "at": "2026-11-20T13:30", "drink": "Latte", "wouldReturn": null},
+        {"id": "preset-2", "cafeId": "dunkin", "purpose": "grab", "at": "2026-11-27T08:20", "drink": "Cold brew", "wouldReturn": null},
+        {"id": "preset-3", "cafeId": "matcha-loop", "purpose": "grab", "at": "2026-12-02T12:40", "drink": "Matcha latte", "wouldReturn": null},
+        {"id": "preset-4", "cafeId": "metric", "purpose": "grab", "at": "2026-12-04T08:55", "drink": "Drip coffee", "wouldReturn": null}
       ]
     },
     "empty": {

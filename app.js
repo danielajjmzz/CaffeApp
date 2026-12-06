@@ -4,7 +4,7 @@
      1. Boot: load the demo data from data.json
      2. Store: localStorage state + the ranking engine
      3. Helpers: vocabulary, icons, escaping
-     4. Router + screens: Lists, Explore, Café profile, Me
+     4. Router + screens: Explore, My spots, Café profile, Events, Me (+ Game mode)
      5. Café profile extras: Friends' Take, busy bar, floor plan
      6. Rank flow: pick → visit → compare → done
      7. Events
@@ -39,7 +39,7 @@
   // Older saves stored just the purpose string; upgrade those in place.
   const upgradeVisit = (v, i) => (typeof v === 'string'
     ? { id: 'old' + i, cafeId: null, purpose: v, at: null, drink: null, wouldReturn: null }
-    : { drink: null, wouldReturn: null, at: null, cafeId: null, ...v, id: v.id || 'old' + i });
+    : { drink: null, wouldReturn: null, cafeId: null, ...v, at: typeof v.at === 'string' ? new Date(v.at).getTime() : (v.at ?? null), id: v.id || 'old' + i });
   const newVisitId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const Store = {
@@ -47,7 +47,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && saved.v === 1 && saved.lists) {
-          state = { recent: [], alwaysAsk: false, tipSeen: false, saved: [], ...saved };
+          state = { recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false, ...saved };
           state.visits = (state.visits || []).map(upgradeVisit);
           return;
         }
@@ -60,7 +60,7 @@
     reset(presetKey) {
       const preset = DATA.presets[presetKey] || DATA.presets.standard;
       state = { v: 1, preset: presetKey, lists: structuredClone(preset.lists), visits: preset.visits.map(upgradeVisit), lastRanked: null,
-        recent: [], alwaysAsk: false, tipSeen: false, saved: [] };
+        recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false };
       Store.save();
     },
 
@@ -249,6 +249,8 @@
     bookmark: (on) => svgIcon('<path d="M6 3h12v18l-6-4-6 4z"/>', on ? 'icon-filled' : ''),
     pin:     svgIcon('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'),
     earlier: svgIcon('<path d="M15 5l-7 7 7 7"/>', 'icon-md'),
+    next:    svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-sm icon-muted'),
+    camera:  svgIcon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
     later:   svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-md'),
     // purpose icons, so purpose is never shown by color alone: book / two people / to-go cup
     purpose: (p, cls) => svgIcon({
@@ -272,13 +274,29 @@
   const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
   // Marks anything that comes from data.json, so demo data never passes as real.
   const sampleTag = (what) => `<span class="sample-tag">${ICON.info}${what || 'Sample data'}</span>`;
+  // Purpose colors are only ever small marks: a dot, an underline, a thin bar, a ring
+  const dot = (p) => `<span class="dot ${p}" aria-hidden="true"></span>`;
+  // A score on a row: purpose dot + mono number, with a note under it ("friends")
+  const scoreBlock = (p, value, sub) => `<span class="row-score"><span class="score-line">${dot(p)}<span class="sr-only">score </span><span class="num">${value}</span></span>${sub ? `<span class="score-sub">${sub}</span>` : ''}</span>`;
+  // Section title + muted subtitle, with an optional text link on the right
+  const sectionHead = (id, title, sub, link) => `<div class="section-head"><div><h2 id="${id}">${title}</h2>${sub ? `<p class="section-sub">${sub}</p>` : ''}</div>${link || ''}</div>`;
+  const hourSpaced = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
+  // Score-unlock ring: n of 5 in the purpose color, with "n/5" inside
+  const ring = (p, n, cls) => `<span class="ring ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-track" cx="18" cy="18" r="15.5" pathLength="100"/><circle class="ring-fill ${p}" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${(Math.min(n, UNLOCK_AT) / UNLOCK_AT) * 100} 100"/></svg><span class="ring-text num">${Math.min(n, UNLOCK_AT)}/${UNLOCK_AT}</span></span>`;
+  // Tiny busy curve for a café (sample data), and its quietest afternoon hour
+  function sparkline(c) {
+    const hours = DATA.busyness[c.id];
+    const pts = hours.map((d, i) => `${(i / (hours.length - 1)) * 48},${16 - (d.level / 100) * 14 - 1}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 48 16" aria-hidden="true"><polyline points="${pts}"/></svg>`;
+  }
+  const quietHour = (c) => DATA.busyness[c.id].filter((d) => d.hour >= 12 && d.hour <= 18).reduce((a, b) => (b.level < a.level ? b : a)).hour;
 
   const $view = document.getElementById('view');
   const $overlay = document.getElementById('overlay');
   const $modal = document.getElementById('modal');
   const $toast = document.getElementById('toast');
   const $announcer = document.getElementById('announcer');
-  const $background = [document.querySelector('.app'), document.querySelector('.tabbar')];
+  const $background = [document.querySelector('.app'), document.querySelector('.tabbar'), document.querySelector('.rank-fab')];
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Screen-reader announcement (polite). Clearing first makes repeats re-announce.
@@ -344,17 +362,16 @@
   // One live Leaflet map per slot ('map-explore', 'map-cafe'), reused across renders.
   const liveMaps = {};
 
-  function pinPopup(c, many) {
-    return `<div class="map-popup"><strong>${esc(c.name)}</strong><span class="small muted">${esc(c.area)}</span>
-      ${many ? `<a class="link-btn" href="#cafe-${c.id}">Open café</a>` : `<span class="small">${numify(c.address)}</span>`}</div>`;
+  function pinPopup(c) {
+    return `<div class="map-popup"><strong>${esc(c.name)}</strong><span class="small muted">${esc(c.area)}</span><span class="small">${numify(c.address)}</span></div>`;
   }
 
   function setPins(m, cafes) {
     m.pins.clearLayers();
     const points = cafes.map((c) => {
-      L.circleMarker([c.lat, c.lng], { radius: 9, weight: 3, color: token('--white'), fillColor: token('--ink'), fillOpacity: 1 })
-        .bindPopup(pinPopup(c, cafes.length > 1), { autoPanPadding: [16, 16] })
-        .addTo(m.pins);
+      const pin = L.circleMarker([c.lat, c.lng], { radius: 9, weight: 3, color: token('--white'), fillColor: token('--ink'), fillOpacity: 1 }).addTo(m.pins);
+      if (cafes.length > 1) pin.bindTooltip(esc(c.name)).on('click', () => go('#cafe-' + c.id));   // "Tap a dot to open it"
+      else pin.bindPopup(pinPopup(c, false), { autoPanPadding: [16, 16] });
       return [c.lat, c.lng];
     });
     if (points.length === 1) m.map.setView(points[0], 16);
@@ -398,9 +415,9 @@
 
   // =====================================================================
   // 4. ROUTER + SCREENS
-  // Routes: #lists-study  #explore-social  #cafe-paper-tiger  #me  #demo
+  // Routes: #explore (home)  #explore-study  #lists-study (My spots)  #cafe-paper-tiger  #events  #me  #demo
   // =====================================================================
-  let route = { name: 'lists', purpose: 'study' };
+  let route = { name: 'explore', purpose: 'all' };
   let prevRoute = null;
   let afterRender = [];
 
@@ -409,17 +426,20 @@
     const [, name = '', arg = ''] = location.hash.replace(/^#\/?/, '').match(/^([a-z]*)(?:[-/](.*))?$/) || [];
     const purpose = PURPOSES.includes(arg) ? arg : null;
     if (name === 'demo') { openDemoMenu(); return { name: 'lists', purpose: 'study' }; }
-    if (name === 'explore') return { name: 'explore', purpose: purpose || 'study' };
+    if (name === 'explore') return { name: 'explore', purpose: purpose || 'all' };
     if (name === 'cafe' && Store.cafe(arg)) return { name: 'cafe', id: arg };
     if (name === 'me') return { name: 'me' };
     if (name === 'events') return { name: 'events', kind: KINDS[arg] ? arg : null };
-    const listTab = LIST_TABS.includes(arg) ? arg : null;
-    return { name: 'lists', purpose: listTab || (route.name === 'lists' ? route.purpose : 'study') };
+    if (name === 'lists') {
+      const listTab = LIST_TABS.includes(arg) ? arg : null;
+      return { name: 'lists', purpose: listTab || (route.name === 'lists' ? route.purpose : 'study') };
+    }
+    return { name: 'explore', purpose: 'all' };   // home
   }
 
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 
-  const TITLES = { lists: () => 'My lists', explore: () => 'Explore', cafe: () => Store.cafe(route.id).name, me: () => 'Me', events: () => 'Events' };
+  const TITLES = { lists: () => 'My spots', explore: () => 'Explore', cafe: () => Store.cafe(route.id).name, me: () => 'Me', events: () => 'Events' };
 
   let pendingFocusId = null;   // set by arrow keys on the tabs
   let focusHeadingNext = false; // set when the rank sheet closes onto a screen
@@ -437,40 +457,37 @@
       else if (moveFocus || headingWanted) focusHeading($view);   // new screen: start screen readers at its title
       else refocus(key);
     }
-    const activeTab = route.name === 'events' ? 'explore' : route.name;   // Events lives under Explore
+    const activeTab = route.name === 'events' ? 'explore' : route.name;   // Events lives under Explore; café pages light no tab
     document.querySelectorAll('.tabbar a').forEach((a) => {
       if (a.dataset.tab === activeTab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const hooks = afterRender; afterRender = []; hooks.forEach((f) => f());
   }
 
-  // Lists = tabs; Explore and the rank flow = toggle buttons
-  function purposeTabs(active, mode) {
-    if (mode === 'tab') {   // Lists: three purposes + Saved. The check sits on the count line so four tabs fit on a phone.
-      return LIST_TABS.map((p) => {
-        const on = p === active;
-        const n = p === 'saved' ? state.saved.length : Store.list(p).length;
-        return `<button class="ptab has-count ${p}" role="tab" id="tab-${p}" aria-selected="${on}" aria-controls="list-panel" tabindex="${on ? 0 : -1}" data-act="list-tab" data-p="${p}">
-          <span class="ptab-label">${p === 'saved' ? 'Saved' : P[p].label}</span><span class="count ptab-label">${on ? ICON.check : ''}${plural(n, 'café')}</span></button>`;
-      }).join('');
-    }
-    return PURPOSES.map((p) => {
+  // My spots tabs: three purposes + Saved. Active = a thin underline in its purpose color (ink for Saved).
+  function spotTabs(active) {
+    return LIST_TABS.map((p) => {
       const on = p === active;
-      const check = on ? ICON.check : '';   // selected state shown by a check, not only by fill color
-      return `<button class="ptab ${p}" aria-pressed="${on}" data-act="explore-tab" data-p="${p}"><span class="ptab-label">${check}${P[p].label}</span></button>`;
+      const label = p === 'saved' ? `${ICON.bookmark(false)}Saved` : `${dot(p)}${P[p].label}`;
+      return `<button class="tab ${p}" role="tab" id="tab-${p}" aria-selected="${on}" aria-controls="list-panel" tabindex="${on ? 0 : -1}" data-act="list-tab" data-p="${p}">${label}</button>`;
     }).join('');
   }
+  // Filter chips: All (no dot) + the three purposes. Selected = a thicker ink border.
+  function purposeChips(active, act) {
+    return ['all', ...PURPOSES].map((p) => `<button class="chip chip-btn" aria-pressed="${p === active}" data-act="${act}" data-p="${p}">${p === 'all' ? 'All' : dot(p) + P[p].label}</button>`).join('');
+  }
+  const pageHead = (title, desc) => `<header class="page-head"><h1>${title}</h1>${desc ? `<p class="page-desc">${desc}</p>` : ''}</header>`;
 
-  // ---------- Lists (core steps 1 + 5) ----------
+  // ---------- My spots (core steps 1 + 5) ----------
   function lockBanner(p) {
     const n = Store.list(p).length;
     const need = Store.needToUnlock(p);
     if (!need || !n) return '';
-    const pips = Array.from({ length: UNLOCK_AT }, (_, i) => `<span class="pip ${i < n ? 'on ' + p : ''}"></span>`).join('');
     return `<div class="lock" role="note">
-      <div class="pips" aria-hidden="true">${pips}</div>
-      <div class="stack-sm">
-        <p class="small">Rank <strong>${num(need)} more</strong> ${need === 1 ? P[p].single : P[p].plural} to unlock scores. For now you see your order.</p>
+      ${state.gameMode ? ring(p, n) : ''}
+      <div class="lock-body">
+        <p>Rank <strong>${num(need)}</strong> more to unlock scores.</p>
+        <div class="bar ${p}" aria-hidden="true"><span style="--value:${(n / UNLOCK_AT) * 100}%"></span></div>
         <p class="small muted">Scores need ${num(UNLOCK_AT)} cafés to compare against, so they mean something.</p>
       </div>
     </div>`;
@@ -496,11 +513,12 @@
       </div>
       <p class="small">Out of ${num(j.of)} · ${status}</p>
       ${j.habitNote ? `<p class="small">${numify(j.habitNote)}</p>` : ''}
+      ${j.newStamp && state.gameMode ? '<p class="small strong">New stamp in your Café Passport.</p>' : ''}
       ${j.visitId ? drinkDetails(j) : ''}
       <div class="placed-actions">
         <button class="link-btn" data-act="undo-placed">Undo</button>
         ${left.length && !j.moved ? `<span class="small">Also rank it for <span class="normal-weight">(optional)</span>:</span>
-          ${left.map((x) => `<button class="chip chip-btn" data-act="also" data-p="${x}">${ICON.purpose(x)}${P[x].label}</button>`).join('')}` : ''}
+          ${left.map((x) => `<button class="chip chip-btn" data-act="also" data-p="${x}">${dot(x)}${P[x].label}</button>`).join('')}` : ''}
       </div>
     </section>`;
   }
@@ -515,11 +533,11 @@
           <input id="drink-q" data-act="drink-input" type="text" maxlength="60" placeholder="e.g. Iced matcha latte" value="${esc(v.drink || '')}" autocomplete="off">
         </label>
         <div class="chips" role="group" aria-label="Quick picks">
-          ${DRINKS.map((d) => `<button class="chip chip-btn" data-act="drink-chip" data-k="${esc(d)}" aria-pressed="${v.drink === d}">${v.drink === d ? ICON.check : ''}${esc(d)}</button>`).join('')}
+          ${DRINKS.map((d) => `<button class="chip chip-btn" data-act="drink-chip" data-k="${esc(d)}" aria-pressed="${v.drink === d}">${esc(d)}</button>`).join('')}
         </div>
         <p class="small strong" id="return-label">Would return?</p>
         <div class="chips" role="group" aria-labelledby="return-label">
-          ${Object.entries(RETURN).map(([k, label]) => `<button class="chip chip-btn" data-act="would-return" data-k="${k}" aria-pressed="${v.wouldReturn === k}">${v.wouldReturn === k ? ICON.check : ''}${label}</button>`).join('')}
+          ${Object.entries(RETURN).map(([k, label]) => `<button class="chip chip-btn" data-act="would-return" data-k="${k}" aria-pressed="${v.wouldReturn === k}">${label}</button>`).join('')}
         </div>
       </div>
     </details>`;
@@ -538,20 +556,20 @@
     const on = Store.isSaved(c.id);
     return `<button class="save-btn" data-act="toggle-save" data-id="${c.id}" aria-pressed="${on}" aria-label="Save ${esc(c.name)}">${ICON.bookmark(on)}</button>`;
   }
+  const rowBody = (c, extra) => `<span class="row-body"><span class="row-name">${esc(c.name)}</span><span class="row-sub">${esc(c.area)}</span>${extra || ''}</span>`;
 
   function renderSaved() {
     const cafes = state.saved.map((id) => Store.cafe(id)).filter(Boolean);
     return cafes.length
       ? `<div class="rows">${cafes.map((c) => `<div class="row-wrap">
-          <button class="row" data-act="open-cafe" data-id="${c.id}">${thumb(c)}
-            <span class="row-body"><span class="row-name">${esc(c.name)}</span><span class="row-sub">${esc(c.area)}</span></span></button>
-          ${saveButton(c)}</div>`).join('')}</div>`
+          <button class="row" data-act="open-cafe" data-id="${c.id}">${rowBody(c)}</button>${saveButton(c)}</div>`).join('')}</div>`
       : `<div class="empty">
-          <h2>Nothing saved yet</h2>
-          <p class="muted small">Tap Save on any café to keep it here.</p>
+          <p>Nothing saved yet. Tap the bookmark on any café to keep it here for later.</p>
           <a class="btn btn-ghost" href="#explore">Browse cafés</a>
         </div>`;
   }
+
+  const FEEL_GROUP = { liked: 'Liked', fine: 'Fine', disliked: 'Not for me' };
 
   function renderLists() {
     const p = route.purpose;
@@ -564,21 +582,21 @@
       if (el) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
 
+    const rowHtml = (r) => {
+      const c = Store.cafe(r.cafeId);
+      const busy = `<span class="row-busy">${sparkline(c)}<span>usually quiet at ${num(hourSpaced(quietHour(c)))}</span></span>`;
+      return `<button class="row ${r.cafeId === flashId ? 'flash' : ''}" data-row="${r.cafeId}" data-act="open-cafe" data-id="${r.cafeId}">
+        <span class="row-rank">${r.rank}</span>${rowBody(c, busy)}
+        ${r.unlocked ? scoreBlock(p, r.score.toFixed(1)) : `<span class="sr-only">score after ${UNLOCK_AT} cafés</span>`}</button>`;
+    };
+    const groups = FEEL_ORDER.map((f) => ({ f, rows: rows.filter((r) => r.feel === f) })).filter((g) => g.rows.length);
     const list = rows.length
-      ? `<div class="rows">${rows.map((r) => {
-          const c = Store.cafe(r.cafeId);
-          const feel = FEELS.find((f) => f.id === r.feel).short;
-          const score = r.unlocked
-            ? `<span class="row-score"><span class="sr-only">score </span>${r.score.toFixed(1)}</span>`
-            : `<span class="row-score locked"><span class="sr-only">score after ${UNLOCK_AT} cafés</span></span>`;
-          return `<button class="row ${r.cafeId === flashId ? 'flash' : ''}" data-row="${r.cafeId}" data-act="open-cafe" data-id="${r.cafeId}">
-            <span class="row-rank">${r.rank}</span>${thumb(c)}
-            <span class="row-body"><span class="row-name">${esc(c.name)}</span><span class="row-sub">${esc(c.area)} · ${feel}</span></span>
-            ${score}</button>`;
-        }).join('')}</div>`
+      ? groups.map((g) => `<section class="group" aria-labelledby="group-${g.f}">
+          <h2 class="group-head" id="group-${g.f}">${FEEL_GROUP[g.f]} <span class="num">${g.rows.length}</span></h2>
+          <div class="rows">${g.rows.map(rowHtml).join('')}</div></section>`).join('')
+        + `<p class="small muted">Busy lines show a typical day. ${sampleTag()}</p>`
       : `<div class="empty">
-          <h2>No ${P[p].plural} yet</h2>
-          <p class="muted small">Rank a visit and pick “${P[p].label}”. After ${num(UNLOCK_AT)} cafés you'll see scores.</p>
+          <p>No ${P[p].plural} yet. Rank a visit and pick “${P[p].label}”. After ${num(UNLOCK_AT)} cafés you'll see scores.</p>
           <button class="btn btn-primary" data-act="rank" data-p="${p}">${ICON.plus}Rank a visit</button>
         </div>`;
 
@@ -591,92 +609,100 @@
 
   function listsShell(p, panel) {
     return `<section class="screen">
-      <div class="topbar">
-        <h1>My lists</h1>
-        <button class="btn btn-primary btn-sm" data-act="rank">${ICON.plus}Rank a visit</button>
-      </div>
+      ${pageHead('My spots', 'Your own rankings, one list per reason you go.')}
       ${firstRunTip()}
-      <div class="ptabs ptabs-4" role="tablist" aria-label="Lists">${purposeTabs(p, 'tab')}</div>
+      <div class="tabs" role="tablist" aria-label="My spots">${spotTabs(p)}</div>
       <div id="list-panel" class="stack-md" role="tabpanel" aria-labelledby="tab-${p}">${panel}</div>
-      <p class="muted small center">${p === 'saved' ? 'Cafés you want to try or go back to.' : 'The same café can sit in all three lists with a different rank.'}</p>
+      <p class="muted small">${p === 'saved' ? 'Cafés you want to try or go back to.' : 'The same café can sit in all three lists with a different rank.'}</p>
     </section>`;
   }
 
-  // ---------- Explore ----------
   // ---------- Events (sample) ----------
   // inDays counts from today, so the demo never runs out of upcoming events.
   const eventDate = (e) => { const d = new Date(); d.setDate(d.getDate() + e.inDays); return d; };
-  const eventDay = (e) => (e.inDays === 0 ? 'Today' : e.inDays === 1 ? 'Tomorrow'
-    : eventDate(e).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
   const upcoming = (filter) => DATA.events.filter(filter || (() => true)).slice().sort((a, b) => a.inDays - b.inDays);
   const kindIcon = (k) => svgIcon(KINDS[k].icon, 'icon-sm icon-muted');
 
+  // A left date column ("MON" over "Dec 7"), then title, kind · café · time, blurb
   function eventRow(e, { showCafe = true } = {}) {
     const c = Store.cafe(e.cafeId);
+    const d = eventDate(e);
+    const dow = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+    const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const long = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     return `<li class="event">
-      <p class="event-when">${numify(eventDay(e))} · ${numify(e.time)}</p>
-      <h3 class="event-title">${esc(e.title)}</h3>
-      <p class="event-kind small">${kindIcon(e.kind)}${KINDS[e.kind].label}</p>
-      ${showCafe ? `<a class="event-cafe" href="#cafe-${c.id}">${esc(c.name)}<span class="sr-only">, open café</span></a>` : ''}
-      <p class="small muted">${esc(e.blurb)}</p>
+      <span class="event-date" aria-hidden="true"><span class="event-dow num">${dow}</span><span class="event-day num">${day}</span></span>
+      <div class="event-body">
+        <p class="sr-only event-when">${e.inDays === 1 ? 'Tomorrow, ' : ''}${long}</p>
+        <h3 class="event-title">${esc(e.title)}</h3>
+        <p class="event-kind small">${kindIcon(e.kind)}<span>${KINDS[e.kind].label}</span>${showCafe ? ` · <a class="event-cafe" href="#cafe-${c.id}">${esc(c.name)}<span class="sr-only">, open café</span></a>` : ''} · ${numify(e.time)}</p>
+        <p class="small muted">${esc(e.blurb)}</p>
+      </div>
     </li>`;
   }
 
   function renderEvents() {
     const kind = route.kind;
     const list = upcoming((e) => !kind || e.kind === kind);
-    const chip = (k, label) => `<button class="chip chip-btn" data-act="events-kind" data-k="${k}" aria-pressed="${(kind || 'all') === k}">${(kind || 'all') === k ? ICON.check : ''}${k === 'all' ? '' : kindIcon(k)}${label}</button>`;
+    const chip = (k, label) => `<button class="chip chip-btn" data-act="events-kind" data-k="${k}" aria-pressed="${(kind || 'all') === k}">${k === 'all' ? '' : kindIcon(k)}${label}</button>`;
     return `<section class="screen">
-      <div class="topbar">
-        <button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button>
-        <h1 class="grow">Events</h1>${sampleTag('Sample events')}
-      </div>
+      <div class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button></div>
+      ${pageHead('Events', `Pop-ups, music, meetups and study sessions at the cafés. ${sampleTag('Sample events')}`)}
       <div class="chips" role="group" aria-label="Show">${chip('all', 'All')}${Object.entries(KINDS).map(([k, v]) => chip(k, v.label)).join('')}</div>
       ${list.length ? `<ul class="events">${list.map((e) => eventRow(e)).join('')}</ul>`
-        : `<div class="empty"><h2>Nothing of this kind coming up yet.</h2><button class="btn btn-ghost" data-act="events-kind" data-k="all">Show all events</button></div>`}
+        : `<div class="empty"><p>Nothing of this kind coming up yet.</p><button class="btn btn-ghost" data-act="events-kind" data-k="all">Show all events</button></div>`}
     </section>`;
   }
 
+  // ---------- Explore (home) ----------
   // Explore search text lives here, not in the hash (the router splits on "-")
   let exploreQuery = '';
   const matchesQuery = (c, q) => !q || c.name.toLowerCase().includes(q) || c.area.toLowerCase().includes(q);
+  // For "All": each café's best purpose by friends' average
+  const bestTake = (c) => PURPOSES.map((p) => ({ p, t: Store.friendTake(c.id, p) })).filter((x) => x.t.n)
+    .sort((a, b) => b.t.avg - a.t.avg)[0] || { p: 'study', t: { n: 0 } };
+  const factsLine = (c) => { const { seats, outlets } = planCounts(c.layout); return `${num(outlets)} outlets · ${num(seats)} seats · ${NOISE[c.noise].toLowerCase()}`; };
 
   function renderExplore() {
-    const p = route.purpose;
+    const p = route.purpose;   // 'all' or a purpose
     const q = exploreQuery.trim().toLowerCase();
     const shown = DATA.cafes.filter((c) => matchesQuery(c, q));
     afterRender.push(() => mountMap('map-explore', shown));
-    const rows = shown.map((c) => ({ c, t: Store.friendTake(c.id, p) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
+    const take = (c) => (p === 'all' ? bestTake(c) : { p, t: Store.friendTake(c.id, p) });
+    const rows = shown.map((c) => ({ c, ...take(c) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
+    const score = (bp, t) => (!t.n ? '<span class="row-score score-sub">No friends yet</span>'
+      : t.split ? scoreBlock(bp, `${t.min.toFixed(1)}–${t.max.toFixed(1)}`, 'friends split')
+      : scoreBlock(bp, t.avg.toFixed(1), 'friends'));
     const list = rows.length
-      ? `<div class="rows">${rows.map(({ c, t }, i) => `<div class="row-wrap">
+      ? `<div class="rows">${rows.map(({ c, p: bp, t }) => `<div class="row-wrap">
         <button class="row" data-act="open-cafe" data-id="${c.id}">
-          <span class="row-rank">${i + 1}</span>${thumb(c)}
-          <span class="row-body"><span class="row-name">${esc(c.name)}</span>
-            <span class="row-sub">${t.n ? plural(t.n, 'friend') : 'No friends yet'} · ${esc(c.area)}</span>
-            ${t.split ? `<span><span class="tag-split">Friends split · avg ${num(t.avg.toFixed(1))}</span></span>` : ''}
-          </span>
-          ${t.split
-            ? `<span class="row-score range"><span class="sr-only">friends range from </span>${t.min.toFixed(1)}–${t.max.toFixed(1)}</span>`
-            : `<span class="row-score">${t.n ? t.avg.toFixed(1) : '–'}</span>`}
+          ${rowBody(c, t.split ? `<span><span class="tag-split">Friends split · avg ${num(t.avg.toFixed(1))}</span></span>` : '')}
+          ${score(bp, t)}
         </button>${saveButton(c)}</div>`).join('')}</div>`
       : `<div class="empty">
-          <h2>No café called “${esc(exploreQuery.trim())}”</h2>
-          <p class="muted small">This demo has ${num(DATA.cafes.length)} cafés.</p>
+          <p>No café called “${esc(exploreQuery.trim())}”. This demo has ${num(DATA.cafes.length)} cafés.</p>
           <button class="btn btn-ghost" data-act="clear-explore-search">Clear search</button>
         </div>`;
+    const studySpots = DATA.cafes.map((c) => ({ c, t: Store.friendTake(c.id, 'study') })).filter((x) => x.t.n)
+      .sort((a, b) => b.t.avg - a.t.avg).slice(0, 3);
     return `<section class="screen">
-      <div class="stack-sm"><h1>Explore</h1><p class="muted small">Cafés ranked by your friends ${sampleTag('Sample friends')}</p></div>
-      <label class="search">${ICON.search}<input id="explore-q" data-act="explore-search" type="search" placeholder="Search cafés or areas" aria-label="Search cafés or areas" value="${esc(exploreQuery)}" autocomplete="off"></label>
-      <p class="label" id="going-label">Show me the best for…</p>
-      <div class="ptabs" role="group" aria-labelledby="going-label">${purposeTabs(p, 'press')}</div>
+      ${pageHead('Explore', 'Cafés around IIT and Chicago, and what is happening in them.')}
+      <label class="search">${ICON.search}<input id="explore-q" data-act="explore-search" type="search" placeholder="Search a café or neighborhood" aria-label="Search a café or neighborhood" value="${esc(exploreQuery)}" autocomplete="off"></label>
+      <div class="chips" role="group" aria-label="Show cafés for">${purposeChips(p, 'explore-tab')}</div>
       ${shown.length ? mapBlock('map-explore', `Map of ${shown.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.',
-        `${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a pin to see the café.`) : ''}
-      <h2>Best ${P[p].for} · friends</h2>
-      ${list}
-      <section class="card" aria-labelledby="coming-title">
-        <div class="card-head"><h2 id="coming-title">Coming up</h2>${sampleTag('Sample events')}</div>
+        `${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a dot to open it.`) : ''}
+      <section class="section" aria-labelledby="spots-title">
+        ${sectionHead('spots-title', 'Study spots', `Top ${num(3)} by friends' Study scores. ${sampleTag('Sample friends')}`, '<a class="text-link" href="#explore-study">All study spots</a>')}
+        <div class="rows">${studySpots.map(({ c, t }) => `<button class="row" data-act="open-cafe" data-id="${c.id}">
+          ${rowBody(c, `<span class="row-facts">${factsLine(c)}</span>`)}${scoreBlock('study', t.avg.toFixed(1), 'friends')}</button>`).join('')}</div>
+      </section>
+      <section class="section" aria-labelledby="coming-title">
+        ${sectionHead('coming-title', 'Gatherings & events', `What's coming up at the cafés. ${sampleTag('Sample events')}`, `<a class="text-link" href="#events">All events</a>`)}
         <ul class="events">${upcoming().slice(0, 3).map((e) => eventRow(e)).join('')}</ul>
-        <a class="maps-link" href="#events">See all ${num(DATA.events.length)} events</a>
+      </section>
+      <section class="section" id="all-cafes" aria-labelledby="all-title">
+        ${sectionHead('all-title', 'All cafés', p === 'all' ? "Best overall first, by your friends' top score per café." : `Best ${P[p].for} first, by your friends' scores.`)}
+        ${list}
       </section>
     </section>`;
   }
@@ -686,15 +712,15 @@
     const s = Store.standing(c.id, p);
     if (!s) {
       return `<button class="score-card unranked" data-act="rank" data-id="${c.id}" data-p="${p}" aria-label="Rank ${esc(c.name)} for ${P[p].label}">
-        <span class="score-card-label">${P[p].label}</span><span class="score-card-value unranked">Not ranked</span><span class="score-card-sub">Tap to rank</span></button>`;
+        <span class="score-card-label">${dot(p)}${P[p].label}</span><span class="score-card-value unranked">Not ranked</span><span class="score-card-sub">Tap to rank</span></button>`;
     }
     if (!s.unlocked) {   // locked: lead with how many to go, never a rank in the score's place
       const need = Store.needToUnlock(p);
       return `<button class="score-card on ${p}" data-act="go-list" data-p="${p}" aria-label="${P[p].label}: number ${s.rank} of ${s.of}, ${need} more to unlock scores">
-        <span class="score-card-label">${P[p].label}</span><span class="score-card-value unranked">${num(need)} more to unlock</span><span class="score-card-sub">${num('#' + s.rank)} of ${num(s.of)}</span></button>`;
+        <span class="score-card-label">${dot(p)}${P[p].label}</span><span class="score-card-value unranked">${num(need)} more to unlock</span><span class="score-card-sub">${num('#' + s.rank)} of ${num(s.of)}</span></button>`;
     }
     return `<button class="score-card on ${p}" data-act="go-list" data-p="${p}" aria-label="${P[p].label}: score ${s.score}, number ${s.rank} of ${s.of}">
-      <span class="score-card-label">${P[p].label}</span><span class="score-card-value">${s.score.toFixed(1)}</span><span class="score-card-sub">${num('#' + s.rank)} of ${num(s.of)}</span></button>`;
+      <span class="score-card-label">${dot(p)}${P[p].label}</span><span class="score-card-value">${s.score.toFixed(1)}</span><span class="score-card-sub">${num('#' + s.rank)} of ${num(s.of)}</span></button>`;
   }
 
   function renderCafe() {
@@ -706,18 +732,16 @@
         <p class="topbar-title">Café profile</p>
         <span class="topbar-spacer"></span>
       </div>
-      <div class="bleed">${thumb(c, 'thumb-hero')}</div>
       <div class="stack-sm">
-        <h1>${esc(c.name)}</h1>
-        <p class="muted small">${esc(c.area)}</p>
+        ${pageHead(esc(c.name), esc(c.area))}
         ${mapBlock('map-cafe', `Map showing ${c.name}`, 'The map did not load here. The address below still works.')}
         <p class="small">${numify(c.address)}</p>
         <a class="maps-link" href="${esc(mapsUrl(c))}" target="_blank" rel="noreferrer">${ICON.pin}Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
-      <p class="label">Your rankings by purpose</p>
+      <h2 class="label">Your rankings by purpose</h2>
       <div class="scores3">${PURPOSES.map((p) => scoreCard(c, p)).join('')}</div>
       ${PURPOSES.some((p) => Store.standing(c.id, p)) ? `<button class="link-btn self-start" data-act="manage" data-id="${c.id}">Move or remove a ranking…</button>` : ''}
-      <p class="label">What friends noted ${sampleTag()}</p>
+      <h2 class="label">What friends noted ${sampleTag()}</h2>
       <div class="chips">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
       ${eventsHere(c)}
       ${friendsTake(c)}
@@ -731,50 +755,191 @@
     </section>`;
   }
 
-  // ---------- Me (+ hidden demo menu) ----------
+  // ---------- Me ----------
+  const switchRow = (act, on, title, desc) => `<button class="switch" role="switch" aria-checked="${on}" data-act="${act}">
+      <span class="switch-text"><span class="strong">${title}</span><span class="small muted">${desc}</span></span>
+      <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+    </button>`;
+
   function renderMe() {
     const recent = state.visits.slice(-5).reverse();
     const habit = Store.habitPurpose();
+    const cafesRanked = new Set(PURPOSES.flatMap((p) => Store.list(p).map((e) => e.cafeId))).size;
     return `<section class="screen">
-      <div class="me-head">
-        <button class="avatar-btn" data-act="avatar" aria-label="DJ, your profile picture"><span class="avatar avatar-lg study">DJ</span></button>
-        <div><h1>Daniela J.</h1><p class="muted small">IIT · ranks for studying, social and quick stops</p></div>
+      ${pageHead('Me', 'Demo student · saved on this device only')}
+      <h2 class="label">My stats</h2>
+      <div class="stats">
+        <div class="stat"><span class="stat-value">${cafesRanked}</span><span class="stat-label">Cafés ranked</span></div>
+        <div class="stat"><span class="stat-value">${state.visits.length}</span><span class="stat-label">Visits logged</span></div>
       </div>
-      <div class="stat-grid">${PURPOSES.map((p) => `
-        <button class="stat" data-act="go-list" data-p="${p}">
-          <span class="stat-label"><span class="dot ${p}"></span>${P[p].label}</span>
-          <span class="stat-value">${Store.list(p).length}</span>
-          <span class="muted small">${Store.needToUnlock(p) ? num(Store.needToUnlock(p)) + ' to unlock' : 'Scores on'}</span>
-        </button>`).join('')}</div>
-      <div class="card">
-        <div class="card-head"><h2>Recent visits</h2></div>
-        ${recent.length ? `<div class="chips">${recent.map((v) => {
-            const c = v.cafeId && Store.cafe(v.cafeId);
-            const extra = [c && esc(c.name), v.drink && esc(v.drink), v.wouldReturn && RETURN_NOTE[v.wouldReturn]].filter(Boolean).join(' · ');
-            return `<span class="chip">${ICON.purpose(v.purpose)}${P[v.purpose].label}${extra ? ` · ${extra}` : ''}</span>`;
-          }).join('')}</div>`
-          : '<p class="muted small">No visits yet.</p>'}
-        ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
-        <button class="switch" role="switch" aria-checked="${state.alwaysAsk}" data-act="toggle-ask">
-          <span class="switch-text"><span class="strong">Always ask what a visit was for</span>
-            <span class="small muted">Off: after ${num(HABIT_RUN)} visits for the same purpose, we stop asking.</span></span>
-          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-        </button>
+      <div class="rows">${PURPOSES.map((p) => `<button class="row row-compact" data-act="go-list" data-p="${p}">
+          <span class="row-body"><span class="row-name">${dot(p)}${P[p].label} list</span></span><span class="num">${Store.list(p).length}</span></button>`).join('')}</div>
+      <h3 class="group-label">Recent visits</h3>
+      ${recent.length ? `<ul class="visit-lines">${recent.map((v) => {
+          const c = v.cafeId && Store.cafe(v.cafeId);
+          const extra = [c && esc(c.name), v.drink && esc(v.drink), v.wouldReturn && RETURN_NOTE[v.wouldReturn]].filter(Boolean).join(' · ');
+          return `<li>${dot(v.purpose)}${P[v.purpose].label}${extra ? ` · ${extra}` : ''}</li>`;
+        }).join('')}</ul>` : '<p class="muted small">No visits yet.</p>'}
+      ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
+      <p class="small muted">Friends in this demo: ${DATA.friends.map((f) => esc(f.name)).join(', ')}. ${sampleTag('Sample friends')}</p>
+
+      <h2 class="label">Settings</h2>
+      <div class="settings">
+        ${switchRow('toggle-game', state.gameMode, 'Game mode', 'A drink photo diary, stamps, badges and collections. Optional — your progress is kept either way.')}
+        ${switchRow('toggle-ask', state.alwaysAsk, 'Always ask what a visit was for', `Off: after ${num(HABIT_RUN)} visits for the same purpose, we stop asking.`)}
+        <details class="disclosure"><summary>Advanced${ICON.chevron}</summary>
+          <button class="btn btn-ghost" data-act="open-demo">Reset demo…</button></details>
       </div>
-      <div class="card">
-        <div class="card-head"><h2>Friends</h2>${sampleTag('Sample friends')}</div>
-        <div class="chips">${DATA.friends.map((f) => `<span class="chip"><span class="avatar ${f.color}">${f.initials}</span>${esc(f.name)}</span>`).join('')}</div>
-      </div>
-      <p class="muted small center">Prototype · your rankings stay on this phone</p>
+      ${state.gameMode ? renderGame() : ''}
     </section>`;
   }
 
-  // 5 taps on the avatar within 3 s opens the demo menu
-  let avatarTaps = [];
-  function avatarTap() {
-    const now = Date.now();
-    avatarTaps = avatarTaps.filter((t) => now - t < 3000).concat(now);
-    if (avatarTaps.length >= 5) { avatarTaps = []; openDemoMenu(); }
+  // ---------- Game mode (Me) ----------
+  // Optional and kind: no leaderboards, no streak guilt. Everything is worked
+  // out from your rankings and visits, so turning it off hides it but loses nothing.
+  const PHOTO_KEY = 'cafeRank.photos.v1';   // drink photos, by day: { "2026-12-05": "data:image/jpeg…" }
+  const Photos = {
+    all() { try { return JSON.parse(localStorage.getItem(PHOTO_KEY)) || {}; } catch (e) { return {}; } },
+    set(day, url) { const all = Photos.all(); all[day] = url; localStorage.setItem(PHOTO_KEY, JSON.stringify(all)); },   // throws when storage is full
+    clear() { try { localStorage.removeItem(PHOTO_KEY); } catch (e) { /* nothing stored */ } }
+  };
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const visitsOn = (day) => state.visits.filter((v) => v.at && ymd(new Date(v.at)) === day);
+  const isMatcha = (drink) => /matcha/i.test(drink || '');
+  let diaryMonth = null;   // { y, m } shown in the diary; null = this month
+  let diaryDay = null;     // 'YYYY-MM-DD' selected; null = today
+  let photoError = '';
+
+  // Shrink to 640 pixels on the long side, as JPEG
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(1, 640 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+      img.src = url;
+    });
+  }
+
+  function diary() {
+    const today = new Date();
+    const { y, m } = diaryMonth || { y: today.getFullYear(), m: today.getMonth() };
+    const todayKey = ymd(today);
+    const sel = diaryDay || todayKey;
+    const photos = Photos.all();
+    const monthName = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long' });
+    const daysIn = new Date(y, m + 1, 0).getDate();
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;   // Monday first
+    const isThisMonth = y === today.getFullYear() && m === today.getMonth();
+    const longDate = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+    const monthDays = Array.from({ length: daysIn }, (_, i) => ymd(new Date(y, m, i + 1)));
+    const dayVisits = monthDays.map((k) => visitsOn(k)).filter((vs) => vs.length);
+    const matchaDays = dayVisits.filter((vs) => vs.some((v) => isMatcha(v.drink))).length;
+    const otherDays = dayVisits.filter((vs) => vs.some((v) => v.drink && !isMatcha(v.drink))).length;
+
+    const cells = Array.from({ length: offset }, () => '<span class="day empty"></span>').join('') + monthDays.map((k, i) => {
+      const d = new Date(y, m, i + 1);
+      const vs = visitsOn(k);
+      const purposes = [...new Set(vs.map((v) => v.purpose))];
+      const future = k > todayKey;
+      const photo = photos[k];
+      const label = `${longDate(d)}: ${vs.length ? `${vs.length} café ${vs.length === 1 ? 'visit' : 'visits'}` : 'nothing logged'}${photo ? ', drink photo' : ''}`;
+      return `<button class="day${photo ? ' has-photo' : ''}${k === todayKey ? ' today' : ''}" data-act="diary-day" data-k="${k}" aria-pressed="${k === sel}" aria-label="${label}"${future ? ' disabled' : ''}${photo ? ` style="--photo:url('${photo}')"` : ''}>
+        <span class="day-num num">${i + 1}</span>${purposes.length ? `<span class="day-dots">${purposes.map(dot).join('')}</span>` : ''}</button>`;
+    }).join('');
+
+    const [sy, sm, sd] = sel.split('-').map(Number);
+    const selDate = new Date(sy, sm - 1, sd);
+    const selVisits = visitsOn(sel);
+    const selFuture = sel > todayKey;
+    return `<section class="section" aria-labelledby="diary-title">
+      ${sectionHead('diary-title', 'Drink diary', 'Snap your drink and watch the month fill in.')}
+      <div class="cal-nav">
+        <button class="icon-btn" data-act="diary-month" data-dir="-1" aria-label="Previous month">${ICON.earlier}</button>
+        <p class="cal-title"><strong>${monthName}</strong> <span class="num muted">${y}</span></p>
+        <button class="icon-btn" data-act="diary-month" data-dir="1" aria-label="Next month"${isThisMonth ? ' disabled' : ''}>${ICON.later}</button>
+      </div>
+      <p class="small muted">Out for a drink on ${num(dayVisits.length)} days in ${monthName} · matcha ${num(matchaDays)} · coffee and other drinks ${num(otherDays)}</p>
+      <div class="cal-head" aria-hidden="true">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}</div>
+      <div class="cal">${cells}</div>
+      <p class="small muted">A dot is a café visit; a picture is a drink photo you added.</p>
+      <div class="day-detail" aria-labelledby="day-title">
+        <h3 id="day-title">${longDate(selDate)}</h3>
+        ${selVisits.length ? `<ul class="visit-lines">${selVisits.map((v) => {
+            const c = v.cafeId && Store.cafe(v.cafeId);
+            return `<li>${dot(v.purpose)}${c ? esc(c.name) : 'A café'} · ${v.drink ? esc(v.drink) : 'no drink noted'} · ${P[v.purpose].label}</li>`;
+          }).join('')}</ul>` : '<p class="small muted">Nothing logged this day.</p>'}
+        ${photos[sel] ? `<img class="day-photo" src="${photos[sel]}" alt="Your drink photo from ${esc(selDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))}">` : ''}
+        ${photoError ? `<p class="small strong" role="alert">${esc(photoError)}</p>` : ''}
+        ${selFuture ? '' : `<input id="photo-input" class="sr-only photo-input" type="file" accept="image/*" capture="environment" data-k="${sel}">
+          <label class="btn btn-ghost photo-btn" for="photo-input">${ICON.camera}Take or add a photo</label>`}
+      </div>
+    </section>`;
+  }
+
+  function renderGame() {
+    const inAny = (id) => PURPOSES.some((p) => Store.list(p).some((e) => e.cafeId === id));
+    const stamped = DATA.cafes.filter((c) => inAny(c.id)).length;
+    const counts = Object.fromEntries(PURPOSES.map((p) => [p, Store.list(p).length]));
+    const allRounder = DATA.cafes.some((c) => PURPOSES.every((p) => Store.list(p).some((e) => e.cafeId === c.id))) ? 1 : 0;
+    const badges = [
+      ['Study Scout', 'Rank 5 cafés for Study', Math.min(counts.study, 5), 5],
+      ['Social Butterfly', 'Rank 5 cafés for Social', Math.min(counts.social, 5), 5],
+      ['Quick Sip', 'Rank 5 cafés for Grab-and-go', Math.min(counts.grab, 5), 5],
+      ['All-Rounder', 'Rank one café in all three lists', allRounder, 1]
+    ];
+    const tour = (re, not) => new Set(state.visits.filter((v) => v.cafeId && re.test(v.drink || '') && !(not && not.test(v.drink || ''))).map((v) => v.cafeId)).size;
+    const collections = [
+      ['Matcha Tour', tour(/matcha/i)],
+      ['Latte Loop', tour(/latte/i, /matcha/i)],
+      ['Cold Brew Circuit', tour(/cold\s*brew/i)]
+    ];
+    // Weekly rhythm: weeks (Monday start) in a row with a visit. This week never breaks the run.
+    const monday = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const weeks = new Set(state.visits.filter((v) => v.at).map((v) => ymd(monday(new Date(v.at)))));
+    const w = monday(new Date());
+    if (!weeks.has(ymd(w))) w.setDate(w.getDate() - 7);
+    let run = 0;
+    while (weeks.has(ymd(w))) { run += 1; w.setDate(w.getDate() - 7); }
+
+    return `<h2 class="label">Game mode</h2>
+      ${diary()}
+      <section class="section" aria-labelledby="passport-title">
+        ${sectionHead('passport-title', 'Café Passport', 'A stamp for every café you rank.', `<span class="num head-count">${stamped}/${DATA.cafes.length}</span>`)}
+        <ul class="passport">${DATA.cafes.map((c) => inAny(c.id)
+          ? `<li class="stamp stamped"><span class="small strong">${ICON.check}Stamped</span><span class="stamp-name">${esc(c.name)}</span></li>`
+          : `<li class="stamp"><span class="small muted">Open</span><span class="stamp-name">${esc(c.name)}</span></li>`).join('')}</ul>
+      </section>
+      <section class="section" aria-labelledby="badges-title">
+        ${sectionHead('badges-title', 'Badges')}
+        <div class="rows">${badges.map(([name, desc, n, of]) => `<div class="row row-static">
+          <span class="row-body"><span class="row-name">${name}</span><span class="row-sub">${desc}</span></span>
+          <span class="badge-count"><span class="num">${n}/${of}</span>${n >= of ? '<span class="small strong">Earned</span>' : ''}</span></div>`).join('')}</div>
+      </section>
+      <section class="section" aria-labelledby="unlocks-title">
+        ${sectionHead('unlocks-title', 'Score unlocks')}
+        <div class="unlocks">${PURPOSES.map((p) => `<div class="unlock">${ring(p, counts[p], 'ring-lg')}
+          <span class="strong">${P[p].label}</span><span class="small muted">${counts[p] >= UNLOCK_AT ? 'Scores unlocked' : 'In progress'}</span>
+          <span class="sr-only">${Math.min(counts[p], UNLOCK_AT)} of ${UNLOCK_AT}</span></div>`).join('')}</div>
+      </section>
+      <section class="section" aria-labelledby="collections-title">
+        ${sectionHead('collections-title', 'Drink collections', 'Different cafés where you noted that drink.')}
+        <div class="rows">${collections.map(([name, n]) => `<div class="row row-static">
+          <span class="row-body"><span class="row-name">${name}</span><span class="bar ink" aria-hidden="true"><span style="--value:${Math.min(n, 10) * 10}%"></span></span></span>
+          <span class="num">${Math.min(n, 10)}/10</span></div>`).join('')}</div>
+      </section>
+      <section class="section" aria-labelledby="rhythm-title">
+        ${sectionHead('rhythm-title', 'Weekly rhythm')}
+        <p>${run ? `${num(run)} ${run === 1 ? 'week' : 'weeks'} in a row with a café visit.` : 'A café visit this week starts a new run.'}</p>
+      </section>`;
   }
 
   // Bottom-sheet menus (demo reset, move/remove a ranking)
@@ -821,8 +986,8 @@
   // ---------- Events here (sample) ----------
   function eventsHere(c) {
     const list = upcoming((e) => e.cafeId === c.id);
-    return `<section class="card" aria-labelledby="events-here-title">
-      <div class="card-head"><h2 id="events-here-title">Events here</h2>${sampleTag('Sample events')}</div>
+    return `<section class="section" aria-labelledby="events-here-title">
+      <div class="section-head"><h2 id="events-here-title">Events here</h2>${sampleTag('Sample events')}</div>
       ${list.length ? `<ul class="events">${list.map((e) => eventRow(e, { showCafe: false })).join('')}</ul>`
         : '<p class="small muted">Nothing announced here yet.</p>'}
     </section>`;
@@ -832,7 +997,7 @@
   function friendsTake(c) {
     const rows = PURPOSES.map((p) => {
       const t = Store.friendTake(c.id, p);
-      const label = `<span class="ft-label"><span class="dot ${p}" aria-hidden="true"></span>${P[p].label}</span>`;
+      const label = `<span class="ft-label">${dot(p)}${P[p].label}</span>`;
       if (!t.n) return `<div class="ft-row">${label}<span class="muted small ft-none">No friends have ranked it for this yet</span></div>`;
       const range = t.split ? `<span class="ft-range" style="--from:${t.min * 10}%;--span:${(t.max - t.min) * 10}%" aria-hidden="true"></span>` : '';
       // When friends disagree, the range is the headline and we show who is high and low.
@@ -855,12 +1020,12 @@
     // Everyone's score, folded away to keep the card short
     const everyone = PURPOSES.map((p) => {
       const t = Store.friendTake(c.id, p);
-      return t.n ? `<li><span class="strong">${P[p].label}:</span> ${t.entries.map((e) => `<span class="nowrap"><span class="avatar ${e.friend.color}" aria-hidden="true">${e.friend.initials}</span>${esc(e.friend.name)} ${num(e.score.toFixed(1))}</span>`).join(' ')}</li>` : '';
+      return t.n ? `<li><span class="strong">${P[p].label}:</span> ${t.entries.map((e) => `<span class="nowrap">${esc(e.friend.name)} ${num(e.score.toFixed(1))}</span>`).join(' · ')}</li>` : '';
     }).join('');
     const total = new Set(PURPOSES.flatMap((p) => Store.friendTake(c.id, p).entries.map((e) => e.friend.id))).size;
-    return `<section class="card" aria-labelledby="ft-title">
-      <div class="card-head"><h2 id="ft-title">Friends' take</h2>${sampleTag('Sample friends')}</div>
-      <p class="muted small card-intro">Averaged from ${plural(total, 'friend')}' own rankings, one score per purpose.</p>
+    return `<section class="section" aria-labelledby="ft-title">
+      <div class="section-head"><h2 id="ft-title">Friends' take</h2>${sampleTag('Sample friends')}</div>
+      <p class="section-sub">Averaged from ${plural(total, 'friend')}' own rankings, one score per purpose.</p>
       ${rows}
       <details class="disclosure"><summary>See each friend's score${ICON.chevron}</summary><ul class="friend-list">${everyone}</ul></details>
     </section>`;
@@ -905,9 +1070,9 @@
     const icons = hours.map((d) => `<span>${ICON.purpose(mainReason(d.mix), 'icon-xs')}</span>`).join('');
     const hourText = (d) => `${hourLabel(d.hour)}: ${busyWord(d.level)}, mostly ${REASON[mainReason(d.mix)]}. ${advice(d)} (${PURPOSES.map((p) => `${d.mix[p]}% ${REASON[p]}`).join(', ')})`;
 
-    return `<section class="card" aria-labelledby="busy-title">
-      <div class="card-head"><h2 id="busy-title">How busy, and why</h2>${sampleTag()}</div>
-      <p class="muted small card-intro">A typical day. The real app would build this from check-ins.</p>
+    return `<section class="section" aria-labelledby="busy-title">
+      <div class="section-head"><h2 id="busy-title">How busy, and why</h2>${sampleTag()}</div>
+      <p class="section-sub">A typical day. The real app would build this from check-ins.</p>
       <div aria-hidden="true">
         <div class="busy">${bars}</div>
         <div class="busy-icons">${icons}</div>
@@ -932,7 +1097,7 @@
   function factsStrip(c) {
     const { seats, outlets } = planCounts(c.layout);
     return `<section class="stack-md" aria-labelledby="facts-title">
-      <div class="card-head"><h2 id="facts-title">At a glance</h2>${sampleTag()}</div>
+      <div class="section-head"><h2 id="facts-title">At a glance</h2>${sampleTag()}</div>
       <dl class="facts">
         <div><dt>Outlets</dt><dd>${num(outlets)}</dd></div>
         <div><dt>Seats</dt><dd>About ${num(seats)}</dd></div>
@@ -977,8 +1142,8 @@
     const planText = `Entry at the front. Outlets (${outlets}): ${spots('outlet').join(', ')}. Restroom: ${spots('restroom').join(', ')}. ` +
       `Order counter: ${spots('counter').join(', ')}. Windows: ${spots('window').join(', ') || 'none'}. About ${seats} seats.`;
 
-    return `<section class="card" aria-labelledby="plan-title">
-      <div class="card-head"><h2 id="plan-title">Where to sit</h2>${sampleTag('Sample layout')}</div>
+    return `<section class="section" aria-labelledby="plan-title">
+      <div class="section-head"><h2 id="plan-title">Where to sit</h2>${sampleTag('Sample layout')}</div>
       <svg class="plan" viewBox="-6 -6 312 232" role="img" aria-label="Top-down floor plan of ${esc(c.name)}: about ${seats} seats, ${outlets} outlets, one restroom" aria-describedby="plan-desc-${c.id}">
         <rect class="plan-room" x="0" y="0" width="300" height="220" rx="6"/>${shapes}</svg>
       <p class="sr-only" id="plan-desc-${c.id}">${esc(planText)}</p>
@@ -1047,10 +1212,12 @@
     flow.newQuestion = false;
   }
 
+  // Back arrow on the left, X on the right (both close from the first step)
   function flowHeader(title, backAct) {
     return `<div class="topbar">
-      <button class="icon-btn" data-act="${backAct || 'close-flow'}" aria-label="${backAct ? 'Back' : 'Close'}">${backAct ? ICON.back : ICON.close}</button>
-      <p class="topbar-title">${title}</p><span class="topbar-spacer"></span></div>`;
+      <button class="icon-btn" data-act="${backAct || 'close-flow'}" aria-label="Back">${ICON.back}</button>
+      <p class="topbar-title">${title}</p>
+      <button class="icon-btn" data-act="close-flow" aria-label="Close">${ICON.close}</button></div>`;
   }
 
   // Cafés you've been to come first (most recently ranked on top), then the rest A–Z.
@@ -1064,19 +1231,18 @@
     const fresh = cafes.filter((c) => !inLists(c).length).sort((a, b) => a.name.localeCompare(b.name));
     const row = (c) => {
       const lists = inLists(c);
-      return `<button class="row" data-act="pick-cafe" data-id="${c.id}">${thumb(c)}
-        <span class="row-body"><span class="row-name">${esc(c.name)}</span><span class="row-sub">${esc(c.area)}</span></span>
-        <span class="dot-row">${lists.map((p) => ICON.purpose(p)).join('')}${lists.length ? `<span class="sr-only">, already in ${lists.map((p) => P[p].label).join(' and ')}</span>` : ''}</span></button>`;
+      return `<button class="row" data-act="pick-cafe" data-id="${c.id}">
+        <span class="row-body"><span class="row-name">${esc(c.name)}</span><span class="row-sub">${esc(c.area)}${lists.length ? ` · ranked for ${lists.map((p) => P[p].label).join(', ')}` : ''}</span></span>
+        ${ICON.next}</button>`;
     };
-    const group = (title, list) => list.length ? `<h2 class="label">${title}</h2><div class="rows">${list.map(row).join('')}</div>` : '';
+    const group = (title, list) => list.length ? `<h2 class="group-label">${title}</h2><div class="rows">${list.map(row).join('')}</div>` : '';
     return `<div class="screen">
-      ${flowHeader('Rank a visit')}
-      <h1>Where did you go?</h1>
+      ${flowHeader('')}
+      <h1>Which café?</h1>
       <label class="search">${ICON.search}<input id="cafe-q" data-act="search" type="search" placeholder="Search cafés" aria-label="Search cafés" value="${esc(flow.query)}" autocomplete="off"></label>
       ${cafes.length ? group("You've been", been) + group('New to you', fresh)
         : `<div class="empty">
-            <h2>No café called “${esc(flow.query.trim())}”</h2>
-            <p class="muted small">This demo has ${num(DATA.cafes.length)} cafés. In the real app you could add a new one here.</p>
+            <p>No café called “${esc(flow.query.trim())}”. This demo has ${num(DATA.cafes.length)} cafés. In the real app you could add a new one here.</p>
             <button class="btn btn-ghost" data-act="clear-search">Clear search</button>
           </div>`}
     </div>`;
@@ -1088,15 +1254,15 @@
     let purposeBlock;
     if (flow.autoPurpose && !flow.showPicker) {
       purposeBlock = `<div class="habit ${p}" role="note">
-        <p><strong>Adding to ${P[p].label}.</strong> Your last ${num(HABIT_RUN)} visits were all ${P[p].label.toLowerCase()}, so we skipped the question.</p>
+        ${dot(p)}<p><strong>Adding to ${P[p].label}.</strong> Your last ${num(HABIT_RUN)} visits were all ${P[p].label.toLowerCase()}, so we skipped the question.</p>
         <button class="link-btn" data-act="show-picker">Change</button></div>`;
     } else {
       const options = flow.second ? PURPOSES.filter((x) => !flow.ranked.includes(x))
         : flow.moveFrom ? PURPOSES.filter((x) => x !== flow.moveFrom) : PURPOSES;
       const title = flow.second ? 'Also rank it for' : flow.moveFrom ? `Move from ${P[flow.moveFrom].label} to` : 'What was this visit for?';
       purposeBlock = `<p class="label" id="purpose-label">${title}</p>
-        <div class="ptabs ${options.length < 3 ? 'ptabs-' + options.length : ''}" role="group" aria-labelledby="purpose-label">
-          ${options.map((x) => `<button class="ptab ${x}" aria-pressed="${x === p}" data-act="pick-purpose" data-p="${x}"><span class="ptab-label">${x === p ? ICON.check : ''}${P[x].label}</span></button>`).join('')}
+        <div class="chips" role="group" aria-labelledby="purpose-label">
+          ${options.map((x) => `<button class="chip chip-btn" aria-pressed="${x === p}" data-act="pick-purpose" data-p="${x}">${dot(x)}${P[x].label}</button>`).join('')}
         </div>`;
     }
     const existing = p ? Store.standing(c.id, p) : null;
@@ -1109,7 +1275,7 @@
     const header = flow.second ? 'Rank another purpose' : flow.moveFrom ? 'Move a ranking' : 'This visit';
     return `<div class="screen">
       ${flowHeader(header, back)}
-      <div class="inline">${thumb(c)}<div><h1>${esc(c.name)}</h1><p class="muted small">${esc(c.area)}</p></div></div>
+      ${pageHead(esc(c.name), esc(c.area))}
       ${purposeBlock}
       ${feelBlock}
     </div>`;
@@ -1125,7 +1291,7 @@
     return `<div class="screen">
       ${flowHeader('Rank ' + esc(me.name), 'back-visit')}
       <div class="inline">
-        <button class="purpose-pill" data-act="change-purpose" aria-label="${P[p].label}, change purpose">${ICON.purpose(p)}${P[p].label}${ICON.chevron}</button>
+        <button class="purpose-pill" data-act="change-purpose" aria-label="${P[p].label}, change purpose">${dot(p)}${P[p].label}${ICON.chevron}</button>
         <span class="grow"></span><span class="muted small">${num(s.asked + 1)} of ${num('~' + est)}</span>
       </div>
       <div class="progress" aria-hidden="true"><div class="progress-fill ${p}" style="--progress:${pct}%"></div></div>
@@ -1156,6 +1322,7 @@
     const p = flow.purpose, cafeId = flow.cafeId;
     const undo = Store.snapshot();
     const habitBefore = Store.habitPurpose();
+    const newStamp = !PURPOSES.some((x) => Store.list(x).some((e) => e.cafeId === cafeId));   // new to every list
     const r = Store.commit(flow.session, !flow.second && !flow.moveFrom);   // only real visits count toward the habit
     if (flow.moveFrom) Store.remove(cafeId, flow.moveFrom);
     const habitAfter = Store.habitPurpose();
@@ -1163,11 +1330,11 @@
       ? `Your last ${HABIT_RUN} visits were all ${P[p].label.toLowerCase()}, so next time we'll skip the "what for" question.`
       : habitBefore && !habitAfter ? 'Back to asking what each visit was for.' : '';
     const realVisit = !flow.second && !flow.moveFrom;
-    justPlaced = { ...r, cafeId, purpose: p, undo, habitNote, moved: flow.moveFrom, ranked: [...new Set([...flow.ranked, p])],
+    justPlaced = { ...r, cafeId, purpose: p, undo, habitNote, newStamp, moved: flow.moveFrom, ranked: [...new Set([...flow.ranked, p])],
       visitId: realVisit ? state.visits[state.visits.length - 1].id : null, drinkOpen: false };
     announce(`${Store.cafe(cafeId).name} placed number ${r.rank} ${P[p].for}, out of ${r.of}. ` +
       (r.justUnlocked ? `Scores unlocked for ${P[p].label}.` : r.unlocked ? `Score ${r.score.toFixed(1)}.` : `${Store.needToUnlock(p)} more to unlock scores.`) +
-      (habitNote ? ' ' + habitNote : ''));
+      (habitNote ? ' ' + habitNote : '') + (newStamp && state.gameMode ? ' New stamp in your Café Passport.' : ''));
     pendingFocusId = 'placed-title';
     closeFlow('#lists-' + p);
   }
@@ -1178,11 +1345,11 @@
   const actions = {
     // navigation
     'list-tab': (t) => go('#lists-' + t.dataset.p),
-    'explore-tab': (t) => go('#explore-' + t.dataset.p),
+    'explore-tab': (t) => go(t.dataset.p === 'all' ? '#explore' : '#explore-' + t.dataset.p),
     'open-cafe': (t) => go('#cafe-' + t.dataset.id),
     'go-list': (t) => go('#lists-' + t.dataset.p),
-    'back': () => { if (prevRoute && prevRoute.name !== 'cafe') history.back(); else go('#lists'); },
-    'avatar': avatarTap,
+    'back': () => { if (prevRoute && prevRoute.name !== 'cafe') history.back(); else go('#explore'); },
+    'open-demo': () => openDemoMenu(),
     'busy-hour': (t) => { busySelected[t.dataset.id] = Number(t.dataset.h); const y = window.scrollY; render(); window.scrollTo(0, y); busyAnnouncement(t.dataset.id); },
     'busy-step': (t) => {
       if (t.getAttribute('aria-disabled') === 'true') return;
@@ -1197,6 +1364,7 @@
     'close-modal': () => closeModal(),
     'reset': (t) => {
       Store.reset(t.dataset.k);
+      Photos.clear(); diaryMonth = null; diaryDay = null; photoError = '';
       $modal.innerHTML = ''; modalOpener = null; flowOpener = null; justPlaced = null;
       toast('Demo reset: ' + DATA.presets[t.dataset.k].label);
       closeFlow('#lists-study');
@@ -1248,6 +1416,19 @@
     'undo-toast': () => { if (toastUndo) { Store.restore(toastUndo); toast('Undone'); announce('Undone.'); render(); } },
     'dismiss-tip': () => { Store.set('tipSeen', true); render(); focusHeading($view); },
     'toggle-ask': () => { Store.set('alwaysAsk', !state.alwaysAsk); render(); },
+    'toggle-game': () => {
+      Store.set('gameMode', !state.gameMode); render();
+      announce(state.gameMode ? 'Game mode on. Your diary, passport and badges are below.' : 'Game mode off. Your progress is kept.');
+    },
+    'diary-month': (t) => {
+      if (t.disabled) return;
+      const now = new Date(), cur = diaryMonth || { y: now.getFullYear(), m: now.getMonth() };
+      const d = new Date(cur.y, cur.m + Number(t.dataset.dir), 1);
+      diaryMonth = { y: d.getFullYear(), m: d.getMonth() };
+      render();
+      announce(d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
+    },
+    'diary-day': (t) => { diaryDay = t.dataset.k; photoError = ''; render(); announce(document.getElementById('day-title').textContent); },
 
     // café profile: move or remove a ranking
     'manage': (t) => openManage(t.dataset.id),
@@ -1291,6 +1472,21 @@
     }
     const input = document.getElementById(id);
     input.focus(); input.setSelectionRange(pos, pos);
+  });
+
+  // Drink photo for the selected diary day: shrink to a 640-pixel JPEG, keep on this device
+  document.addEventListener('change', async (e) => {
+    if (e.target.id !== 'photo-input' || !e.target.files || !e.target.files[0]) return;
+    const day = e.target.dataset.k;
+    try {
+      Photos.set(day, await shrinkPhoto(e.target.files[0]));
+      photoError = '';
+      announce('Photo added to your drink diary.');
+    } catch (err) {
+      photoError = err.name === 'QuotaExceededError' || err.code === 22 ? 'This device is out of room for photos.' : 'That photo could not be opened.';
+      announce(photoError);
+    }
+    render();
   });
 
   // Drink field saves as you type (no re-render, so the caret never jumps)

@@ -46,8 +46,8 @@ for attr in re.findall(r'class="([^"]*)"', used_text):
     for tok in re.split(r'\s+', re.sub(r'\$\{[^}]*\}', ' ', attr)):
         if tok: used.add(tok)
 # classes added through template expressions / data values
-dynamic = {'study', 'social', 'grab', 'neutral', 'on', 'flash', 'locked', 'unranked', 'mine',
-           'ptabs-1', 'ptabs-2', 'has-count', 'thumb-hero', 'thumb-compare', 'icon-md', 'icon-sm', 'icon-muted', 'icon-lg', 'icon'}
+dynamic = {'study', 'social', 'grab', 'saved', 'ink', 'on', 'flash', 'unranked', 'mine', 'thumb-compare',
+           'ring-lg', 'has-photo', 'today', 'icon-md', 'icon-sm', 'icon-muted', 'icon-lg', 'icon'}
 used |= dynamic
 # Leaflet builds its own .leaflet-* elements at runtime; we only restyle them
 used |= {c for c in css_classes if c.startswith('leaflet-')}

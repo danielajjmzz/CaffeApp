@@ -28,13 +28,14 @@
 <nav class="tabbar" aria-label="Main">
   <a href="#explore" data-tab="explore">
     <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</a>
-  <button type="button" data-act="rank" data-tab="rank">
-    <span class="rank-plus"><svg class="icon icon-md" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Rank</button>
   <a href="#lists" data-tab="lists">
-    <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Lists</a>
+    <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>My spots</a>
   <a href="#me" data-tab="me">
     <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Me</a>
 </nav>
+<!-- floating "+ Rank" pill: on every screen except the rank flow (the flow sheet covers it) -->
+<button type="button" class="rank-fab" data-act="rank">
+  <svg class="icon icon-md" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Rank</button>
 
 <div id="overlay"></div>
 <div id="modal"></div>

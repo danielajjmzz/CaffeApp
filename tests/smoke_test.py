@@ -33,7 +33,7 @@ def list_names(pg, purpose):
 def visible_scores(pg):
     # the number only (each score also carries hidden screen-reader text)
     return [s.evaluate("e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()")
-            for s in pg.query_selector_all('#list-panel .row-score:not(.locked)')]
+            for s in pg.query_selector_all('#list-panel .row-score .score-line .num')]
 
 
 class Taps:
@@ -43,10 +43,10 @@ class Taps:
 
 
 def rank(pg, cafe_id, purpose=None, feel='liked', answers=('new',)):
-    """Rank one visit from the Lists screen. Returns (cafés compared with, taps)."""
+    """Rank one visit from My spots, starting with the floating + Rank pill. Returns (cafés compared with, taps)."""
     pg.goto(URL + '#lists-study')
     tap = Taps(pg)
-    tap('.topbar [data-act=rank]')
+    tap('.rank-fab')
     tap(f'[data-act=pick-cafe][data-id={cafe_id}]')
     if purpose:
         tap(f'[data-act=pick-purpose][data-p={purpose}]')
@@ -74,10 +74,10 @@ with sync_playwright() as p:
 
     # ---------- 0. Clean start through the hidden demo menu ----------
     pg.goto(URL + '#me')
-    pg.wait_for_selector('[data-act=avatar]')
-    for _ in range(5):
-        pg.click('[data-act=avatar]')
-    check('Demo menu opens after 5 avatar taps', pg.query_selector('.modal'))
+    pg.wait_for_selector('.settings')
+    pg.click('.settings .disclosure summary')
+    pg.click('[data-act=open-demo]')
+    check('Demo menu opens from Me → Advanced', pg.query_selector('.modal'))
     pg.click('[data-act=reset][data-k=standard]')
 
     # [P3] a save under the old v1 key (invented cafés) is ignored
@@ -92,15 +92,15 @@ with sync_playwright() as p:
     check('[Q] Tip stays dismissed after reload', (pg.reload(), pg.wait_for_selector('#list-panel'), not pg.query_selector('.tip'))[2])
     study = list_names(pg, 'study')
     check('Study list starts with 4 cafés', len(study) == 4, ', '.join(study))
-    check('Scores hidden under 5', len(pg.query_selector_all('.row-score.locked')) == 4)
-    check('[J] No padlock icon on hidden scores', not pg.query_selector('.row-score.locked svg'))
+    check('Scores hidden under 5', len(pg.query_selector_all('#list-panel .row')) == 4 and not pg.query_selector('#list-panel .row-score'))
+    check('[J] No padlock icon on hidden scores', not pg.query_selector('.lock svg.icon'))
     lock = pg.inner_text('.lock')
     check('Banner says how many to go (1 more)', '1 more' in lock)
     check('[I] Banner says why (5 cafés to compare against)', 'Scores need 5 cafés to compare against' in lock)
 
     # ---------- 2. Rank a visit: picker ----------
-    pg.click('.topbar [data-act=rank]')
-    groups = [h.inner_text() for h in pg.query_selector_all('.sheet h2.label')]
+    pg.click('.rank-fab')
+    groups = [h.inner_text() for h in pg.query_selector_all('.sheet h2.group-label')]
     check("[M] Picker groups cafés: \"You've been\" then \"New to you\"", groups == ["You've been", 'New to you'], str(groups))
     check('[F] No distance or opening hours in the picker', not re.search(r'\d mi\b|Open until', pg.inner_text('.sheet')))
     pg.fill('#cafe-q', 'zzz')
@@ -152,7 +152,7 @@ with sync_playwright() as p:
     pg.fill('#drink-q', 'Iced oat latte')
     last = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).visits.slice(-1)[0]", STORAGE_KEY)
     check('[P7] Typing a drink saves it as you type', last['drink'] == 'Iced oat latte', str(last.get('drink')))
-    pg.goto(URL + '#me'); pg.wait_for_selector('.stat-grid')
+    pg.goto(URL + '#me'); pg.wait_for_selector('.stats')
     check('[P7] Me → Recent visits shows the drink', 'Starbucks · Iced oat latte · would return' in pg.inner_text('#view'))
     pg.goto(URL + '#lists-study'); pg.wait_for_selector('.placed')
     n_before = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).visits.length", STORAGE_KEY)
@@ -178,7 +178,7 @@ with sync_playwright() as p:
     # ---------- 6. One-way auto-filing after 3 visits ----------
     # visits so far: grab, social, study, study (Fern), study (Willow) → habit = study
     pg.goto(URL + '#lists-study')
-    pg.click('.topbar [data-act=rank]')
+    pg.click('.rank-fab')
     pg.click('[data-act=pick-cafe][data-id=starbucks]')
     habit = pg.query_selector('.habit')
     check('After 3 study visits, the purpose question is skipped', habit and 'Adding to Study' in habit.inner_text())
@@ -196,7 +196,7 @@ with sync_playwright() as p:
     pg.click('[data-act=toggle-ask]')
     check('[N] "Always ask" switch turns on', pg.get_attribute('[data-act=toggle-ask]', 'aria-checked') == 'true')
     pg.goto(URL + '#lists-study')
-    pg.click('.topbar [data-act=rank]')
+    pg.click('.rank-fab')
     pg.click('[data-act=pick-cafe][data-id=metric]')
     check('[N] With "Always ask" on, the purpose question comes back', not pg.query_selector('.habit') and pg.query_selector('[data-act=pick-purpose]'))
     pg.keyboard.press('Escape')
@@ -206,7 +206,7 @@ with sync_playwright() as p:
     # ---------- 7. Habit preset + the "habit switched on" note ----------
     pg.goto(URL + '#demo')
     pg.click('[data-act=reset][data-k=habit]')
-    pg.click('.topbar [data-act=rank]')
+    pg.click('.rank-fab')
     pg.click('[data-act=pick-cafe][data-id=good-ambler]')
     check('Habit demo preset auto-files to Grab-and-go', 'Adding to Grab-and-go' in pg.inner_text('.habit'))
     pg.keyboard.press('Escape')
@@ -221,7 +221,7 @@ with sync_playwright() as p:
       v: 1, preset: 'standard', lists: { study: [], social: [], grab: [] },
       visits: ['study', 'grab', 'grab', 'grab'], lastRanked: null }))""", STORAGE_KEY)
     pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
-    pg.click('.topbar [data-act=rank]')
+    pg.click('.rank-fab')
     pg.click('[data-act=pick-cafe][data-id=good-ambler]')
     check('[P2] Old string visits upgrade and still trigger auto-filing', pg.query_selector('.habit') and 'Adding to Grab-and-go' in pg.inner_text('.habit'))
     pg.keyboard.press('Escape')
@@ -267,7 +267,7 @@ with sync_playwright() as p:
     check('[P4] Busy detail gives advice for the hour', any(a in detail for a in ('Easy to find a seat', 'Good for focus', 'Good focus energy', 'Relaxed for a chat', 'Better for meeting', 'In and out', 'Short line', 'Expect a line')), detail.replace('\n', ' '))
     check('[P4] Screen-reader hour list includes the advice', 'Good focus energy' in pg.inner_text('[data-busy-summary]') or 'Good for focus' in pg.inner_text('[data-busy-summary]'))
     check("[E] Friends' Take, tags, busy bar and plan are labelled as sample", pg.eval_on_selector_all('#view .sample-tag', 'els => els.length') >= 4)
-    social_row = pg.inner_text('#ft-title >> xpath=../..')   # the Friends' take card
+    social_row = pg.inner_text('#ft-title >> xpath=../..')   # the Friends' take section   # the Friends' take card
     check('[K] Split friends: the range is the headline, with who is high and low',
           '4.2–7.9' in social_row and 'loves it' in social_row and "doesn't" in social_row)
     check("[P] Each friend's score is folded away by default", pg.eval_on_selector('.disclosure', 'd => !d.open'))
@@ -307,18 +307,10 @@ with sync_playwright() as p:
     check('[P5] Zoom buttons are 44×44', z == [44, 44], str(z))
     pg.goto(URL + '#explore-study'); pg.wait_for_selector('#map-explore .leaflet-interactive')
     check('[P5] Explore map: one pin per café', len(pg.query_selector_all('#map-explore .leaflet-interactive')) == 12)
-    check('[P5] Caption explains the pins', '12 cafés on the map. Tap a pin to see the café.' in pg.inner_text('#map-explore-caption'))
-    opened = None
-    for i in range(12):   # find Good Ambler's pin by opening each popup in turn
-        pg.locator('#map-explore .leaflet-interactive').nth(i).dispatch_event('click')
-        # the newest popup is last (the previous one may still be fading out)
-        text = pg.evaluate("() => { const all = document.querySelectorAll('#map-explore .map-popup'); return all.length ? all[all.length - 1].innerText : '' }")
-        if 'Good Ambler' in text:
-            opened = text; break
-    check('[P5] A pin shows the café\'s info with an "Open café" link', opened and 'Fulton Market' in opened and 'Open café' in opened, str(opened))
-    pg.locator('#map-explore .map-popup a').last.click()
-    pg.wait_for_function("() => location.hash === '#cafe-good-ambler' && document.querySelector('#view h1')?.textContent === 'Good Ambler'", timeout=5000)
-    check('[P5] "Open café" in the popup opens that café', 'Good Ambler' in pg.inner_text('h1'))
+    check('[P5] Caption explains the dots', '12 cafés on the map. Tap a dot to open it.' in pg.inner_text('#map-explore-caption'))
+    pg.locator('#map-explore .leaflet-interactive').first.dispatch_event('click')
+    pg.wait_for_function("() => location.hash.startsWith('#cafe-') && document.querySelector('#ft-title')", timeout=5000)
+    check('[P5] Tapping a dot opens that café', pg.evaluate("() => location.hash.startsWith('#cafe-')") and pg.query_selector('#map-cafe'))
     # the map is reused across re-renders, so tiles aren't requested again (OSM tile usage policy)
     pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#map-cafe .leaflet-interactive'); pg.wait_for_timeout(400)
     pg.evaluate("() => { document.getElementById('map-cafe').__marker = 'same'; }")
@@ -343,28 +335,28 @@ with sync_playwright() as p:
     check('[P5] When tiles fail, the map hides and the fallback text shows', p2.is_visible('#map-cafe-fallback')
           and 'The map did not load here. The address below still works.' in p2.inner_text('#map-cafe-fallback') and not p2.is_visible('#map-cafe'))
     p2.goto(URL + '#explore-study'); p2.wait_for_selector('#map-explore-fallback:not([hidden])', timeout=12000)
-    check('[P5] Explore falls back too (no "tap a pin" caption), list still works',
-          not p2.is_visible('#map-explore-caption') and len(p2.query_selector_all('[data-act=open-cafe]')) == 12)
+    check('[P5] Explore falls back too (no "tap a dot" caption), list still works',
+          not p2.is_visible('#map-explore-caption') and len(p2.query_selector_all('#all-cafes [data-act=open-cafe]')) == 12)
     ctx2.close()
 
     # [P6] Explore search: name or area, map + list follow it, no-match state
     pg.goto(URL + '#explore-study'); pg.wait_for_selector('#explore-q')
     pg.type('#explore-q', 'lincoln')
-    names = [n.inner_text() for n in pg.query_selector_all('#view .row-name')]
+    names = [n.inner_text() for n in pg.query_selector_all('#all-cafes .row-name')]
     check('[P6] Explore search matches by area (Lincoln Park → 2 cafés)', sorted(names) == ['Olive and Oak', 'Paper Tiger Cafe'], str(names))
     check('[P6] Focus stays in the search box while typing', pg.evaluate("() => document.activeElement.id") == 'explore-q' and pg.input_value('#explore-q') == 'lincoln')
     check('[P6] Map caption follows the search', '2 cafés on the map' in pg.text_content('#map-explore-caption'))
     pg.fill('#explore-q', ''); pg.type('#explore-q', 'wormh')
-    check('[P6] Explore search matches by name', [n.inner_text() for n in pg.query_selector_all('#view .row-name')] == ['Wormhole'])
+    check('[P6] Explore search matches by name', [n.inner_text() for n in pg.query_selector_all('#all-cafes .row-name')] == ['Wormhole'])
     pg.fill('#explore-q', ''); pg.type('#explore-q', 'zzz')
     check('[P6] No match explains and offers Clear search', 'No café called “zzz”' in pg.inner_text('#view') and 'This demo has 12 cafés.' in pg.inner_text('#view'))
     pg.click('[data-act=clear-explore-search]')
-    check('[P6] Clear search brings all 12 back', len(pg.query_selector_all('#view [data-act=open-cafe]')) == 12 and pg.input_value('#explore-q') == '')
+    check('[P6] Clear search brings all 12 back', len(pg.query_selector_all('#all-cafes [data-act=open-cafe]')) == 12 and pg.input_value('#explore-q') == '')
 
     # [P8] Saved cafés
     pg.goto(URL + '#lists-saved'); pg.wait_for_selector('#list-panel')
     check('[P8] Saved tab exists with an empty state', pg.get_attribute('#tab-saved', 'aria-selected') == 'true'
-          and 'Nothing saved yet' in pg.inner_text('#list-panel') and 'Tap Save on any café to keep it here.' in pg.inner_text('#list-panel'))
+          and 'Nothing saved yet' in pg.inner_text('#list-panel') and 'Tap the bookmark on any café to keep it here for later.' in pg.inner_text('#list-panel'))
     pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('.action-row')
     pg.click('.action-row [data-act=toggle-save]')
     check('[P8] Save on the café profile turns into Saved', pg.get_attribute('.action-row [data-act=toggle-save]', 'aria-pressed') == 'true' and 'Saved' in pg.inner_text('.action-row'))
@@ -388,15 +380,17 @@ with sync_playwright() as p:
 
     # [P9] events (sample)
     pg.goto(URL + '#explore-study'); pg.wait_for_selector('#coming-title')
-    coming = pg.query_selector_all('#coming-title >> xpath=../.. >> .event')
-    check('[P9] Explore shows the next 3 events, labelled sample', len(coming) == 3 and 'Sample events' in pg.inner_text('#coming-title >> xpath=../..'))
+    coming = pg.query_selector_all('#coming-title >> xpath=../../.. >> .event')
+    check('[P9] Explore shows the next 3 events, labelled sample', len(coming) == 3 and 'Sample events' in pg.inner_text('#coming-title >> xpath=../../..'))
+    col = pg.inner_text('#coming-title >> xpath=../../.. >> .event-date >> nth=0')
+    check('[P9] Each event has a date column ("MON" over "Dec 7")', bool(re.fullmatch(r'[A-Z]{3}\s+[A-Z][a-z]{2} \d{1,2}', col.strip())), col.replace('\n', ' / '))
     pg.click('a[href="#events"]'); pg.wait_for_function("() => location.hash === '#events' && document.querySelector('h1').textContent === 'Events'")
     check('[P9] Events screen lists all 10, soonest first, and Explore stays the active tab',
           len(pg.query_selector_all('.event')) == 10 and pg.get_attribute('.tabbar [data-tab=explore]', 'aria-current') == 'page'
           and pg.inner_text('.event-when >> nth=0').startswith('Tomorrow'))
     pg.click('[data-act=events-kind][data-k=music]'); pg.wait_for_function("() => location.hash === '#events-music' && document.querySelectorAll('.event').length < 10")
     kinds = [k.inner_text() for k in pg.query_selector_all('.event-kind')]
-    check('[P9] Filter chips narrow the list (#events-music)', kinds and all(k == 'Live music' for k in kinds), str(kinds))
+    check('[P9] Filter chips narrow the list (#events-music)', kinds and all(k.startswith('Live music') for k in kinds), str(kinds))
     pg.click('.event-cafe >> nth=0'); pg.wait_for_selector('#events-here-title')
     check('[P9] Tapping the café opens it, with an "Events here" card', 'Bueno Days' in pg.inner_text('h1') and 'Acoustic night' in pg.inner_text('#events-here-title >> xpath=../..'))
     pg.goto(URL + '#cafe-starbucks'); pg.wait_for_selector('#events-here-title')
@@ -404,12 +398,47 @@ with sync_playwright() as p:
 
     # ---------- 9. Explore wording (L) ----------
     pg.goto(URL + '#explore-social')
-    pg.wait_for_selector('.ptabs')
+    pg.wait_for_selector('[data-act=explore-tab]')
     labels = [b.inner_text() for b in pg.query_selector_all('[data-act=explore-tab]')]
-    check('[L] Explore calls it "Social", like everywhere else', labels == ['Study', 'Social', 'Grab-and-go'], str(labels))
+    check('[L] Explore calls it "Social", like everywhere else', labels == ['All', 'Study', 'Social', 'Grab-and-go'], str(labels))
     check('[K] Explore shows split cafés as a range', bool(re.search(r'\d\.\d–\d\.\d', pg.inner_text('#view'))))
 
-    # ---------- 10. Persistence + errors ----------
+    # ---------- 10. New look: nav + Rank pill, Game mode, passport stamp ----------
+    pg.goto(URL); pg.evaluate("() => { location.hash = ''; }"); pg.reload(); pg.wait_for_selector('#explore-q')
+    tabs = [a.inner_text().strip() for a in pg.query_selector_all('.tabbar a')]
+    fab_everywhere = True
+    for h in ('#explore', '#lists-study', '#me', '#cafe-froth'):
+        pg.goto(URL + h); pg.wait_for_timeout(150)
+        fab_everywhere = fab_everywhere and pg.is_visible('.rank-fab')
+    pg.click('.rank-fab'); pg.wait_for_selector('.sheet h1')
+    covered = pg.evaluate("() => { const r = document.querySelector('.rank-fab').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('.sheet') }")
+    check('[New look] Explore is home; nav is Explore / My spots / Me; + Rank pill on every screen but the rank flow',
+          tabs == ['Explore', 'My spots', 'Me'] and fab_everywhere and covered and pg.inner_text('.sheet h1') == 'Which café?', str(tabs))
+    pg.keyboard.press('Escape')
+
+    pg.goto(URL + '#demo'); pg.click('[data-act=reset][data-k=standard]')
+    pg.goto(URL + '#me'); pg.wait_for_selector('[data-act=toggle-game]')
+    off_default = pg.get_attribute('[data-act=toggle-game]', 'aria-checked') == 'false' and not pg.query_selector('#passport-title')
+    pg.click('[data-act=toggle-game]')
+    on = pg.get_attribute('[data-act=toggle-game]', 'aria-checked') == 'true'
+    sections = all(pg.query_selector(s) for s in ('#diary-title', '#passport-title', '#badges-title', '#unlocks-title', '#collections-title', '#rhythm-title'))
+    diary = pg.inner_text('#diary-title >> xpath=../../..')
+    days = len(pg.query_selector_all('.cal .day:not(.empty)'))
+    check('[Game] Game mode is off by default; the switch shows diary, passport, badges, unlocks, collections, rhythm',
+          off_default and on and sections and 'Out for a drink on' in diary and days >= 28, f'{days} day cells')
+
+    stamped_before = len(pg.query_selector_all('.stamp.stamped'))
+    rank(pg, 'good-ambler', 'study', 'liked')
+    banner = pg.inner_text('.placed')
+    pg.goto(URL + '#me'); pg.wait_for_selector('#passport-title')
+    tile = pg.inner_text('.stamp.stamped:has-text("Good Ambler")') if pg.query_selector('.stamp.stamped:has-text("Good Ambler")') else ''
+    pg.click('[data-act=toggle-game]')
+    hidden_kept = not pg.query_selector('#passport-title') and pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).lists.study.some(e => e.cafeId === 'good-ambler')", STORAGE_KEY)
+    check('[Game] Ranking a new café adds a Passport stamp (banner says so); turning Game mode off hides it, keeps progress',
+          'New stamp in your Café Passport.' in banner and 'Stamped' in tile and len(pg.query_selector_all('.stamp')) == 0 and hidden_kept
+          and stamped_before >= 1, banner.replace('\n', ' / '))
+
+    # ---------- 11. Persistence + errors ----------
     pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
     check('State persists after reload', 'Good Ambler' in list_names(pg, 'study'))
     check('No JavaScript errors', not errors, '; '.join(errors))

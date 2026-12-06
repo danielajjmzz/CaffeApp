@@ -7,12 +7,12 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 ## Files
 | File | Job |
 |------|-----|
-| `index.html` | App shell: fonts, tab bar, empty slots that `app.js` fills |
+| `index.html` | App shell: fonts, bottom nav (Explore / My spots / Me), the floating + Rank pill, empty slots that `app.js` fills |
 | `vendor/leaflet/` | [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause), kept in the repo so there's no CDN dependency. See "Map" below |
 | `styles.css` | All styling. Design tokens (colors, fonts, type scale, spacing, sizes) live only in `:root` |
-| `app.js` | All behavior: boot, ranking engine + localStorage, Leaflet map setup, screens (Lists, Saved, Explore, Events, café page, Me), rank flow, event handlers |
+| `app.js` | All behavior: boot, ranking engine + localStorage, Leaflet map setup, screens (Explore, My spots + Saved, Events, café page, Me + Game mode), rank flow, event handlers |
 | `data.json` | 12 **real** Chicago cafés (name, area, address, location, Google place ID) + **sample** usage data: tags, noise, wait, friends' scores, busyness, floor plans, 10 events, demo presets (all labelled "Sample" on screen) |
-| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (107 checks) |
+| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (110 checks) |
 | `tests/check_tokens.py` | Fails on hard-coded colors/sizes outside `:root`, console logs, or dead CSS |
 | `DUCT_TAPE_AND_INVESTMENTS.md` | What's faked vs. where the effort went |
 | `HCI_REVIEW.md` | Nielsen + project-findings review: 17 issues, severity, fix and test for each |
@@ -26,17 +26,31 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 - **Friends' take:** friends' scores per purpose. When friends disagree, the range is the headline, with a dashed tag, never red.
 - **Busy bar with advice:** a typical day, colored and iconed by why people are there, with advice for each hour ("Good focus energy, but seats and outlets go fast").
 - **Floor plan + facts:** outlets, seats and noise ("At a glance"), with a deciding fact on each comparison card.
-- **Map:** an interactive Leaflet + OpenStreetMap map of the real café locations on Explore (follows the search) and on each café page. Tap a pin to see the café; zoom and pan by touch, mouse or keyboard. No API key, account or billing.
+- **Map:** an interactive Leaflet + OpenStreetMap map of the real café locations on Explore (follows the search) and on each café page. On Explore, tap a dot to open the café; zoom and pan by touch, mouse or keyboard. No API key, account or billing.
 - **Explore search** by café name or area.
 - **Drink + would return:** optional, folded inside the banner. Saved on the visit and shown on Me.
-- **Saved:** save cafés from Explore or a café page; they appear in a Saved tab on Lists.
+- **Saved:** save cafés with the bookmark on any Explore row or café page; they appear in a Saved tab on My spots.
 - **Events:** sample pop-ups, music, meetups, workshops and study sessions, with filters, "Coming up" on Explore and "Events here" on café pages.
+- **Game mode (optional, off by default):** a switch on Me. See "Game mode" below.
 - **Accessible:** WCAG 2.1 AA pass, 44 px targets, keyboard and screen-reader paths, reduced motion. See `ACCESSIBILITY.md`.
 
+## Screens
+- **Explore (home):** search, All / Study / Social / Grab-and-go chips, grayscale map with black dots, **Study spots** (top 3 by friends' Study score, with outlets · seats · noise), **Gatherings & events** (next 3, with a date column) and **All cafés** (friends' scores, each row with a Save bookmark).
+- **My spots:** Study / Social / Grab-and-go tabs plus Saved. Each list is grouped Liked / Fine / Not for me, with rank, a small "usually quiet at 3 pm" busy line (sample) and the score once 5 cafés are ranked.
+- **Rank flow** (from the + Rank pill or a café page): "Which café?" → what for (skipped by habit) → how was it → head-to-head comparisons → back on the list with the just-placed banner and Undo.
+- **Café profile:** your three rankings, friends' tags, events here, Friends' take, busy bar, facts and floor plan.
+- **Events:** all sample events with filters.
+- **Me:** my stats, the three lists, recent visits, settings (Game mode, Always ask, Advanced → reset demo) and, when on, Game mode.
+
 ## Design
-- **Type:** Geist (400 / 500 / 600) for all text. Geist Mono (400 / 500, with even-width digits) for every number: scores, ranks, counts, times and percentages.
-- **Color and hierarchy** come from the P2 mood board: matcha `#405952` (Study), lavender `#A882DD` fills / plum `#7E52C9` marks (Social), butter `#FFD393` fills / honey `#B07A12` marks (Grab-and-go), ink `#23271F` text, on white.
+- **Look:** a warm off-white page `#FAFAF8`; white for inputs, chips, day cells and tiles; ink `#23271F` text; muted text `#61645C` (5.8:1); 1px hairlines `#E7E7E3`. Rows are hairline-divided, at least 72 px. No cards, no shadows, no big color fills.
+- **Purpose colors are only small marks** (dots, 2 px underlines, thin bars, rings): Study `#405952`, Social `#7E52C9`, Grab-and-go `#B07A12`.
+- **Type:** Geist (400 / 500 / 600) for text: ~40 px semibold page titles with a muted one-line description, ~22 px section titles with a muted subtitle and a text link on the right, small uppercase muted labels ("MY STATS"). Geist Mono with even-width digits for every number: scores, ranks, counts, dates and times.
+- **Components:** 12 px corners on inputs, chips, buttons and the map; 10 px on day cells and tiles; 44 px tap targets. Chips are white with a dot + label (selected = 1.5 px ink border). Primary buttons are solid ink; secondary buttons are white with a 1.5 px ink outline. Line icons (1.5 px stroke), always with a label. The active nav item is ink with a 2 px ink line on top.
 - **Tokens:** every color, font, size and spacing value lives in `:root` in `styles.css`. `tests/check_tokens.py` fails if one leaks out.
+
+## Game mode
+An optional layer on **Me** (off by default): a **drink diary** calendar (a dot per café visit, your drink photo fills the day; photos are shrunk to 640 px JPEG and kept on this device under `cafeRank.photos.v1`), a **Café Passport** (a stamp for every café you rank), **badges**, **score-unlock rings**, **drink collections** (Matcha Tour, Latte Loop, Cold Brew Circuit) and a **weekly rhythm** (weeks start Monday; the current week never breaks the run). No leaderboards and no guilt wording. Everything is worked out from your rankings and visits, so turning it off hides it but keeps your progress.
 
 ## Run locally
 `app.js` loads `data.json`, so serve the folder (opening `index.html` by double-click won't work):
@@ -72,10 +86,11 @@ That's fine for a class prototype and demo. If CaffeApp ever got real traffic, t
 3. After a minute it's live at `https://danielajjmzz.github.io/CaffeApp/`. "Add to Home Screen" on your phone makes it full-screen.
 
 ## Demo controls
-- **Reset demo:** on **Me**, tap the avatar **5 times quickly** (or open `…/#demo`).
+- **Reset demo:** on **Me**, open **Advanced → Reset demo…** (or open `…/#demo`). Resetting also clears diary photos.
   - *Standard demo*: Study list at 4 cafés, so the next study ranking unlocks scores.
   - *Habit demo*: last 3 visits were grab-and-go, so the "why did you go?" question is skipped.
   - *Brand-new user*: everything empty.
+  - The standard and habit presets include dated visits with drinks across November and December 2026, so the diary and collections have something to show.
 - Rankings are saved in the phone's `localStorage` under the key `cafeRank.v2` until you reset. Saves from before the real-café update (`cafeRank.v1`) are ignored.
 
 ## Tests
@@ -85,4 +100,4 @@ python3 -m http.server 8000 &
 python3 tests/check_tokens.py
 python3 tests/smoke_test.py http://localhost:8000/
 ```
-Expected: `0 problems` from the token check and **107/107** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.
+Expected: `0 problems` from the token check and **110/110** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.

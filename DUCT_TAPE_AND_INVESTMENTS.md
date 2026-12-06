@@ -28,6 +28,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 | 18 | **Tests** | `tests/` | The smoke test drives the real UI in a headless browser but depends on the seeded demo data (e.g. "Study starts with 4 cafés"). 53 checks. | Test fixtures kept separate from demo data. |
 | 19 | **"Sample data" labels** | `sampleTag()` in `app.js` | Every screen that shows `data.json` content says so (Sample data / friends / layout). | Remove once the data is real. |
 | 20 | **Add a café** | picker, no-match state | Not built: the empty search says "In the real app you could add a new one here." | An add-café form. |
+| 21 | **Café facts** | `data.json` → `noise`, `wait`; `planCounts()` | Noise level and typical wait are made up per café (Sample). Outlets and seats are counted from the sample floor plan by `planCounts()`, so the facts strip, comparison cards and plan legend always agree. | Owner-entered facts or check-in reports. |
 
 ---
 
@@ -100,6 +101,11 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - **Targets:** 44 × 44 Earlier/Later hour buttons; the purpose pill and search field are full height.
 - **Motion:** `prefers-reduced-motion` turns off every animation and smooth scroll.
 - Limits: the bars themselves stay narrow (with the 44 px buttons as the equivalent), there was no real VoiceOver/TalkBack session, and the type is in px, so the phone's text-size setting doesn't scale it.
+
+### 10b. Smarter comparisons and busy advice (Dec 5)
+- **Deciding fact on each comparison card**, chosen by purpose: Study "4 outlets · quiet", Social "About 22 seats · lively", Grab-and-go "About 4 min wait". It helps the head-to-head without adding a tap.
+- **Busy advice:** the selected hour is banded quiet / steady / busy and turned into advice for the main crowd ("Good focus energy, but seats and outlets go fast"). The screen-reader hour list includes it too.
+- **One source of truth for counts:** `planCounts(layout)` is used by the plan, the facts strip and the comparison cards.
 
 ### 11. HCI review fixes (Dec 4)
 17 issues from a review against Nielsen's heuristics and our findings, all fixed. The table is in **`HCI_REVIEW.md`**. Highlights:

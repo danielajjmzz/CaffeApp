@@ -106,6 +106,8 @@ with sync_playwright() as p:
 
     # ---------- 3. Compare: names the purpose, same list only ----------
     check('Compare question names the purpose', pg.inner_text('.question') == 'Which was better for studying?')
+    facts = [f.inner_text() for f in pg.query_selector_all('.vcard-fact')]
+    check('[P4] Study comparison cards show outlets + noise', len(facts) == 2 and all(re.fullmatch(r'\d+ outlets · (quiet|some chatter|lively)', f) for f in facts), str(facts))
     check("[G] Skip says what it means: \"Haven't studied there\"", pg.inner_text('[data-act=answer][data-a=skip]') == "Haven't studied there")
     shown = []
     while pg.query_selector('.vcard:not(.mine)'):
@@ -139,6 +141,8 @@ with sync_playwright() as p:
     check('Skip + Too close to call still files the café', "Marshall's Landing" in study and len(study) == 6, ', '.join(study))
     pg.click('[data-act=also][data-p=social]')
     pg.click('[data-act=pick-feel][data-f=fine]')
+    sfacts = [f.inner_text() for f in pg.query_selector_all('.vcard-fact')]
+    check('[P4] Social comparison cards show seats + noise', sfacts and all(re.fullmatch(r'About \d+ seats · (quiet|some chatter|lively)', f) for f in sfacts), str(sfacts))
     while pg.query_selector('[data-act=answer][data-a=tie]'):
         pg.click('[data-act=answer][data-a=tie]')
     pg.wait_for_selector('.placed.social')
@@ -217,6 +221,15 @@ with sync_playwright() as p:
     check('[C] Busy bar says "typical day" + sample, no weekday or "now"',
           'A typical day' in page and not re.search(r'Typical (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|\(now\)', page))
     check('[D] Floor plan no longer claims an owner update date', 'updated' not in page.lower() and 'Sample layout' in page)
+    facts_strip = pg.inner_text('.facts')
+    legend = pg.text_content('.plan + .sr-only + .legend')
+    outlets_strip = re.search(r'Outlets\s*(\d+)', facts_strip); outlets_legend = re.search(r'Outlet\s*·\s*(\d+)', legend)
+    check('[P4] Facts strip shows outlets, seats and noise', all(k in facts_strip for k in ('Outlets', 'Seats', 'Noise')) and 'Quiet' in facts_strip, facts_strip.replace('\n', ' '))
+    check('[P4] Facts strip and floor plan agree on outlets', outlets_strip and outlets_legend and outlets_strip.group(1) == outlets_legend.group(1),
+          f'{outlets_strip and outlets_strip.group(1)} vs {outlets_legend and outlets_legend.group(1)}')
+    detail = pg.inner_text('.busy-detail')
+    check('[P4] Busy detail gives advice for the hour', any(a in detail for a in ('Easy to find a seat', 'Good for focus', 'Good focus energy', 'Relaxed for a chat', 'Better for meeting', 'In and out', 'Short line', 'Expect a line')), detail.replace('\n', ' '))
+    check('[P4] Screen-reader hour list includes the advice', 'Good focus energy' in pg.inner_text('[data-busy-summary]') or 'Good for focus' in pg.inner_text('[data-busy-summary]'))
     check("[E] Friends' Take, tags, busy bar and plan are labelled as sample", pg.eval_on_selector_all('#view .sample-tag', 'els => els.length') >= 4)
     social_row = pg.inner_text('.card')
     check('[K] Split friends: the range is the headline, with who is high and low',

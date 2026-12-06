@@ -520,6 +520,14 @@ h3 { font-size: var(--fs-h3); }
 .switch[aria-checked="true"] .switch-track { background: var(--study); border-color: var(--study); }
 .switch[aria-checked="true"] .switch-knob { left: calc(100% - var(--switch-knob) - var(--space-3xs)); background: var(--color-page); }
 
+/* Facts strip (outlets / seats / noise) */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin: 0; }
+.facts div { background: var(--color-fill-subtle); border-radius: var(--radius-md); padding: var(--space-sm) var(--space-md); display: flex; flex-direction: column; gap: var(--space-3xs); }
+.facts dt { font-size: var(--fs-label); font-weight: var(--weight-semibold); color: var(--color-text-muted); }
+.facts dd { margin: 0; font-size: var(--fs-body); font-weight: var(--weight-semibold); }
+.vcard-meta .vcard-fact { color: var(--color-text); font-weight: var(--weight-medium); }
+.busy-advice { font-weight: var(--weight-medium); }
+
 /* Café address → Google Maps */
 .maps-link { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: flex-start; min-height: var(--tap); font-weight: var(--weight-semibold); color: var(--color-text); text-underline-offset: var(--space-2xs); }
 

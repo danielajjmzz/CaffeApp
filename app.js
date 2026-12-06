@@ -185,6 +185,29 @@
     { id: 'disliked', label: "I didn't like it", short: "Didn't like", mouth: '<path d="M8 16c1-1.4 2.4-2 4-2s3 .6 4 2"/>' }
   ];
   const REASON = { study: 'studying', social: 'hanging out', grab: 'grab-and-go' };
+  const NOISE = { quiet: 'Quiet', moderate: 'Some chatter', lively: 'Lively' };
+
+  // Seats and outlets come from the café's floor plan, so the facts strip,
+  // the comparison cards and the plan legend always agree.
+  const SEATS_PER = { table2: 2, table4: 4, sofa: 3 };
+  function planCounts(layout) {
+    let seats = 0, outlets = 0;
+    DATA.floorPlans[layout].forEach((it) => {
+      if (it.k === 'outlet') outlets++;
+      else if (it.k === 'bar') seats += it.n;
+      else seats += SEATS_PER[it.k] || 0;
+    });
+    return { seats, outlets };
+  }
+
+  // The one fact that decides a comparison, by purpose (sample data, no live wording)
+  function decidingFact(c, purpose) {
+    const { seats, outlets } = planCounts(c.layout);
+    const noise = NOISE[c.noise].toLowerCase();
+    if (purpose === 'study') return `${num(outlets)} outlets · ${noise}`;
+    if (purpose === 'social') return `About ${num(seats)} seats · ${noise}`;
+    return `About ${num(c.wait)} min wait`;
+  }
 
   const svgIcon = (paths, cls) => `<svg class="icon ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
   const ICON = {
@@ -474,6 +497,7 @@
       <div class="chips">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
       ${friendsTake(c)}
       ${busyBar(c)}
+      ${factsStrip(c)}
       ${floorPlan(c)}
       <button class="btn btn-primary btn-block" data-act="rank" data-id="${c.id}">Rank this visit</button>
     </section>`;
@@ -607,6 +631,14 @@
   const busySelected = {};   // cafeId -> hour the user tapped
   const busyWord = (l) => (l < 25 ? 'Quiet' : l < 50 ? 'A few people' : l < 75 ? 'Busy' : 'Packed');
   const mainReason = (mix) => PURPOSES.reduce((a, b) => (mix[b] > mix[a] ? b : a), 'study');
+  // What the hour means for you, by why most people are there
+  const ADVICE = {
+    study:  { quiet: 'Easy to find a seat near an outlet', steady: 'Good for focus', busy: 'Good focus energy, but seats and outlets go fast' },
+    social: { quiet: 'Relaxed for a chat', steady: 'Better for meeting than focus', busy: 'Better for meeting than focus' },
+    grab:   { quiet: 'In and out in a few minutes', steady: 'Short line', busy: 'Expect a line at the counter' }
+  };
+  const busyBand = (l) => (l < 34 ? 'quiet' : l < 67 ? 'steady' : 'busy');
+  const advice = (d) => ADVICE[mainReason(d.mix)][busyBand(d.level)];
 
   function busyAnnouncement(cafeId) {
     const el = document.getElementById('busy-detail-' + cafeId);
@@ -632,7 +664,7 @@
     }).join('');
     // one purpose icon under each bar, so the reason isn't shown by color alone
     const icons = hours.map((d) => `<span>${ICON.purpose(mainReason(d.mix), 'icon-xs')}</span>`).join('');
-    const hourText = (d) => `${hourLabel(d.hour)}: ${busyWord(d.level)}, mostly ${REASON[mainReason(d.mix)]} (${PURPOSES.map((p) => `${d.mix[p]}% ${REASON[p]}`).join(', ')})`;
+    const hourText = (d) => `${hourLabel(d.hour)}: ${busyWord(d.level)}, mostly ${REASON[mainReason(d.mix)]}. ${advice(d)} (${PURPOSES.map((p) => `${d.mix[p]}% ${REASON[p]}`).join(', ')})`;
 
     return `<section class="card" aria-labelledby="busy-title">
       <div class="card-head"><h2 id="busy-title">How busy, and why</h2>${sampleTag()}</div>
@@ -645,6 +677,7 @@
       <div class="busy-step">
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="-1" aria-label="Earlier hour"${isFirst ? ' aria-disabled="true"' : ''}>${ICON.earlier}</button>
         <div class="busy-detail" id="busy-detail-${c.id}"><strong>${num(hourLabel(sel.hour))} · ${busyWord(sel.level)}</strong>, mostly ${REASON[mainReason(sel.mix)]}.<br>
+          <span class="busy-advice">${advice(sel)}.</span><br>
           <span class="muted">${PURPOSES.map((p) => `${num(sel.mix[p] + '%')} ${REASON[p]}`).join(' · ')}</span></div>
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="1" aria-label="Later hour"${isLast ? ' aria-disabled="true"' : ''}>${ICON.later}</button>
       </div>
@@ -656,25 +689,37 @@
     </section>`;
   }
 
+  // ---------- Facts strip (sample): outlets / seats / noise ----------
+  function factsStrip(c) {
+    const { seats, outlets } = planCounts(c.layout);
+    return `<section class="stack-md" aria-labelledby="facts-title">
+      <div class="card-head"><h2 id="facts-title">At a glance</h2>${sampleTag()}</div>
+      <dl class="facts">
+        <div><dt>Outlets</dt><dd>${num(outlets)}</dd></div>
+        <div><dt>Seats</dt><dd>About ${num(seats)}</dd></div>
+        <div><dt>Noise</dt><dd>${NOISE[c.noise]}</dd></div>
+      </dl>
+    </section>`;
+  }
+
   // ---------- Floor plan ----------
   // Shapes are drawn on the 300 x 220 grid used in data.json; colors and
   // stroke widths come from the .plan-* classes in styles.css.
   function floorPlan(c) {
-    let seats = 0, outlets = 0;
+    const { seats, outlets } = planCounts(c.layout);
     const seat = (x, y) => `<circle class="plan-seat" cx="${x}" cy="${y}" r="5"/>`;
     const draw = {
       window: (it) => `<rect class="plan-window" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/>`,
-      table2: (it) => { seats += 2; return seat(it.x + 13, it.y - 2) + seat(it.x + 13, it.y + 30) + `<rect class="plan-furniture" x="${it.x}" y="${it.y + 4}" width="26" height="20" rx="3"/>`; },
-      table4: (it) => { seats += 4; return seat(it.x + 12, it.y - 3) + seat(it.x + 34, it.y - 3) + seat(it.x + 12, it.y + 33) + seat(it.x + 34, it.y + 33) + `<rect class="plan-furniture" x="${it.x}" y="${it.y + 3}" width="46" height="24" rx="3"/>`; },
+      table2: (it) => { return seat(it.x + 13, it.y - 2) + seat(it.x + 13, it.y + 30) + `<rect class="plan-furniture" x="${it.x}" y="${it.y + 4}" width="26" height="20" rx="3"/>`; },
+      table4: (it) => { return seat(it.x + 12, it.y - 3) + seat(it.x + 34, it.y - 3) + seat(it.x + 12, it.y + 33) + seat(it.x + 34, it.y + 33) + `<rect class="plan-furniture" x="${it.x}" y="${it.y + 3}" width="46" height="24" rx="3"/>`; },
       bar: (it) => {
-        seats += it.n;
         let s = `<rect class="plan-furniture" x="${it.x}" y="${it.y}" width="${it.n * 22}" height="9" rx="2"/>`;
         for (let i = 0; i < it.n; i++) s += seat(it.x + 11 + i * 22, it.y + 19);
         return s;
       },
-      sofa: (it) => { seats += 3; return `<rect class="plan-furniture" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="8"/><rect class="plan-cushion" x="${it.x + 5}" y="${it.y + 5}" width="${it.w - 10}" height="${it.h - 14}" rx="5"/>`; },
+      sofa: (it) => { return `<rect class="plan-furniture" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="8"/><rect class="plan-cushion" x="${it.x + 5}" y="${it.y + 5}" width="${it.w - 10}" height="${it.h - 14}" rx="5"/>`; },
       counter: (it) => `<rect class="plan-counter" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="4"/><text class="plan-text" x="${it.x + it.w / 2}" y="${it.y + it.h / 2 + 4}" text-anchor="middle">${esc(it.label)}</text>`,
-      outlet: (it) => { outlets++; return `<circle class="plan-key" cx="${it.x}" cy="${it.y}" r="8"/><path class="plan-key-mark" d="M${it.x + 1} ${it.y - 5}l-4 6h3l-1 4 4-6h-3z"/>`; },
+      outlet: (it) => { return `<circle class="plan-key" cx="${it.x}" cy="${it.y}" r="8"/><path class="plan-key-mark" d="M${it.x + 1} ${it.y - 5}l-4 6h3l-1 4 4-6h-3z"/>`; },
       restroom: (it) => `<rect class="plan-key" x="${it.x - 12}" y="${it.y - 12}" width="28" height="24" rx="5"/><text class="plan-key-text" x="${it.x + 2}" y="${it.y + 4}" text-anchor="middle">WC</text>`,
       door: (it) => `<rect class="plan-door" x="${it.x}" y="214" width="${it.w}" height="6"/><text class="plan-text" x="${it.x + it.w / 2}" y="208" text-anchor="middle">Entry</text>`
     };
@@ -848,16 +893,16 @@
       <h1 class="question">Which was better ${P[p].for}?</h1>
       <div class="versus">
         <button class="vcard mine ${p}" data-act="answer" data-a="new">${thumb(me, 'thumb-compare')}
-          <span class="vcard-meta"><strong class="vcard-name">${esc(me.name)}</strong><span>This visit</span></span></button>
+          <span class="vcard-meta"><strong class="vcard-name">${esc(me.name)}</strong><span class="vcard-fact">${decidingFact(me, p)}</span><span>This visit</span></span></button>
         <button class="vcard" data-act="answer" data-a="old">${thumb(other, 'thumb-compare')}
-          <span class="vcard-meta"><strong class="vcard-name">${esc(other.name)}</strong><span>Your ${num('#' + (s.pivot + 1))} ${P[p].for}</span></span></button>
+          <span class="vcard-meta"><strong class="vcard-name">${esc(other.name)}</strong><span class="vcard-fact">${decidingFact(other, p)}</span><span>Your ${num('#' + (s.pivot + 1))} ${P[p].for}</span></span></button>
       </div>
       <p class="muted small center">or</p>
       <div class="two">
         <button class="btn btn-ghost" data-act="answer" data-a="tie">Too close to call</button>
         <button class="btn btn-ghost" data-act="answer" data-a="skip">${P[p].skip}</button>
       </div>
-      <p class="muted small center">Only comparing with your ${P[p].plural}.</p>
+      <p class="muted small center">Only comparing with your ${P[p].plural}. ${sampleTag('Sample facts')}</p>
     </div>`;
   }
 

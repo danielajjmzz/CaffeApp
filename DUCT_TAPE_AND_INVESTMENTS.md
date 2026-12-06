@@ -107,6 +107,10 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - **Busy advice:** the selected hour is banded quiet / steady / busy and turned into advice for the main crowd ("Good focus energy, but seats and outlets go fast"). The screen-reader hour list includes it too.
 - **One source of truth for counts:** `planCounts(layout)` is used by the plan, the facts strip and the comparison cards.
 
+### 10c. Drink + would return (Dec 5)
+- After a real visit (not a move or the optional second purpose), the banner offers a **folded** "Add your drink (optional)" section. It has a text field (60 characters), quick picks and a **Would return?** Yes / Maybe / No choice. Ranking still takes 5–6 taps, because none of this is required.
+- It saves onto the visit record as you type or tap. Banner **Undo** restores the snapshot, which removes the visit along with its drink. Me → Recent visits shows it ("Starbucks · Iced oat latte · would return").
+
 ### 11. HCI review fixes (Dec 4)
 17 issues from a review against Nielsen's heuristics and our findings, all fixed. The table is in **`HCI_REVIEW.md`**. Highlights:
 - **Fewer taps (F1):** no result screen. Ranking ends on the list with a "just placed" banner (Undo, scores-unlocked note, optional second purpose). A typical visit went from 6–8 taps to 5–6.

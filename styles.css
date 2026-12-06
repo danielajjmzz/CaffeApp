@@ -536,6 +536,14 @@ h3 { font-size: var(--fs-h3); }
 .stack-sm .map { height: var(--map-h-small); margin: var(--space-xs) 0; }
 .map-fallback { padding: var(--space-2xs) 0; }
 
+/* Drink + would return (inside the just-placed banner) */
+.drink-details summary { color: inherit; }
+.drink-body { padding-bottom: var(--space-xs); }
+.drink-field { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.drink-field input { height: var(--tab-h); padding: 0 var(--space-md); border: var(--line) solid var(--color-control-border); border-radius: var(--radius-tab); background: var(--color-page); color: var(--color-text); font: var(--weight-regular) var(--fs-body) var(--font-body); }
+.drink-field input::placeholder { color: var(--color-text-muted); opacity: 1; }
+.chip-btn[aria-pressed="true"] { border-color: var(--color-strong); font-weight: var(--weight-semibold); }
+
 /* Café address → Google Maps */
 .maps-link { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: flex-start; min-height: var(--tap); font-weight: var(--weight-semibold); color: var(--color-text); text-underline-offset: var(--space-2xs); }
 

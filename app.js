@@ -140,6 +140,11 @@
     restore(snap) { Object.assign(state, structuredClone(snap)); Store.save(); },
     remove(cafeId, purpose) { state.lists[purpose] = Store.list(purpose).filter((e) => e.cafeId !== cafeId); Store.save(); },
     set(key, value) { state[key] = value; Store.save(); },
+    updateVisit(id, patch) {
+      const v = state.visits.find((x) => x.id === id);
+      if (v) { Object.assign(v, patch); Store.save(); }
+      return v;
+    },
 
     // Friends' average per purpose, and whether they disagree.
     friendTake(cafeId, purpose) {
@@ -185,6 +190,9 @@
     { id: 'disliked', label: "I didn't like it", short: "Didn't like", mouth: '<path d="M8 16c1-1.4 2.4-2 4-2s3 .6 4 2"/>' }
   ];
   const REASON = { study: 'studying', social: 'hanging out', grab: 'grab-and-go' };
+  const DRINKS = ['Matcha latte', 'Latte', 'Cold brew', 'Drip coffee', 'Tea'];
+  const RETURN = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
+  const RETURN_NOTE = { yes: 'would return', maybe: 'maybe back', no: "wouldn't return" };
   const NOISE = { quiet: 'Quiet', moderate: 'Some chatter', lively: 'Lively' };
 
   // Seats and outlets come from the café's floor plan, so the facts strip,
@@ -440,12 +448,33 @@
       </div>
       <p class="small">Out of ${num(j.of)} · ${status}</p>
       ${j.habitNote ? `<p class="small">${numify(j.habitNote)}</p>` : ''}
+      ${j.visitId ? drinkDetails(j) : ''}
       <div class="placed-actions">
         <button class="link-btn" data-act="undo-placed">Undo</button>
         ${left.length && !j.moved ? `<span class="small">Also rank it for <span class="normal-weight">(optional)</span>:</span>
           ${left.map((x) => `<button class="chip chip-btn" data-act="also" data-p="${x}">${ICON.purpose(x)}${P[x].label}</button>`).join('')}` : ''}
       </div>
     </section>`;
+  }
+
+  // Optional, folded away: never adds a tap to ranking. Saves as you type or tap.
+  function drinkDetails(j) {
+    const v = state.visits.find((x) => x.id === j.visitId) || {};
+    return `<details class="disclosure drink-details"${j.drinkOpen ? ' open' : ''}>
+      <summary>Add your drink (optional)${ICON.chevron}</summary>
+      <div class="stack-md drink-body">
+        <label class="drink-field"><span class="small strong">Your drink</span>
+          <input id="drink-q" data-act="drink-input" type="text" maxlength="60" placeholder="e.g. Iced matcha latte" value="${esc(v.drink || '')}" autocomplete="off">
+        </label>
+        <div class="chips" role="group" aria-label="Quick picks">
+          ${DRINKS.map((d) => `<button class="chip chip-btn" data-act="drink-chip" data-k="${esc(d)}" aria-pressed="${v.drink === d}">${v.drink === d ? ICON.check : ''}${esc(d)}</button>`).join('')}
+        </div>
+        <p class="small strong" id="return-label">Would return?</p>
+        <div class="chips" role="group" aria-labelledby="return-label">
+          ${Object.entries(RETURN).map(([k, label]) => `<button class="chip chip-btn" data-act="would-return" data-k="${k}" aria-pressed="${v.wouldReturn === k}">${v.wouldReturn === k ? ICON.check : ''}${label}</button>`).join('')}
+        </div>
+      </div>
+    </details>`;
   }
 
   function firstRunTip() {
@@ -606,7 +635,8 @@
         <div class="card-head"><h2>Recent visits</h2></div>
         ${recent.length ? `<div class="chips">${recent.map((v) => {
             const c = v.cafeId && Store.cafe(v.cafeId);
-            return `<span class="chip">${ICON.purpose(v.purpose)}${P[v.purpose].label}${c ? ` · ${esc(c.name)}` : ''}</span>`;
+            const extra = [c && esc(c.name), v.drink && esc(v.drink), v.wouldReturn && RETURN_NOTE[v.wouldReturn]].filter(Boolean).join(' · ');
+            return `<span class="chip">${ICON.purpose(v.purpose)}${P[v.purpose].label}${extra ? ` · ${extra}` : ''}</span>`;
           }).join('')}</div>`
           : '<p class="muted small">No visits yet.</p>'}
         ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
@@ -1007,7 +1037,9 @@
     const habitNote = !habitBefore && habitAfter
       ? `Your last ${HABIT_RUN} visits were all ${P[p].label.toLowerCase()}, so next time we'll skip the "what for" question.`
       : habitBefore && !habitAfter ? 'Back to asking what each visit was for.' : '';
-    justPlaced = { ...r, cafeId, purpose: p, undo, habitNote, moved: flow.moveFrom, ranked: [...new Set([...flow.ranked, p])] };
+    const realVisit = !flow.second && !flow.moveFrom;
+    justPlaced = { ...r, cafeId, purpose: p, undo, habitNote, moved: flow.moveFrom, ranked: [...new Set([...flow.ranked, p])],
+      visitId: realVisit ? state.visits[state.visits.length - 1].id : null, drinkOpen: false };
     announce(`${Store.cafe(cafeId).name} placed number ${r.rank} ${P[p].for}, out of ${r.of}. ` +
       (r.justUnlocked ? `Scores unlocked for ${P[p].label}.` : r.unlocked ? `Score ${r.score.toFixed(1)}.` : `${Store.needToUnlock(p)} more to unlock scores.`) +
       (habitNote ? ' ' + habitNote : ''));
@@ -1066,6 +1098,16 @@
       Store.restore(justPlaced.undo); justPlaced = null;
       render(); focusHeading($view); announce(`Undone. ${name} is back where it was.`); toast('Undone');
     },
+    'drink-chip': (t) => {
+      const v = Store.updateVisit(justPlaced.visitId, { drink: t.dataset.k });
+      justPlaced.drinkOpen = true; render(); announce(`Saved your drink: ${v.drink}.`);
+    },
+    'would-return': (t) => {
+      const v = state.visits.find((x) => x.id === justPlaced.visitId);
+      const next = v.wouldReturn === t.dataset.k ? null : t.dataset.k;   // tap again to clear
+      Store.updateVisit(v.id, { wouldReturn: next });
+      justPlaced.drinkOpen = true; render(); announce(next ? `Would return: ${RETURN[next]}.` : 'Cleared would return.');
+    },
     'dismiss-placed': () => { justPlaced = null; render(); focusHeading($view); },
     'undo-toast': () => { if (toastUndo) { Store.restore(toastUndo); toast('Undone'); announce('Undone.'); render(); } },
     'dismiss-tip': () => { Store.set('tipSeen', true); render(); focusHeading($view); },
@@ -1114,6 +1156,16 @@
     const input = document.getElementById(id);
     input.focus(); input.setSelectionRange(pos, pos);
   });
+
+  // Drink field saves as you type (no re-render, so the caret never jumps)
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'drink-q' || !justPlaced || !justPlaced.visitId) return;
+    Store.updateVisit(justPlaced.visitId, { drink: e.target.value.slice(0, 60) || null });
+  });
+  // Remember whether the drink section is open, so re-renders keep it open
+  document.addEventListener('toggle', (e) => {
+    if (e.target.classList && e.target.classList.contains('drink-details') && justPlaced) justPlaced.drinkOpen = e.target.open;
+  }, true);
 
   document.addEventListener('keydown', (e) => {
     // Arrow keys move between the Lists tabs (WAI-ARIA tabs pattern)

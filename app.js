@@ -47,7 +47,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && saved.v === 1 && saved.lists) {
-          state = { recent: [], alwaysAsk: false, tipSeen: false, ...saved };
+          state = { recent: [], alwaysAsk: false, tipSeen: false, saved: [], ...saved };
           state.visits = (state.visits || []).map(upgradeVisit);
           return;
         }
@@ -60,7 +60,7 @@
     reset(presetKey) {
       const preset = DATA.presets[presetKey] || DATA.presets.standard;
       state = { v: 1, preset: presetKey, lists: structuredClone(preset.lists), visits: preset.visits.map(upgradeVisit), lastRanked: null,
-        recent: [], alwaysAsk: false, tipSeen: false };
+        recent: [], alwaysAsk: false, tipSeen: false, saved: [] };
       Store.save();
     },
 
@@ -136,10 +136,18 @@
     },
 
     // Undo support: copy of everything a ranking, move or removal can change.
-    snapshot: () => structuredClone({ lists: state.lists, visits: state.visits, recent: state.recent, lastRanked: state.lastRanked }),
+    snapshot: () => structuredClone({ lists: state.lists, visits: state.visits, recent: state.recent, lastRanked: state.lastRanked, saved: state.saved }),
     restore(snap) { Object.assign(state, structuredClone(snap)); Store.save(); },
     remove(cafeId, purpose) { state.lists[purpose] = Store.list(purpose).filter((e) => e.cafeId !== cafeId); Store.save(); },
     set(key, value) { state[key] = value; Store.save(); },
+    isSaved: (id) => state.saved.includes(id),
+    // Newest first; saving again removes it. Returns true if it's now saved.
+    toggleSaved(id) {
+      const now = !state.saved.includes(id);
+      state.saved = now ? [id, ...state.saved] : state.saved.filter((x) => x !== id);
+      Store.save();
+      return now;
+    },
     updateVisit(id, patch) {
       const v = state.visits.find((x) => x.id === id);
       if (v) { Object.assign(v, patch); Store.save(); }
@@ -193,6 +201,7 @@
   const DRINKS = ['Matcha latte', 'Latte', 'Cold brew', 'Drip coffee', 'Tea'];
   const RETURN = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
   const RETURN_NOTE = { yes: 'would return', maybe: 'maybe back', no: "wouldn't return" };
+  const LIST_TABS = ['study', 'social', 'grab', 'saved'];   // Lists tabs, in arrow-key order
   const NOISE = { quiet: 'Quiet', moderate: 'Some chatter', lively: 'Lively' };
 
   // Seats and outlets come from the café's floor plan, so the facts strip,
@@ -229,6 +238,7 @@
     face: (mouth) => svgIcon(`<circle cx="12" cy="12" r="9"/>${mouth}<path d="M9 9.5h.01M15 9.5h.01"/>`, 'icon-md'),
     check:   svgIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'icon-sm'),
     info:    svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 'icon-sm'),
+    bookmark: (on) => svgIcon('<path d="M6 3h12v18l-6-4-6 4z"/>', on ? 'icon-filled' : ''),
     pin:     svgIcon('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'),
     earlier: svgIcon('<path d="M15 5l-7 7 7 7"/>', 'icon-md'),
     later:   svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-md'),
@@ -241,8 +251,9 @@
   };
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // Monogram letters: first letter of the first two words, ignoring "(The Loop)" and punctuation
-  const initials = (name) => name.replace(/\(.*?\)/g, '').split(/\s+/).map((w) => (w.match(/[A-Za-z]/) || [''])[0]).filter(Boolean).slice(0, 2).join('');
+  // Monogram letters: first letter of the first two capitalized words,
+  // ignoring "(The Loop)" and small words like "and" / "by"
+  const initials = (name) => name.replace(/\(.*?\)/g, '').split(/\s+/).map((w) => (w.match(/[A-Za-z]/) || [''])[0]).filter((ch) => /[A-Z]/.test(ch)).slice(0, 2).join('');
   const mapsUrl = (c) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name + ', ' + c.address)}&query_place_id=${encodeURIComponent(c.placeId)}`;
   const thumb = (c, cls) => `<span class="thumb ${cls || ''}" aria-hidden="true">${esc(initials(c.name))}</span>`;
   // Numbers render in Geist Mono. num() wraps one number; numify() escapes a
@@ -371,7 +382,8 @@
     if (name === 'explore') return { name: 'explore', purpose: purpose || 'study' };
     if (name === 'cafe' && Store.cafe(arg)) return { name: 'cafe', id: arg };
     if (name === 'me') return { name: 'me' };
-    return { name: 'lists', purpose: purpose || (route.name === 'lists' ? route.purpose : 'study') };
+    const listTab = LIST_TABS.includes(arg) ? arg : null;
+    return { name: 'lists', purpose: listTab || (route.name === 'lists' ? route.purpose : 'study') };
   }
 
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
@@ -402,13 +414,17 @@
 
   // Lists = tabs; Explore and the rank flow = toggle buttons
   function purposeTabs(active, mode) {
+    if (mode === 'tab') {   // Lists: three purposes + Saved. The check sits on the count line so four tabs fit on a phone.
+      return LIST_TABS.map((p) => {
+        const on = p === active;
+        const n = p === 'saved' ? state.saved.length : Store.list(p).length;
+        return `<button class="ptab has-count ${p}" role="tab" id="tab-${p}" aria-selected="${on}" aria-controls="list-panel" tabindex="${on ? 0 : -1}" data-act="list-tab" data-p="${p}">
+          <span class="ptab-label">${p === 'saved' ? 'Saved' : P[p].label}</span><span class="count ptab-label">${on ? ICON.check : ''}${plural(n, 'café')}</span></button>`;
+      }).join('');
+    }
     return PURPOSES.map((p) => {
       const on = p === active;
       const check = on ? ICON.check : '';   // selected state shown by a check, not only by fill color
-      if (mode === 'tab') {
-        return `<button class="ptab has-count ${p}" role="tab" id="tab-${p}" aria-selected="${on}" aria-controls="list-panel" tabindex="${on ? 0 : -1}" data-act="list-tab" data-p="${p}">
-          <span class="ptab-label">${check}${P[p].label}</span><span class="count">${plural(Store.list(p).length, 'café')}</span></button>`;
-      }
       return `<button class="ptab ${p}" aria-pressed="${on}" data-act="explore-tab" data-p="${p}"><span class="ptab-label">${check}${P[p].label}</span></button>`;
     }).join('');
   }
@@ -485,8 +501,29 @@
     </div>`;
   }
 
+  // A café row plus its own Save button beside it (a button can't sit inside a button)
+  function saveButton(c) {
+    const on = Store.isSaved(c.id);
+    return `<button class="save-btn" data-act="toggle-save" data-id="${c.id}" aria-pressed="${on}" aria-label="Save ${esc(c.name)}">${ICON.bookmark(on)}</button>`;
+  }
+
+  function renderSaved() {
+    const cafes = state.saved.map((id) => Store.cafe(id)).filter(Boolean);
+    return cafes.length
+      ? `<div class="rows">${cafes.map((c) => `<div class="row-wrap">
+          <button class="row" data-act="open-cafe" data-id="${c.id}">${thumb(c)}
+            <span class="row-body"><span class="row-name">${esc(c.name)}</span><span class="row-sub">${esc(c.area)}</span></span></button>
+          ${saveButton(c)}</div>`).join('')}</div>`
+      : `<div class="empty">
+          <h2>Nothing saved yet</h2>
+          <p class="muted small">Tap Save on any café to keep it here.</p>
+          <a class="btn btn-ghost" href="#explore">Browse cafés</a>
+        </div>`;
+  }
+
   function renderLists() {
     const p = route.purpose;
+    if (p === 'saved') return listsShell(p, renderSaved());
     const rows = Store.scored(p);
     const last = state.lastRanked;
     const flashId = last && last.purpose === p && Date.now() - last.at < 6000 ? last.cafeId : null;
@@ -513,20 +550,23 @@
           <button class="btn btn-primary" data-act="rank" data-p="${p}">${ICON.plus}Rank a visit</button>
         </div>`;
 
+    return listsShell(p, `
+        ${placedBanner(p)}
+        ${lockBanner(p)}
+        ${rows.length >= UNLOCK_AT ? `<p class="label">Scores out of ${num(10)}, from your own comparisons</p>` : ''}
+        ${list}`);
+  }
+
+  function listsShell(p, panel) {
     return `<section class="screen">
       <div class="topbar">
         <h1>My lists</h1>
         <button class="btn btn-primary btn-sm" data-act="rank">${ICON.plus}Rank a visit</button>
       </div>
       ${firstRunTip()}
-      <div class="ptabs" role="tablist" aria-label="Lists by purpose">${purposeTabs(p, 'tab')}</div>
-      <div id="list-panel" class="stack-md" role="tabpanel" aria-labelledby="tab-${p}">
-        ${placedBanner(p)}
-        ${lockBanner(p)}
-        ${rows.length >= UNLOCK_AT ? `<p class="label">Scores out of ${num(10)}, from your own comparisons</p>` : ''}
-        ${list}
-      </div>
-      <p class="muted small center">The same café can sit in all three lists with a different rank.</p>
+      <div class="ptabs ptabs-4" role="tablist" aria-label="Lists">${purposeTabs(p, 'tab')}</div>
+      <div id="list-panel" class="stack-md" role="tabpanel" aria-labelledby="tab-${p}">${panel}</div>
+      <p class="muted small center">${p === 'saved' ? 'Cafés you want to try or go back to.' : 'The same café can sit in all three lists with a different rank.'}</p>
     </section>`;
   }
 
@@ -542,7 +582,7 @@
     afterRender.push(() => mountMap('map-explore', shown));
     const rows = shown.map((c) => ({ c, t: Store.friendTake(c.id, p) })).sort((a, b) => (b.t.avg || 0) - (a.t.avg || 0));
     const list = rows.length
-      ? `<div class="rows">${rows.map(({ c, t }, i) => `
+      ? `<div class="rows">${rows.map(({ c, t }, i) => `<div class="row-wrap">
         <button class="row" data-act="open-cafe" data-id="${c.id}">
           <span class="row-rank">${i + 1}</span>${thumb(c)}
           <span class="row-body"><span class="row-name">${esc(c.name)}</span>
@@ -552,7 +592,7 @@
           ${t.split
             ? `<span class="row-score range"><span class="sr-only">friends range from </span>${t.min.toFixed(1)}–${t.max.toFixed(1)}</span>`
             : `<span class="row-score">${t.n ? t.avg.toFixed(1) : '–'}</span>`}
-        </button>`).join('')}</div>`
+        </button>${saveButton(c)}</div>`).join('')}</div>`
       : `<div class="empty">
           <h2>No café called “${esc(exploreQuery.trim())}”</h2>
           <p class="muted small">This demo has ${num(DATA.cafes.length)} cafés.</p>
@@ -612,7 +652,10 @@
       ${busyBar(c)}
       ${factsStrip(c)}
       ${floorPlan(c)}
-      <button class="btn btn-primary btn-block" data-act="rank" data-id="${c.id}">Rank this visit</button>
+      <div class="action-row">
+        <button class="btn btn-ghost" data-act="toggle-save" data-id="${c.id}" aria-pressed="${Store.isSaved(c.id)}">${ICON.bookmark(Store.isSaved(c.id))}${Store.isSaved(c.id) ? 'Saved' : 'Save'}</button>
+        <button class="btn btn-primary grow" data-act="rank" data-id="${c.id}">Rank this visit</button>
+      </div>
     </section>`;
   }
 
@@ -1108,6 +1151,16 @@
       Store.updateVisit(v.id, { wouldReturn: next });
       justPlaced.drinkOpen = true; render(); announce(next ? `Would return: ${RETURN[next]}.` : 'Cleared would return.');
     },
+    'toggle-save': (t) => {
+      const c = Store.cafe(t.dataset.id);
+      const undo = Store.snapshot();
+      const fromSavedView = route.name === 'lists' && route.purpose === 'saved';
+      const now = Store.toggleSaved(c.id);
+      if (fromSavedView && !now) pendingFocusId = 'tab-saved';   // the row is gone; land on the tab
+      render();
+      if (fromSavedView && !now) toast(`Removed ${c.name} from Saved`, undo);
+      announce(now ? `Saved ${c.name}.` : `Removed ${c.name} from Saved.`);
+    },
     'dismiss-placed': () => { justPlaced = null; render(); focusHeading($view); },
     'undo-toast': () => { if (toastUndo) { Store.restore(toastUndo); toast('Undone'); announce('Undone.'); render(); } },
     'dismiss-tip': () => { Store.set('tipSeen', true); render(); focusHeading($view); },
@@ -1171,10 +1224,10 @@
     // Arrow keys move between the Lists tabs (WAI-ARIA tabs pattern)
     if (e.target.matches && e.target.matches('[role=tab]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
       e.preventDefault();
-      const i = PURPOSES.indexOf(e.target.dataset.p);
-      const next = { ArrowLeft: (i + 2) % 3, ArrowRight: (i + 1) % 3, Home: 0, End: 2 }[e.key];
-      pendingFocusId = 'tab-' + PURPOSES[next];
-      go('#lists-' + PURPOSES[next]);
+      const n = LIST_TABS.length, i = LIST_TABS.indexOf(e.target.dataset.p);
+      const next = { ArrowLeft: (i + n - 1) % n, ArrowRight: (i + 1) % n, Home: 0, End: n - 1 }[e.key];
+      pendingFocusId = 'tab-' + LIST_TABS[next];
+      go('#lists-' + LIST_TABS[next]);
       return;
     }
     if (e.key !== 'Escape') return;

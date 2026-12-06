@@ -111,6 +111,11 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - After a real visit (not a move or the optional second purpose), the banner offers a **folded** "Add your drink (optional)" section. It has a text field (60 characters), quick picks and a **Would return?** Yes / Maybe / No choice. Ranking still takes 5–6 taps, because none of this is required.
 - It saves onto the visit record as you type or tap. Banner **Undo** restores the snapshot, which removes the visit along with its drink. Me → Recent visits shows it ("Starbucks · Iced oat latte · would return").
 
+### 10d. Saved cafés (Dec 5)
+- **Save / Saved** on each café page (beside Rank this visit) and on every Explore row. The save button sits *beside* the row, because a button can't go inside a button. It's a real toggle (`aria-pressed`) with a bookmark icon that fills in when saved.
+- A 4th **Saved** tab on Lists (`#lists-saved`), newest first. Arrow keys now cycle over 4 tabs. The selected Saved tab gets a dark outline and a check, not a fill, so only the purpose colors are strong.
+- Un-saving from the Saved view shows a toast with **Undo**. Every save or un-save is announced.
+
 ### 11. HCI review fixes (Dec 4)
 17 issues from a review against Nielsen's heuristics and our findings, all fixed. The table is in **`HCI_REVIEW.md`**. Highlights:
 - **Fewer taps (F1):** no result screen. Ranking ends on the list with a "just placed" banner (Undo, scores-unlocked note, optional second purpose). A typical visit went from 6–8 taps to 5–6.

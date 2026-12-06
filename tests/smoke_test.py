@@ -334,6 +334,31 @@ with sync_playwright() as p:
     pg.click('[data-act=clear-explore-search]')
     check('[P6] Clear search brings all 12 back', len(pg.query_selector_all('#view [data-act=open-cafe]')) == 12 and pg.input_value('#explore-q') == '')
 
+    # [P8] Saved cafés
+    pg.goto(URL + '#lists-saved'); pg.wait_for_selector('#list-panel')
+    check('[P8] Saved tab exists with an empty state', pg.get_attribute('#tab-saved', 'aria-selected') == 'true'
+          and 'Nothing saved yet' in pg.inner_text('#list-panel') and 'Tap Save on any café to keep it here.' in pg.inner_text('#list-panel'))
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('.action-row')
+    pg.click('.action-row [data-act=toggle-save]')
+    check('[P8] Save on the café profile turns into Saved', pg.get_attribute('.action-row [data-act=toggle-save]', 'aria-pressed') == 'true' and 'Saved' in pg.inner_text('.action-row'))
+    pg.goto(URL + '#explore-study'); pg.wait_for_selector('.row-wrap')
+    pg.click('[data-act=toggle-save][data-id=wormhole]')
+    check('[P8] Save from an Explore row (button beside the row, not inside it)',
+          pg.get_attribute('[data-act=toggle-save][data-id=wormhole]', 'aria-pressed') == 'true' and not pg.query_selector('.row [data-act=toggle-save]'))
+    names = list_names(pg, 'saved')
+    check('[P8] Saved view lists them newest first', names == ['Wormhole', 'Froth'], str(names))
+    pg.focus('#tab-saved'); pg.keyboard.press('ArrowRight')
+    pg.wait_for_function("() => location.hash === '#lists-study' && document.activeElement.id === 'tab-study'", timeout=5000)
+    check('[P8] Arrow keys wrap across all 4 tabs (Saved → Study)', pg.evaluate("() => document.activeElement.id") == 'tab-study')
+    pg.keyboard.press('ArrowLeft')
+    pg.wait_for_function("() => location.hash === '#lists-saved' && document.activeElement.id === 'tab-saved'", timeout=5000)
+    check('[P8] …and back (Study → Saved)', pg.evaluate("() => document.activeElement.id") == 'tab-saved')
+    pg.click('[data-act=toggle-save][data-id=wormhole]')
+    pg.wait_for_selector('[data-act=undo-toast]')
+    check('[P8] Un-save from Saved shows Undo', list_names(pg, 'saved') == ['Froth'])
+    pg.goto(URL + '#lists-saved'); pg.click('[data-act=toggle-save][data-id=froth]'); pg.click('[data-act=undo-toast]')
+    check('[P8] Undo puts it back', 'Froth' in list_names(pg, 'saved'))
+
     # ---------- 9. Explore wording (L) ----------
     pg.goto(URL + '#explore-social')
     pg.wait_for_selector('.ptabs')

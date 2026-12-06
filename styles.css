@@ -236,7 +236,6 @@ h3 { font-size: var(--fs-h3); }
 }
 .btn-primary { background: var(--color-strong); color: var(--color-on-strong); }
 .btn-ghost { border-color: var(--color-control-border); font-weight: var(--weight-medium); }
-.btn-block { width: 100%; }
 .btn-sm { height: var(--tap); font-size: var(--fs-small); border-radius: var(--radius-pill); padding: 0 var(--space-lg); }
 .btn:active, .vcard:active { transform: scale(.98); }
 .link-btn { background: none; border: none; padding: var(--space-xs) var(--space-3xs); min-height: var(--tap); min-width: var(--tap); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: var(--space-2xs); color: inherit; }
@@ -245,6 +244,8 @@ h3 { font-size: var(--fs-h3); }
 .ptabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
 .ptabs-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ptabs-1 { grid-template-columns: minmax(0, 1fr); }
+.ptabs-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2xs); }
+.ptabs-4 .ptab { font-size: var(--fs-label); padding: 0 var(--space-3xs); white-space: nowrap; }   /* four tabs on a phone: "Grab-and-go" stays on one line */
 .ptab {
   height: var(--tab-h); border-radius: var(--radius-tab); border: var(--line) solid var(--color-control-border); background: var(--color-page);
   font-weight: var(--weight-semibold); font-size: var(--fs-small); line-height: var(--lh-tight); padding: 0 var(--space-2xs);
@@ -543,6 +544,17 @@ h3 { font-size: var(--fs-h3); }
 .drink-field input { height: var(--tab-h); padding: 0 var(--space-md); border: var(--line) solid var(--color-control-border); border-radius: var(--radius-tab); background: var(--color-page); color: var(--color-text); font: var(--weight-regular) var(--fs-body) var(--font-body); }
 .drink-field input::placeholder { color: var(--color-text-muted); opacity: 1; }
 .chip-btn[aria-pressed="true"] { border-color: var(--color-strong); font-weight: var(--weight-semibold); }
+
+/* Saved cafés */
+.ptab.saved[aria-selected="true"] { border: var(--line-focus) solid var(--color-strong); }   /* no fill: only purpose colors are strong */
+.icon-filled { fill: currentColor; }
+.row-wrap { display: flex; align-items: stretch; border-bottom: var(--line) solid var(--color-divider); }
+.row-wrap:last-child { border-bottom: none; }
+.row-wrap .row { flex: 1; border-bottom: none; min-width: 0; }
+.save-btn { width: var(--tap); flex-shrink: 0; border: none; background: var(--color-page); color: var(--color-icon); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.save-btn[aria-pressed="true"] { color: var(--color-strong); }
+.rows .save-btn:focus-visible { outline-offset: calc(-1 * var(--focus-width) - var(--focus-offset)); }
+.action-row { display: flex; gap: var(--space-sm); }
 
 /* Café address → Google Maps */
 .maps-link { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: flex-start; min-height: var(--tap); font-weight: var(--weight-semibold); color: var(--color-text); text-underline-offset: var(--space-2xs); }

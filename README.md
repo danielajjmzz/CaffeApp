@@ -15,6 +15,11 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 | `HCI_REVIEW.md` | Nielsen + project-findings review: 17 issues, severity, fix and test for each |
 | `ACCESSIBILITY.md` | WCAG 2.1 AA pass: before/after table of every fix + contrast report |
 
+## Design
+- **Type:** Geist (400 / 500 / 600) for all text. Geist Mono (400 / 500, with even-width digits) for every number: scores, ranks, counts, times and percentages.
+- **Color and hierarchy** come from the P2 mood board: matcha `#405952` (Study), lavender `#A882DD` fills / plum `#7E52C9` marks (Social), butter `#FFD393` fills / honey `#B07A12` marks (Grab-and-go), ink `#23271F` text, on white.
+- **Tokens:** every color, font, size and spacing value lives in `:root` in `styles.css`. `tests/check_tokens.py` fails if one leaks out.
+
 ## Run locally
 `app.js` loads `data.json`, so serve the folder (opening `index.html` by double-click won't work):
 ```bash

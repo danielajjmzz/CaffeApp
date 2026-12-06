@@ -67,7 +67,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - An owner note: "Layout set by the café owner, updated Nov 12. Owners can move tables and outlets when they rearrange."
 
 ### 8. Design system faithfulness
-- All tokens are in `:root` in `styles.css`, exactly from the mood board: Fraunces headers, DM Sans text; matcha `#405952`; lavender `#A882DD` fills with plum `#7E52C9` marks; butter `#FFD393` fills with honey `#B07A12` marks; white, ink `#23271F`, Pebble `#8C9C7D`, Moss `#6F7F61` (icons, dashed outlines, floor plan), plus the hi-fi's sage `#BCCCAB` borders, mist `#D9E2D2` fills and olive `#5E644F` secondary text.
+- All tokens are in `:root` in `styles.css`, from the mood board: **Geist** (400/500/600) for all text and **Geist Mono** (400/500, even-width digits) for every number (switched from Fraunces / DM Sans in the Dec 5 build round); matcha `#405952`; lavender `#A882DD` fills with plum `#7E52C9` marks; butter `#FFD393` fills with honey `#B07A12` marks; white, ink `#23271F`, Pebble `#8C9C7D`, Moss `#6F7F61` (icons, dashed outlines, floor plan), plus the hi-fi's sage `#BCCCAB` borders, mist `#D9E2D2` fills and olive `#5E644F` secondary text.
 - Only the three purpose colors are strong. No red, no blue.
 - Contrast: honey and Moss are used only for marks and icons, never small text (they're under 4.5:1 on white). Text uses ink or olive.
 - Touch targets are at least 44px. Purpose tabs use real `role="tab"` and `aria-selected`; toggles use `aria-pressed`.

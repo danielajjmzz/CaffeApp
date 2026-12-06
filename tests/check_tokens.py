@@ -20,7 +20,7 @@ root_end = css.index('}', css.index(':root')) + 1
 body = re.sub(r'/\*.*?\*/', '', css[root_end:], flags=re.S)
 body_no_media = re.sub(r'@media\s*\([^)]*\)', '', body)   # media queries can't use var()
 for pat, what in [(r'#[0-9a-fA-F]{3,8}\b', 'hex color'), (r'rgba?\(', 'rgb color'),
-                  (r'(?<![\w-])\d*\.?\d+px', 'px value'), (r"'(Fraunces|DM Sans)'", 'font name')]:
+                  (r'(?<![\w-])\d*\.?\d+px', 'px value'), (r"'(Fraunces|DM Sans|Geist|Geist Mono)'", 'font name')]:
     for m in re.finditer(pat, body_no_media):
         line = body_no_media[:m.start()].count('\n')
         problems.append(f'styles.css: {what} outside :root -> {m.group(0)!r}')

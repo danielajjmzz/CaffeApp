@@ -200,7 +200,11 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const initials = (name) => name.replace(/&/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
   const thumb = (c, cls) => `<span class="thumb ${cls || ''}" aria-hidden="true">${esc(initials(c.name))}</span>`;
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  // Numbers render in Geist Mono. num() wraps one number; numify() escapes a
+  // plain sentence and wraps every number in it.
+  const num = (v) => `<span class="num">${v}</span>`;
+  const numify = (text) => String(text).split(/([#~]?\d+(?:\.\d+)?%?)/).map((part, i) => (i % 2 ? num(esc(part)) : esc(part))).join('');
+  const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
   const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
   // Marks anything that comes from data.json, so demo data never passes as real.
   const sampleTag = (what) => `<span class="sample-tag">${ICON.info}${what || 'Sample data'}</span>`;
@@ -307,8 +311,8 @@
     return `<div class="lock" role="note">
       <div class="pips" aria-hidden="true">${pips}</div>
       <div class="stack-sm">
-        <p class="small">Rank <strong>${need} more</strong> ${need === 1 ? P[p].single : P[p].plural} to unlock scores. For now you see your order.</p>
-        <p class="small muted">Scores need ${UNLOCK_AT} cafés to compare against, so they mean something.</p>
+        <p class="small">Rank <strong>${num(need)} more</strong> ${need === 1 ? P[p].single : P[p].plural} to unlock scores. For now you see your order.</p>
+        <p class="small muted">Scores need ${num(UNLOCK_AT)} cafés to compare against, so they mean something.</p>
       </div>
     </div>`;
   }
@@ -324,15 +328,15 @@
     const c = Store.cafe(j.cafeId);
     const left = PURPOSES.filter((x) => !j.ranked.includes(x));
     const status = j.justUnlocked ? `<span class="unlock-note">Scores unlocked for ${P[p].label}</span>`
-      : j.unlocked ? `<span class="unlock-note">Score ${j.score.toFixed(1)}</span>`
-      : `<span class="unlock-note">${Store.needToUnlock(p)} more to unlock scores</span>`;
+      : j.unlocked ? `<span class="unlock-note">Score ${num(j.score.toFixed(1))}</span>`
+      : `<span class="unlock-note">${num(Store.needToUnlock(p))} more to unlock scores</span>`;
     return `<section class="placed ${p}" aria-labelledby="placed-title">
       <div class="placed-head">
-        <h2 id="placed-title" class="placed-title" tabindex="-1">${esc(c.name)} is #${j.rank} ${P[p].for}${j.moved ? ` (moved from ${P[j.moved].label})` : ''}</h2>
+        <h2 id="placed-title" class="placed-title" tabindex="-1">${esc(c.name)} is ${num('#' + j.rank)} ${P[p].for}${j.moved ? ` (moved from ${P[j.moved].label})` : ''}</h2>
         <button class="icon-btn-plain" data-act="dismiss-placed" aria-label="Dismiss">${ICON.close}</button>
       </div>
-      <p class="small">Out of ${j.of} · ${status}</p>
-      ${j.habitNote ? `<p class="small">${esc(j.habitNote)}</p>` : ''}
+      <p class="small">Out of ${num(j.of)} · ${status}</p>
+      ${j.habitNote ? `<p class="small">${numify(j.habitNote)}</p>` : ''}
       <div class="placed-actions">
         <button class="link-btn" data-act="undo-placed">Undo</button>
         ${left.length && !j.moved ? `<span class="small">Also rank it for <span class="normal-weight">(optional)</span>:</span>
@@ -373,7 +377,7 @@
         }).join('')}</div>`
       : `<div class="empty">
           <h2>No ${P[p].plural} yet</h2>
-          <p class="muted small">Rank a visit and pick “${P[p].label}”. After 5 cafés you'll see scores.</p>
+          <p class="muted small">Rank a visit and pick “${P[p].label}”. After ${num(UNLOCK_AT)} cafés you'll see scores.</p>
           <button class="btn btn-primary" data-act="rank" data-p="${p}">${ICON.plus}Rank a visit</button>
         </div>`;
 
@@ -387,7 +391,7 @@
       <div id="list-panel" class="stack-md" role="tabpanel" aria-labelledby="tab-${p}">
         ${placedBanner(p)}
         ${lockBanner(p)}
-        ${rows.length >= UNLOCK_AT ? '<p class="label">Scores out of 10, from your own comparisons</p>' : ''}
+        ${rows.length >= UNLOCK_AT ? `<p class="label">Scores out of ${num(10)}, from your own comparisons</p>` : ''}
         ${list}
       </div>
       <p class="muted small center">The same café can sit in all three lists with a different rank.</p>
@@ -408,7 +412,7 @@
           <span class="row-rank">${i + 1}</span>${thumb(c)}
           <span class="row-body"><span class="row-name">${esc(c.name)}</span>
             <span class="row-sub">${t.n ? plural(t.n, 'friend') : 'No friends yet'} · ${esc(c.area)}</span>
-            ${t.split ? `<span><span class="tag-split">Friends split · avg ${t.avg.toFixed(1)}</span></span>` : ''}
+            ${t.split ? `<span><span class="tag-split">Friends split · avg ${num(t.avg.toFixed(1))}</span></span>` : ''}
           </span>
           ${t.split
             ? `<span class="row-score range"><span class="sr-only">friends range from </span>${t.min.toFixed(1)}–${t.max.toFixed(1)}</span>`
@@ -427,10 +431,10 @@
     if (!s.unlocked) {   // locked: lead with how many to go, never a rank in the score's place
       const need = Store.needToUnlock(p);
       return `<button class="score-card on ${p}" data-act="go-list" data-p="${p}" aria-label="${P[p].label}: number ${s.rank} of ${s.of}, ${need} more to unlock scores">
-        <span class="score-card-label">${P[p].label}</span><span class="score-card-value unranked">${need} more to unlock</span><span class="score-card-sub">#${s.rank} of ${s.of}</span></button>`;
+        <span class="score-card-label">${P[p].label}</span><span class="score-card-value unranked">${num(need)} more to unlock</span><span class="score-card-sub">${num('#' + s.rank)} of ${num(s.of)}</span></button>`;
     }
     return `<button class="score-card on ${p}" data-act="go-list" data-p="${p}" aria-label="${P[p].label}: score ${s.score}, number ${s.rank} of ${s.of}">
-      <span class="score-card-label">${P[p].label}</span><span class="score-card-value">${s.score.toFixed(1)}</span><span class="score-card-sub">#${s.rank} of ${s.of}</span></button>`;
+      <span class="score-card-label">${P[p].label}</span><span class="score-card-value">${s.score.toFixed(1)}</span><span class="score-card-sub">${num('#' + s.rank)} of ${num(s.of)}</span></button>`;
   }
 
   function renderCafe() {
@@ -471,16 +475,16 @@
         <button class="stat" data-act="go-list" data-p="${p}">
           <span class="stat-label"><span class="dot ${p}"></span>${P[p].label}</span>
           <span class="stat-value">${Store.list(p).length}</span>
-          <span class="muted small">${Store.needToUnlock(p) ? Store.needToUnlock(p) + ' to unlock' : 'Scores on'}</span>
+          <span class="muted small">${Store.needToUnlock(p) ? num(Store.needToUnlock(p)) + ' to unlock' : 'Scores on'}</span>
         </button>`).join('')}</div>
       <div class="card">
         <div class="card-head"><h2>Recent visits</h2></div>
         ${recent.length ? `<div class="chips">${recent.map((p) => `<span class="chip"><span class="dot ${p}"></span>${P[p].label}</span>`).join('')}</div>`
           : '<p class="muted small">No visits yet.</p>'}
-        ${habit ? `<p class="small muted">Your last ${HABIT_RUN} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
+        ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
         <button class="switch" role="switch" aria-checked="${state.alwaysAsk}" data-act="toggle-ask">
           <span class="switch-text"><span class="strong">Always ask what a visit was for</span>
-            <span class="small muted">Off: after ${HABIT_RUN} visits for the same purpose, we stop asking.</span></span>
+            <span class="small muted">Off: after ${num(HABIT_RUN)} visits for the same purpose, we stop asking.</span></span>
           <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
         </button>
       </div>
@@ -522,7 +526,7 @@
   function openDemoMenu() {
     openModal('demo-title', `<h2 id="demo-title">Reset demo</h2>
       <p class="muted small">Clears everything on this phone and starts from:</p>
-      ${Object.entries(DATA.presets).map(([k, ps]) => `<button class="preset" data-act="reset" data-k="${k}"><strong>${esc(ps.label)}</strong><span>${esc(ps.desc)}</span></button>`).join('')}`);
+      ${Object.entries(DATA.presets).map(([k, ps]) => `<button class="preset" data-act="reset" data-k="${k}"><strong>${esc(ps.label)}</strong><span>${numify(ps.desc)}</span></button>`).join('')}`);
   }
   function openManage(cafeId) {
     const c = Store.cafe(cafeId);
@@ -530,7 +534,7 @@
     openModal('manage-title', `<h2 id="manage-title">${esc(c.name)}</h2>
       <p class="muted small">Fix a ranking. You can undo right after.</p>
       ${rows.map(({ p, s }) => `<div class="manage-row">
-        <p class="strong inline-sm">${ICON.purpose(p)}${P[p].label} · #${s.rank} of ${s.of}</p>
+        <p class="strong inline-sm">${ICON.purpose(p)}${P[p].label} · ${num('#' + s.rank)} of ${num(s.of)}</p>
         <div class="chips">
           ${PURPOSES.filter((x) => x !== p).map((x) => `<button class="chip chip-btn" data-act="move" data-id="${cafeId}" data-p="${p}" data-k="${x}">Move to ${P[x].label}</button>`).join('')}
           <button class="chip chip-btn" data-act="remove" data-id="${cafeId}" data-p="${p}">Remove from ${P[p].label}</button>
@@ -556,8 +560,8 @@
           <span class="ft-track"><span class="ft-fill ${p}" style="--value:${t.avg * 10}%"></span>${range}</span>
           <span class="ft-value range" aria-hidden="true">${t.min.toFixed(1)}–${t.max.toFixed(1)}</span>
         </div>
-        <div class="ft-who"><span class="tag-split">Friends split · avg ${t.avg.toFixed(1)}</span>
-          <span>${esc(hi.friend.name)} loves it (${hi.score.toFixed(1)})</span><span>${esc(lo.friend.name)} doesn't (${lo.score.toFixed(1)})</span></div>`;
+        <div class="ft-who"><span class="tag-split">Friends split · avg ${num(t.avg.toFixed(1))}</span>
+          <span>${esc(hi.friend.name)} loves it (${num(hi.score.toFixed(1))})</span><span>${esc(lo.friend.name)} doesn't (${num(lo.score.toFixed(1))})</span></div>`;
       }
       return `<div class="ft-row">
           ${label}<span class="sr-only">: friends average ${t.avg.toFixed(1)} out of 10.</span>
@@ -568,7 +572,7 @@
     // Everyone's score, folded away to keep the card short
     const everyone = PURPOSES.map((p) => {
       const t = Store.friendTake(c.id, p);
-      return t.n ? `<li><span class="strong">${P[p].label}:</span> ${t.entries.map((e) => `<span class="nowrap"><span class="avatar ${e.friend.color}" aria-hidden="true">${e.friend.initials}</span>${esc(e.friend.name)} ${e.score.toFixed(1)}</span>`).join(' ')}</li>` : '';
+      return t.n ? `<li><span class="strong">${P[p].label}:</span> ${t.entries.map((e) => `<span class="nowrap"><span class="avatar ${e.friend.color}" aria-hidden="true">${e.friend.initials}</span>${esc(e.friend.name)} ${num(e.score.toFixed(1))}</span>`).join(' ')}</li>` : '';
     }).join('');
     const total = new Set(PURPOSES.flatMap((p) => Store.friendTake(c.id, p).entries.map((e) => e.friend.id))).size;
     return `<section class="card" aria-labelledby="ft-title">
@@ -620,8 +624,8 @@
       </div>
       <div class="busy-step">
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="-1" aria-label="Earlier hour"${isFirst ? ' aria-disabled="true"' : ''}>${ICON.earlier}</button>
-        <div class="busy-detail" id="busy-detail-${c.id}"><strong>${hourLabel(sel.hour)} · ${busyWord(sel.level)}</strong>, mostly ${REASON[mainReason(sel.mix)]}.<br>
-          <span class="muted">${PURPOSES.map((p) => `${sel.mix[p]}% ${REASON[p]}`).join(' · ')}</span></div>
+        <div class="busy-detail" id="busy-detail-${c.id}"><strong>${num(hourLabel(sel.hour))} · ${busyWord(sel.level)}</strong>, mostly ${REASON[mainReason(sel.mix)]}.<br>
+          <span class="muted">${PURPOSES.map((p) => `${num(sel.mix[p] + '%')} ${REASON[p]}`).join(' · ')}</span></div>
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="1" aria-label="Later hour"${isLast ? ' aria-disabled="true"' : ''}>${ICON.later}</button>
       </div>
       <div class="legend" aria-hidden="true">${PURPOSES.map((p) => `<span>${ICON.purpose(p)}${P[p].label}</span>`).join('')}</div>
@@ -675,9 +679,9 @@
         <rect class="plan-room" x="0" y="0" width="300" height="220" rx="6"/>${shapes}</svg>
       <p class="sr-only" id="plan-desc-${c.id}">${esc(planText)}</p>
       <div class="legend" aria-hidden="true">
-        <span><span class="key-outlet">${ICON.bolt}</span>Outlet · ${outlets}</span>
+        <span><span class="key-outlet">${ICON.bolt}</span>Outlet · ${num(outlets)}</span>
         <span><span class="key-wc">WC</span>Restroom</span>
-        <span><span class="key-seat"></span>Seating · about ${seats}</span>
+        <span><span class="key-seat"></span>Seating · about ${num(seats)}</span>
       </div>
       <p class="owner-note">${ICON.pencil}Sample layout. In the real app, the café owner keeps this up to date when they move tables or outlets.</p>
     </section>`;
@@ -768,7 +772,7 @@
       ${cafes.length ? group("You've been", been) + group('New to you', fresh)
         : `<div class="empty">
             <h2>No café called “${esc(flow.query.trim())}”</h2>
-            <p class="muted small">This demo has ${DATA.cafes.length} cafés. In the real app you could add a new one here.</p>
+            <p class="muted small">This demo has ${num(DATA.cafes.length)} cafés. In the real app you could add a new one here.</p>
             <button class="btn btn-ghost" data-act="clear-search">Clear search</button>
           </div>`}
     </div>`;
@@ -780,7 +784,7 @@
     let purposeBlock;
     if (flow.autoPurpose && !flow.showPicker) {
       purposeBlock = `<div class="habit ${p}" role="note">
-        <p><strong>Adding to ${P[p].label}.</strong> Your last ${HABIT_RUN} visits were all ${P[p].label.toLowerCase()}, so we skipped the question.</p>
+        <p><strong>Adding to ${P[p].label}.</strong> Your last ${num(HABIT_RUN)} visits were all ${P[p].label.toLowerCase()}, so we skipped the question.</p>
         <button class="link-btn" data-act="show-picker">Change</button></div>`;
     } else {
       const options = flow.second ? PURPOSES.filter((x) => !flow.ranked.includes(x))
@@ -795,7 +799,7 @@
     const feelBlock = p
       ? `<p class="label" id="feel-label">How was it ${P[p].for}?</p>
         <div class="feel" role="group" aria-labelledby="feel-label">${FEELS.map((f) => `<button data-act="pick-feel" data-f="${f.id}"><span class="face">${ICON.face(f.mouth)}</span>${f.label}</button>`).join('')}</div>
-        ${existing ? `<p class="muted small">Already #${existing.rank} in your ${P[p].label} list. This visit re-ranks it.</p>` : ''}`
+        ${existing ? `<p class="muted small">Already ${num('#' + existing.rank)} in your ${P[p].label} list. This visit re-ranks it.</p>` : ''}`
       : '<p class="muted small">Pick one, then say how it was.</p>';
     const back = flow.fromPick ? 'back-pick' : null;
     const header = flow.second ? 'Rank another purpose' : flow.moveFrom ? 'Move a ranking' : 'This visit';
@@ -818,7 +822,7 @@
       ${flowHeader('Rank ' + esc(me.name), 'back-visit')}
       <div class="inline">
         <button class="purpose-pill" data-act="change-purpose" aria-label="${P[p].label}, change purpose">${ICON.purpose(p)}${P[p].label}${ICON.chevron}</button>
-        <span class="grow"></span><span class="muted small">${s.asked + 1} of ~${est}</span>
+        <span class="grow"></span><span class="muted small">${num(s.asked + 1)} of ${num('~' + est)}</span>
       </div>
       <div class="progress" aria-hidden="true"><div class="progress-fill ${p}" style="--progress:${pct}%"></div></div>
       <h1 class="question">Which was better ${P[p].for}?</h1>
@@ -826,7 +830,7 @@
         <button class="vcard mine ${p}" data-act="answer" data-a="new">${thumb(me, 'thumb-compare')}
           <span class="vcard-meta"><strong class="vcard-name">${esc(me.name)}</strong><span>This visit</span></span></button>
         <button class="vcard" data-act="answer" data-a="old">${thumb(other, 'thumb-compare')}
-          <span class="vcard-meta"><strong class="vcard-name">${esc(other.name)}</strong><span>Your #${s.pivot + 1} ${P[p].for}</span></span></button>
+          <span class="vcard-meta"><strong class="vcard-name">${esc(other.name)}</strong><span>Your ${num('#' + (s.pivot + 1))} ${P[p].for}</span></span></button>
       </div>
       <p class="muted small center">or</p>
       <div class="two">

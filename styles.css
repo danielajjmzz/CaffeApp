@@ -51,12 +51,13 @@
   --color-badge-on-fill: rgba(255, 255, 255, 0.88);
 
   /* Fonts */
-  --font-heading: 'Fraunces', Georgia, serif;
-  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-body: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-numeric: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;   /* every number */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --weight-bold: 700;
+  --weight-bold: 600;   /* 700 isn't loaded */
 
   /* Type scale: one scale used everywhere */
   --fs-display: 52px;   /* the one big number: your rank on the result screen, café monogram */
@@ -518,3 +519,11 @@ h3 { font-size: var(--fs-h3); }
 .switch-knob { position: absolute; top: 50%; left: var(--space-3xs); width: var(--switch-knob); height: var(--switch-knob); border-radius: var(--radius-pill); background: var(--moss); transform: translateY(-50%); transition: left .15s; }
 .switch[aria-checked="true"] .switch-track { background: var(--study); border-color: var(--study); }
 .switch[aria-checked="true"] .switch-knob { left: calc(100% - var(--switch-knob) - var(--space-3xs)); background: var(--color-page); }
+
+/* ---------- Numbers (last, so it wins over each element's own font) ---------- */
+/* Numbers: Geist Mono with even-width digits. Whole-number elements get it
+   by class; numbers inside sentences are wrapped in <span class="num">. */
+.num, .row-rank, .row-score, .stat-value, .score-card-value, .ft-value, .busy-axis {
+  font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
+}
+.score-card-value.unranked { font-family: var(--font-heading); }   /* words, e.g. "Not ranked" */

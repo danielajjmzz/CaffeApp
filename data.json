@@ -1,5 +1,5 @@
 {
- "_about": "Café names, addresses and map locations (lat/lng, Google placeId) are REAL Chicago cafés, taken from Google Maps in Dec 2026. EVERYTHING ELSE is made up for the P4 prototype and labelled \"Sample\" on screen: tags, friends and their scores, busyness, floor plans, café facts and the demo starting states. Deliberately no distances, opening hours, \"now\" or owner info: the prototype has no real source for them.",
+ "_about": "Café names, addresses and map locations (lat/lng, Google placeId) are REAL Chicago cafés, taken from Google Maps in Dec 2026. EVERYTHING ELSE is made up for the P4 prototype and labelled \"Sample\" on screen: friends and their scores, busyness, floor plans, café facts and the demo starting states. Deliberately no distances, opening hours, \"now\" or owner info: the prototype has no real source for them.",
  "cafes": [
   {
    "id": "starbucks",
@@ -9,11 +9,6 @@
    "lat": 41.8307727,
    "lng": -87.626843,
    "placeId": "ChIJ2ay52Q0sDogRfAXWGul3VvI",
-   "tags": [
-    "Mobile order",
-    "Near campus",
-    "Pastries"
-   ],
    "layout": "square",
    "noise": "moderate",
    "wait": 5,
@@ -39,11 +34,6 @@
    "lat": 41.8315272,
    "lng": -87.6149396,
    "placeId": "ChIJz9H1xvUrDogRqq6ZTvFqg0A",
-   "tags": [
-    "Fast line",
-    "Drive-thru",
-    "Cheap"
-   ],
    "layout": "kiosk",
    "noise": "moderate",
    "wait": 3,
@@ -69,11 +59,6 @@
    "lat": 41.8781282,
    "lng": -87.6250271,
    "placeId": "ChIJd10FIG8tDogRSev1ax4AeGM",
-   "tags": [
-    "Matcha",
-    "Quick stop",
-    "Few seats"
-   ],
    "layout": "kiosk",
    "noise": "moderate",
    "wait": 4,
@@ -99,11 +84,6 @@
    "lat": 41.8517461,
    "lng": -87.6995633,
    "placeId": "ChIJMbPfLLIzDogRPnRaH57IxdU",
-   "tags": [
-    "Big tables",
-    "Music",
-    "Pan dulce"
-   ],
    "layout": "square",
    "noise": "lively",
    "wait": 6,
@@ -129,11 +109,6 @@
    "lat": 41.8850011,
    "lng": -87.6524784,
    "placeId": "ChIJX3blq3ktDogRhxSSypiXYwI",
-   "tags": [
-    "Good lighting",
-    "Brunch crowd",
-    "Pastries"
-   ],
    "layout": "square",
    "noise": "lively",
    "wait": 6,
@@ -159,11 +134,6 @@
    "lat": 41.9220066,
    "lng": -87.6449534,
    "placeId": "ChIJawtiYUPTD4gR0_NQk_ma89M",
-   "tags": [
-    "Matcha",
-    "Outlets",
-    "Quiet mornings"
-   ],
    "layout": "long",
    "noise": "quiet",
    "wait": 7,
@@ -189,11 +159,6 @@
    "lat": 41.8862684,
    "lng": -87.6502086,
    "placeId": "ChIJDfFD0NItDogRWomokc_00D8",
-   "tags": [
-    "Good lighting",
-    "Plants",
-    "Laptop-friendly"
-   ],
    "layout": "long",
    "noise": "moderate",
    "wait": 5,
@@ -219,11 +184,6 @@
    "lat": 41.9216552,
    "lng": -87.6531469,
    "placeId": "ChIJiQk9fQDTD4gRWU-W3YwE1hc",
-   "tags": [
-    "Outlets",
-    "Fast Wi-Fi",
-    "Busy after 3pm"
-   ],
    "layout": "square",
    "noise": "quiet",
    "wait": 6,
@@ -249,11 +209,6 @@
    "lat": 41.880083,
    "lng": -87.6653982,
    "placeId": "ChIJs4pZgnwtDogRH0aGcmcrXzI",
-   "tags": [
-    "Outlets",
-    "Quiet",
-    "Students"
-   ],
    "layout": "long",
    "noise": "quiet",
    "wait": 5,
@@ -279,11 +234,6 @@
    "lat": 41.8884096,
    "lng": -87.6354498,
    "placeId": "ChIJgSOI-rYsDogRgNSc-P2ppfo",
-   "tags": [
-    "Outlets",
-    "Lots of seats",
-    "River views"
-   ],
    "layout": "square",
    "noise": "quiet",
    "wait": 4,
@@ -309,11 +259,6 @@
    "lat": 41.9084133,
    "lng": -87.6746028,
    "placeId": "ChIJY473WcbSD4gRUo5DhCPezNs",
-   "tags": [
-    "Retro decor",
-    "Lively",
-    "Board games"
-   ],
    "layout": "long",
    "noise": "lively",
    "wait": 6,
@@ -339,11 +284,6 @@
    "lat": 41.8864901,
    "lng": -87.6783,
    "placeId": "ChIJFe_FAUgtDogRNvsYZUbeFFk",
-   "tags": [
-    "Roastery",
-    "Quick stop",
-    "Pour-over"
-   ],
    "layout": "kiosk",
    "noise": "moderate",
    "wait": 3,

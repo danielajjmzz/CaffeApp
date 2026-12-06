@@ -8,13 +8,13 @@ Run (from the project folder):
     python3 -m http.server 8000 &          # serve the app
     python3 tests/smoke_test.py http://localhost:8000/
 """
+import base64
 import re
 import sys
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 STORAGE_KEY = 'cafeRank.v2'   # must match app.js
-import base64
 RED_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==')   # a second, different picture
 TILE_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')   # 1×1 gray PNG
 results = []
@@ -691,14 +691,61 @@ with sync_playwright() as p:
     check('[Where to sit] A seating guide for studying, catching up, windows, outlets, quiet, communal and outdoor, plus the plan',
           all(k in guide for k in ('Best for studying', 'Best for catching up', 'Window seats', 'Outlets', 'Quiet corner', 'Communal table', 'Outdoor seating')) and pg.query_selector('svg.plan'))
 
-    # ---------- 21. Every screen loads, with no dead ends ----------
+    # ---------- 21. Moving between screens: Back / Forward, overlays, bad links ----------
+    st = lambda: pg.evaluate("""() => ({ hash: location.hash, h1: (document.querySelector('#view h1') || {}).textContent || '',
+      inert: document.querySelector('.app').inert, modal: !!document.querySelector('#modal').innerHTML,
+      sheet: !!document.querySelector('#overlay').innerHTML, y: Math.round(scrollY), overflow: document.body.style.overflow })""")
+    pg.goto(URL + '#demo'); pg.wait_for_selector('.modal')
+    demo_hash = st()['hash']
+    pg.keyboard.press('Escape'); pg.reload(); pg.wait_for_selector('#view h1'); pg.wait_for_timeout(200)
+    check('[Nav] #demo opens the reset menu once; the address becomes #lists-study so a reload does not reopen it', demo_hash == '#lists-study' and not st()['modal'])
+    pg.goto(URL + '#explore'); pg.wait_for_selector('#all-cafes'); pg.evaluate("() => window.scrollTo(0, 1500)"); pg.wait_for_timeout(400)
+    pg.click('#all-cafes [data-act=open-cafe] >> nth=5'); pg.wait_for_selector('#part-you')
+    at_top = st()['y'] == 0
+    pg.go_back(); pg.wait_for_selector('#all-cafes'); pg.wait_for_timeout(300)
+    check('[Nav] A new screen starts at the top; Back returns to where you were', at_top and abs(st()['y'] - 1500) < 5, str(st()['y']))
+    pg.go_forward(); pg.wait_for_selector('#part-you')
+    pg.click('.action-row [data-act=rank]'); pg.wait_for_selector('.sheet')
+    pg.go_back(); pg.wait_for_timeout(300); s1 = st()
+    check('[Nav] Back with the rank sheet open closes it and the page works again', not s1['sheet'] and not s1['inert'] and s1['overflow'] == '' and s1['h1'] == 'Explore', str(s1))
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#friend-photos-title')
+    pg.click('#friend-photos-title >> xpath=../../.. >> [data-act=view-friend-photo] >> nth=0'); pg.wait_for_selector('.modal')
+    pg.go_back(); pg.wait_for_timeout(300); s2 = st()
+    check('[Nav] Back with a photo or menu open closes it', not s2['modal'] and not s2['inert'], str(s2))
+    pg.goto(URL + '#explore'); pg.click('#all-cafes [data-act=open-cafe][data-id=paper-tiger]'); pg.wait_for_selector('#friend-photos-title')
+    pg.click('#friend-photos-title >> xpath=../../.. >> .photo-user >> nth=0'); pg.wait_for_selector('.profile-head')
+    pg.click('#view [data-act=open-cafe] >> nth=0'); pg.wait_for_selector('#part-you')
+    trail = []
+    for wait in ('.profile-head', '#part-you', '#all-cafes'):
+        pg.click('[data-act=back]'); pg.wait_for_selector(wait); trail.append(st()['hash'])
+    check('[Nav] The in-app Back arrow walks back through café → profile → café → Explore',
+          trail[0].startswith('#user-') and trail[1] == '#cafe-paper-tiger' and trail[2] == '#explore', ' > '.join(trail))
+    ups = []
+    for h, want in (('#cafe-froth', '#explore'), ('#user-sam', '#friends'), ('#events-music', '#explore')):
+        pg.goto('about:blank'); pg.goto(URL + h); pg.wait_for_selector('[data-act=back]'); pg.click('[data-act=back]'); pg.wait_for_timeout(300)
+        ups.append(st()['hash'] == want)
+    check('[Nav] Opened from a link, Back goes up a level', all(ups))
+    bad = []
+    for h in ('#cafe-nope', '#user-nobody', '#lists-zzz', '#events-zzz', '#part-you', '#', '#explore-zzz'):
+        pg.goto(URL + h); pg.wait_for_timeout(200)
+        if not st()['h1']: bad.append(h)
+    check('[Nav] Unknown links still land on a screen', not bad, str(bad))
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('#part-cafe')
+    pg.click('.jump [data-k=part-cafe]'); pg.wait_for_timeout(500)
+    check('[Nav] "On this page" buttons jump within the café without changing the address', st()['hash'] == '#cafe-froth' and st()['y'] > 0)
+    pg.goto(URL + '#me'); pg.wait_for_selector('.settings')
+    pg.focus('.settings .disclosure summary')
+    covered = pg.evaluate("""() => { const r = document.activeElement.getBoundingClientRect(); const t = document.querySelector('.tabbar').getBoundingClientRect(); return r.bottom > t.top }""")
+    check('[Nav] Keyboard focus never hides under the tab bar', not covered)
+
+    # ---------- 22. Every screen loads, with no dead ends ----------
     dead = []
     for h in ('#explore', '#explore-grab', '#lists-social', '#lists-saved', '#me', '#friends', '#events', '#events-music', '#user-jordan', '#user-theo', '#cafe-metric'):
         pg.goto(URL + h); pg.wait_for_selector('#view h1')
         if not pg.inner_text('#view h1').strip(): dead.append(h)
     check('[QA] Every route renders a titled screen', not dead, str(dead))
 
-    # ---------- 22. Persistence + errors ----------
+    # ---------- 23. Persistence + errors ----------
     pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
     check('State persists after reload', pg.evaluate("(k) => { const s = JSON.parse(localStorage.getItem(k)); return s.friends.includes('nia') && s.notes.froth.length === 1 }", STORAGE_KEY)
           and 'Paper Tiger Cafe' in list_names(pg, 'study'))

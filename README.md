@@ -15,7 +15,7 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 | `app.js` | All behavior: boot, ranking engine + localStorage, Leaflet map setup, screens (Explore, My spots + Saved, Events, café page, Me + Game mode, Friends, profiles), rank flow, photos, journal, event handlers |
 | `data.json` | 12 **real** Chicago cafés (name, area, address, location, Google place ID) + **sample** data: 7 demo accounts (`users`), their scores, their drink photos (`friendPhotos`), tags, noise, wait, busyness, floor plans, 10 events, demo presets |
 | `assets/sample-drinks/` | 13 illustrations (drinks, a croissant, café interiors, a storefront) used as friends' sample photos. Replace a file (same name) to use a real photo |
-| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (158 checks) |
+| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (167 checks) |
 | `tests/check_tokens.py` | Fails on hard-coded colors/sizes outside `:root`, console logs, or dead CSS |
 | `DUCT_TAPE_AND_INVESTMENTS.md` | What's faked vs. where the effort went |
 | `HCI_REVIEW.md` | Nielsen + project-findings review: 17 issues, severity, fix and test for each |
@@ -42,6 +42,7 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 - **Privacy:** every note and photo is **Private** (only you) or **Public** (your friends). New ones start private. Change one from its card or the photo viewer, or tap **Select** to change many at once. Me → "See your profile as friends see it" shows exactly what's public. All screens go through one privacy check in `app.js` (`Visible`), and the sample data includes private items from demo friends that tests confirm never appear. **There is no server**, so this can't be enforced on a backend here; a real backend must apply the same rule in its API.
 - **Re-rank:** a café page's "Change" menu can re-rank a café, move it to another list or remove it. Re-ranking doesn't log a new visit, and the banner says where it was ("was #3").
 - **Game mode (optional, off by default):** a switch on Me. See "Game mode" below.
+- **Moving between screens:** Back and Forward (the browser's or the in-app arrow) return you to where you were on the previous screen; a new screen starts at the top. Leaving a screen closes anything open on top of it (the rank sheet, menus, the photo viewer, the upload sheet). Opened from a shared link, the Back arrow goes up a level. Unknown links land on Explore.
 - **Accessible:** WCAG 2.1 AA pass, 44 px targets, keyboard and screen-reader paths, reduced motion. See `ACCESSIBILITY.md`.
 
 ## Screens
@@ -119,4 +120,4 @@ python3 -m http.server 8000 &
 python3 tests/check_tokens.py
 python3 tests/smoke_test.py http://localhost:8000/
 ```
-Expected: `0 problems` from the token check and **158/158** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.
+Expected: `0 problems` from the token check and **167/167** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.

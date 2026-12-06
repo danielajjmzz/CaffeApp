@@ -2,14 +2,17 @@
    app.js: all app behavior, no styling values (those live in styles.css).
    Sections:
      1. Boot: load the demo data from data.json
-     2. Store: localStorage state + the ranking engine
-     3. Helpers: vocabulary, icons, escaping
-     4. Router + screens: Explore, My spots, Café profile, Events, Me (+ Game mode),
-        Friends + profiles
-     5. Café profile extras: your photos, journal, friends' photos,
-        Friends' Take, busy bar, floor plan
-     6. Rank flow: pick → visit → compare → done
-     7. Events
+     2. Store: localStorage state, the ranking engine, people, journal
+     3. Helpers: vocabulary, icons, escaping, map
+     4. Router + screens: Explore, My spots, Events, café profile (three
+        parts), Me (+ Game mode), Friends, profiles
+     5. Café profile parts: your photos + journal (one photo store, shared
+        with the Drink diary), the privacy gate, friends' experiences, upload
+        sheet, photo viewer, at a glance, events, busy chart, where to sit
+     6. Rank flow: pick → visit → compare → back on the list or café
+     7. Events: one click handler (data-act → actions), inputs, router
+   Data on this device: localStorage cafeRank.v2 (state) and
+   cafeRank.cafePhotos.v1 (your photos). Demo accounts live in data.json.
    ===================================================================== */
 (async function () {
   'use strict';
@@ -45,6 +48,7 @@
   const upgradeVisit = (v, i) => (typeof v === 'string'
     ? { id: 'old' + i, cafeId: null, purpose: v, at: null, drink: null, wouldReturn: null }
     : { drink: null, wouldReturn: null, cafeId: null, ...v, at: typeof v.at === 'string' ? new Date(v.at).getTime() : (v.at ?? null), id: v.id || 'old' + i });
+  // "2026-12-05" for a timestamp or a Date, in local time
   const ymdOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const newVisitId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -269,11 +273,10 @@
     { id: 'fine',     label: 'It was fine',      short: 'Fine',        mouth: '<path d="M8.5 15h7"/>' },
     { id: 'disliked', label: "I didn't like it", short: "Didn't like", mouth: '<path d="M8 16c1-1.4 2.4-2 4-2s3 .6 4 2"/>' }
   ];
-  const REASON = { study: 'studying', social: 'hanging out', grab: 'grab-and-go' };
   const DRINKS = ['Matcha latte', 'Latte', 'Cold brew', 'Drip coffee', 'Tea'];
   const RETURN = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
   const RETURN_NOTE = { yes: 'would return', maybe: 'maybe back', no: "wouldn't return" };
-  const LIST_TABS = ['study', 'social', 'grab', 'saved'];
+  const LIST_TABS = ['study', 'social', 'grab', 'saved'];   // My spots tabs, in arrow-key order
   // Event kinds: label + icon, so a kind is never shown by color alone
   const KINDS = {
     popup:    { label: 'Pop-up',        icon: '<path d="M4 9h16l-1.5-4h-13z"/><path d="M5 9v10h14V9"/><path d="M10 19v-5h4v5"/>' },
@@ -281,7 +284,7 @@
     meetup:   { label: 'Meetup',        icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.8-3 3-5 6-5s5.2 2 6 5"/><path d="M15 14.5c2.4 0 4.3 1.6 5 4.5"/>' },
     workshop: { label: 'Workshop',      icon: '<path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6z"/>' },
     study:    { label: 'Study session', icon: '<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>' }
-  };   // Lists tabs, in arrow-key order
+  };
   const NOISE = { quiet: 'Quiet', moderate: 'Some chatter', lively: 'Lively' };
 
   // Seats and outlets come from the café's floor plan, so the facts strip,
@@ -323,7 +326,6 @@
     earlier: svgIcon('<path d="M15 5l-7 7 7 7"/>', 'icon-md'),
     next:    svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-sm icon-muted'),
     camera:  svgIcon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
-    person:  svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
     addUser: svgIcon('<circle cx="10" cy="8" r="4"/><path d="M3 21c1.3-4 4-6 7-6 1.4 0 2.7.4 3.8 1.2"/><path d="M18 14v6M15 17h6"/>'),
     alert:   svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>', 'icon-sm'),
     trash:   svgIcon('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', 'icon-sm'),
@@ -355,7 +357,6 @@
   const num = (v) => `<span class="num">${v}</span>`;
   const numify = (text) => String(text).split(/([#~]?\d+(?:\.\d+)?%?)/).map((part, i) => (i % 2 ? num(esc(part)) : esc(part))).join('');
   const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
-  const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
   // Marks anything that comes from data.json, so demo data never passes as real.
   const sampleTag = (what) => `<span class="sample-tag">${ICON.info}${what || 'Sample data'}</span>`;
   // Purpose colors are only ever small marks: a dot, an underline, a thin bar, a ring
@@ -376,7 +377,7 @@
     const mine = PURPOSES.map((p) => ({ p, s: Store.standing(cafeId, p) })).filter((x) => x.s);
     return mine.length ? `<span class="row-facts">You: ${mine.map(({ p, s }) => `${num('#' + s.rank)} ${P[p].label}`).join(' · ')}</span>` : '';
   }
-  const hourSpaced = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
+  const clock = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;   // 13 → "1 PM"
   // Score-unlock ring: n of 5 in the purpose color, with "n/5" inside
   const ring = (p, n, cls) => `<span class="ring ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-track" cx="18" cy="18" r="15.5" pathLength="100"/><circle class="ring-fill ${p}" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${(Math.min(n, UNLOCK_AT) / UNLOCK_AT) * 100} 100"/></svg><span class="ring-text num">${Math.min(n, UNLOCK_AT)}/${UNLOCK_AT}</span></span>`;
   // Tiny busy curve for a café (sample data), and its quietest afternoon hour
@@ -521,7 +522,11 @@
     // split on the FIRST "-" only: café ids can contain dashes (#cafe-paper-tiger)
     const [, name = '', arg = ''] = location.hash.replace(/^#\/?/, '').match(/^([a-z]*)(?:[-/](.*))?$/) || [];
     const purpose = PURPOSES.includes(arg) ? arg : null;
-    if (name === 'demo') { openDemoMenu(); return { name: 'lists', purpose: 'study' }; }
+    if (name === 'demo') {   // opens the reset menu over My spots; the address becomes #lists-study, so a reload won't reopen it
+      history.replaceState(history.state, '', '#lists-study');
+      openDemoMenu();
+      return { name: 'lists', purpose: 'study' };
+    }
     if (name === 'explore') return { name: 'explore', purpose: purpose || 'all' };
     if (name === 'cafe' && Store.cafe(arg)) return { name: 'cafe', id: arg };
     if (name === 'me') return { name: 'me' };
@@ -687,7 +692,7 @@
 
     const rowHtml = (r) => {
       const c = Store.cafe(r.cafeId);
-      const busy = `<span class="row-busy">${sparkline(c)}<span>usually quiet at ${num(hourSpaced(quietHour(c)))}</span></span>`;
+      const busy = `<span class="row-busy">${sparkline(c)}<span>usually quiet at ${num(clock(quietHour(c)).toLowerCase())}</span></span>`;
       return `<button class="row ${r.cafeId === flashId ? 'flash' : ''}" data-row="${r.cafeId}" data-act="open-cafe" data-id="${r.cafeId}">
         <span class="row-rank">${r.rank}</span>${rowBody(c, busy)}
         ${r.unlocked ? scoreBlock(p, r.score.toFixed(1)) : `<span class="sr-only">score after ${UNLOCK_AT} cafés</span>`}</button>`;
@@ -855,9 +860,9 @@
       </div>
       ${justPlaced && justPlaced.cafeId === c.id ? placedBanner(justPlaced.purpose) : ''}
       <nav class="jump" aria-label="On this page">
-        <a href="#part-you" data-act="jump" data-k="part-you">Your experience</a>
-        <a href="#part-friends" data-act="jump" data-k="part-friends">Friends</a>
-        <a href="#part-cafe" data-act="jump" data-k="part-cafe">Café details</a>
+        <button data-act="jump" data-k="part-you">Your experience</button>
+        <button data-act="jump" data-k="part-friends">Friends</button>
+        <button data-act="jump" data-k="part-cafe">Café details</button>
       </nav>
       ${part(1, 'part-you', 'Your experience', 'What you ranked, drank, photographed and wrote here.', `
         <section class="section" aria-labelledby="yours-title">
@@ -1054,8 +1059,7 @@
   // ---------- Game mode (Me) ----------
   // Optional and kind: no leaderboards, no streak guilt. Everything is worked
   // out from your rankings and visits, so turning it off hides it but loses nothing.
-  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const visitsOn = (day) => state.visits.filter((v) => v.at && ymd(new Date(v.at)) === day);
+  const visitsOn = (day) => state.visits.filter((v) => v.at && ymdOf(new Date(v.at)) === day);
   const isMatcha = (drink) => /matcha/i.test(drink || '');
   let diaryMonth = null;   // { y, m } shown in the diary; null = this month
   let diaryDay = null;     // 'YYYY-MM-DD' selected; null = today
@@ -1081,7 +1085,7 @@
   function diary() {
     const today = new Date();
     const { y, m } = diaryMonth || { y: today.getFullYear(), m: today.getMonth() };
-    const todayKey = ymd(today);
+    const todayKey = ymdOf(today);
     const sel = diaryDay || todayKey;
     const monthName = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long' });
     const daysIn = new Date(y, m + 1, 0).getDate();
@@ -1091,7 +1095,7 @@
 
     // A day counts if you visited a café or added a drink photo for it. Only
     // DRINK photos come in here; atmosphere photos stay on the café page.
-    const monthDays = Array.from({ length: daysIn }, (_, i) => ymd(new Date(y, m, i + 1)));
+    const monthDays = Array.from({ length: daysIn }, (_, i) => ymdOf(new Date(y, m, i + 1)));
     const active = monthDays.filter((k) => visitsOn(k).length || MyPhotos.drinksOn(k).length);
     const hasMatcha = (k) => visitsOn(k).some((v) => isMatcha(v.drink)) || MyPhotos.drinksOn(k).some((ph) => ph.label === 'Matcha');
     const hasOther = (k) => visitsOn(k).some((v) => v.drink && !isMatcha(v.drink)) || MyPhotos.drinksOn(k).some((ph) => ph.label !== 'Matcha');
@@ -1162,11 +1166,11 @@
     ];
     // Weekly rhythm: weeks (Monday start) in a row with a visit. This week never breaks the run.
     const monday = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-    const weeks = new Set(state.visits.filter((v) => v.at).map((v) => ymd(monday(new Date(v.at)))));
+    const weeks = new Set(state.visits.filter((v) => v.at).map((v) => ymdOf(monday(new Date(v.at)))));
     const w = monday(new Date());
-    if (!weeks.has(ymd(w))) w.setDate(w.getDate() - 7);
+    if (!weeks.has(ymdOf(w))) w.setDate(w.getDate() - 7);
     let run = 0;
-    while (weeks.has(ymd(w))) { run += 1; w.setDate(w.getDate() - 7); }
+    while (weeks.has(ymdOf(w))) { run += 1; w.setDate(w.getDate() - 7); }
 
     return `<h2 class="label">Game mode</h2>
       ${diary()}
@@ -1380,7 +1384,7 @@
     </form>`;
   }
 
-  function noteCard(c, n, photosById) {
+  function noteCard(c, n) {
     if (noteEdit && noteEdit.cafeId === c.id && noteEdit.id === n.id) return `<li class="note">${noteForm(n)}</li>`;
     const attached = MyPhotos.forCafe(c.id).filter((ph) => ph.noteId === n.id);
     const sel = jp.selecting && jp.cafeId === c.id;
@@ -1707,14 +1711,13 @@
 
   // Categories of why people are there (colors = the three purpose marks)
   const BUSY_CAT = { study: 'People studying', social: 'Friends catching up', grab: 'Quick pickups' };
-  const hourCap = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
   function busyBar(c) {
     const hours = DATA.busyness[c.id];
     const peak = hours.reduce((a, b) => (b.level > a.level ? b : a));
     const selH = busySelected[c.id] ?? peak.hour;   // no "now": the data isn't live
     const sel = hours.find((d) => d.hour === selH);
     const isFirst = selH === hours[0].hour, isLast = selH === hours[hours.length - 1].hour;
-    const line = (d) => `${hourCap(d.hour)}: ${busyWord(d.level)}, mostly ${BUSY_CAT[mainReason(d.mix)].toLowerCase()}. ${advice(d)}.`;
+    const line = (d) => `${clock(d.hour)}: ${busyWord(d.level)}, mostly ${BUSY_CAT[mainReason(d.mix)].toLowerCase()}. ${advice(d)}.`;
     // Bars are a tap shortcut for pointer users; keyboard and screen readers use
     // the Earlier / Later buttons and the hour-by-hour text list.
     const bars = hours.map((d) => `<button tabindex="-1" class="busy-col" aria-pressed="${d.hour === selH}" data-act="busy-hour" data-id="${c.id}" data-h="${d.hour}">
@@ -1726,15 +1729,15 @@
         <div class="busy-scale"><span>Full</span><span>Half</span><span>Empty</span></div>
         <div class="busy-plot"><div class="busy">${bars}</div></div>
       </div>
-      <div class="busy-axis" aria-hidden="true">${[7, 10, 13, 16, 19].map((h) => `<span style="--col:${h - first + 1}">${hourCap(h)}</span>`).join('')}</div>
+      <div class="busy-axis" aria-hidden="true">${[7, 10, 13, 16, 19].map((h) => `<span style="--col:${h - first + 1}">${clock(h)}</span>`).join('')}</div>
       <div class="busy-step">
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="-1" aria-label="Earlier hour"${isFirst ? ' aria-disabled="true"' : ''}>${ICON.earlier}</button>
-        <p class="busy-detail" id="busy-detail-${c.id}"><strong>${num(hourCap(sel.hour))}:</strong> ${busyWord(sel.level)}, mostly ${BUSY_CAT[mainReason(sel.mix)].toLowerCase()}. <span class="busy-advice">${advice(sel)}.</span></p>
+        <p class="busy-detail" id="busy-detail-${c.id}"><strong>${num(clock(sel.hour))}:</strong> ${busyWord(sel.level)}, mostly ${BUSY_CAT[mainReason(sel.mix)].toLowerCase()}. <span class="busy-advice">${advice(sel)}.</span></p>
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="1" aria-label="Later hour"${isLast ? ' aria-disabled="true"' : ''}>${ICON.later}</button>
       </div>
       <div class="legend" aria-hidden="true">${PURPOSES.map((p) => `<span><span class="swatch ${p}"></span>${BUSY_CAT[p]}</span>`).join('')}</div>
       <div class="sr-only" data-busy-summary>
-        <p>Sample data, a typical day. Busiest at ${hourCap(peak.hour)}, mostly ${BUSY_CAT[mainReason(peak.mix)].toLowerCase()}. Hour by hour:</p>
+        <p>Sample data, a typical day. Busiest at ${clock(peak.hour)}, mostly ${BUSY_CAT[mainReason(peak.mix)].toLowerCase()}. Hour by hour:</p>
         <ul>${hours.map((d) => `<li>${line(d)} (${PURPOSES.map((p) => `${d.mix[p]}% ${BUSY_CAT[p].toLowerCase()}`).join(', ')})</li>`).join('')}</ul>
       </div>
     </section>`;
@@ -2190,7 +2193,7 @@
     'fp-more': () => { friendView.allPhotos = true; render(); announce('Showing all photos.'); },
     'fn-label': (t) => { friendView.label = friendView.label === t.dataset.k ? null : t.dataset.k; friendView.allNotes = false; render(); },
     'fn-more': () => { friendView.allNotes = true; render(); announce('Showing all notes.'); },
-    'jump': (t, e) => { e.preventDefault(); const el = document.getElementById(t.dataset.k); el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); },
+    'jump': (t) => { const el = document.getElementById(t.dataset.k); el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); },
 
     // journal
     'new-note': (t) => { noteEdit = { cafeId: t.dataset.id, id: null, text: '', date: ymdOf(Date.now()), labels: [], visibility: 'private', photoIds: [], error: null }; render(); document.getElementById('note-text').focus(); },
@@ -2382,13 +2385,28 @@
     else if (flow) closeFlow();
   });
 
+  // Each history entry remembers its scroll position, so Back returns you to where you were
+  let scrollSaveTimer;
+  history.scrollRestoration = 'manual';   // we restore it ourselves, after the screen is drawn
+  window.addEventListener('scroll', () => {
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY) }, ''), 150);
+  }, { passive: true });
+
   window.addEventListener('hashchange', () => {
+    clearTimeout(scrollSaveTimer);   // a pending save belongs to the screen we're leaving
+    // Leaving a screen (a link, Back or Forward) closes anything open on top of it
+    if (flow) { flow = null; flowOpener = null; $overlay.innerHTML = ''; document.body.style.overflow = ''; }
+    if ($modal.innerHTML) { upload = null; $modal.innerHTML = ''; modalOpener = null; }
+    setBackgroundInert(false);
     prevRoute = route;
-    route = parseHash();
+    route = parseHash();   // may open the demo menu
     const sameScreen = prevRoute.name === route.name && prevRoute.id === route.id;   // e.g. switching a tab or an events filter
     const scrollWanted = pendingScrollId;   // e.g. "All study spots" jumps to the list
+    const savedY = history.state && history.state.y;   // set when we come back with Back / Forward
     if (!scrollWanted) window.scrollTo(0, 0);
     render({ moveFocus: !sameScreen });
+    if (!scrollWanted && savedY) window.scrollTo(0, savedY);
   });
 
   // start
@@ -2397,4 +2415,5 @@
   state.requests.outgoing.filter((id) => (Store.user(id) || {}).autoAccept).forEach(scheduleAccept);   // a request sent before a reload
   route = parseHash();
   render();
+  if (history.state && history.state.y) window.scrollTo(0, history.state.y);   // a reload keeps your place
 })();

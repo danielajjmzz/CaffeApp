@@ -3,7 +3,9 @@
    1. Design tokens (:root): the ONLY place colors, fonts, type sizes,
       spacing and other sizes are written.
    2. Base + type scale (page title, section title, body, small, label)
-   3. Layout, then components, then screens, then Game mode.
+   3. Layout, components, then each screen (Explore, My spots, rank flow,
+      café profile and its three parts, Me, Game mode, sheets, photos,
+      journal, people), pointer hover, and the numbers rule last.
    The look: a warm off-white page, white controls, ink text, 1px hairlines.
    Purpose colors appear only as small marks (dots, 2px underlines, thin
    bars, rings), never as big fills. No cards, no shadows.
@@ -155,6 +157,8 @@
 /* ---------- 2. Base + type scale ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+/* Anything scrolled into view (focus, "jump to") stops above the tab bar and the + Rank pill */
+html { scroll-padding-top: var(--space-lg); scroll-padding-bottom: calc(var(--tabbar-h) + var(--tap) + var(--space-2xl) + env(safe-area-inset-bottom)); }
 body {
   font-family: var(--font-body);
   font-size: var(--fs-body);
@@ -258,6 +262,7 @@ h3 { font-size: var(--fs-h3); }
 .btn:active, .vcard:active { transform: scale(.98); }
 .link-btn { background: none; border: none; padding: var(--space-xs) var(--space-3xs); min-height: var(--tap); min-width: var(--tap); font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: var(--space-2xs); color: inherit; }
 .action-row { display: flex; gap: var(--space-sm); }
+.inline, .inline-sm { display: flex; align-items: center; gap: var(--space-sm); }
 
 /* Purpose dot */
 .dot { width: var(--dot); height: var(--dot); border-radius: var(--radius-pill); display: inline-block; flex-shrink: 0; }
@@ -302,7 +307,7 @@ a.row { text-decoration: none; }
 .row-static { cursor: default; }
 .row-rank { color: var(--color-text-muted); width: var(--rank-col); text-align: left; font-size: var(--fs-body); }
 .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs); }
-.row-name { font-size: var(--fs-body); font-weight: var(--weight-medium); display: inline-flex; align-items: center; gap: var(--space-sm); }
+.row-name { font-size: var(--fs-body); font-weight: var(--weight-medium); display: inline-flex; align-items: center; gap: var(--space-sm); overflow-wrap: anywhere; }
 .row-sub, .row-facts { font-size: var(--fs-small); color: var(--color-text-muted); }
 .row-busy { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--fs-label); color: var(--color-text-muted); }
 .row-score { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3xs); flex-shrink: 0; }
@@ -422,6 +427,7 @@ a.row { text-decoration: none; }
 .event-dow { font-size: var(--fs-label); color: var(--color-text-muted); letter-spacing: var(--tracking-label); }
 .event-day { font-size: var(--fs-small); font-weight: var(--weight-medium); white-space: nowrap; }
 .event-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs); }
+.event-when { margin: 0; }   /* screen-reader date; the visible date is the column */
 .event-title { font-size: var(--fs-body); font-weight: var(--weight-medium); letter-spacing: 0; }
 .event-kind { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); color: var(--color-text-muted); }
 .event-cafe { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--color-text); text-underline-offset: var(--space-2xs); }
@@ -441,6 +447,7 @@ a.row { text-decoration: none; }
 .tab.grab[aria-selected="true"] { border-bottom-color: var(--grab); }
 .tab.saved[aria-selected="true"] { border-bottom-color: var(--ink); }
 .tab:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+@media (max-width: 360px) { .tab { flex: 0 1 auto; padding: 0 var(--space-2xs); gap: var(--space-2xs); } .tabs { justify-content: space-between; } }   /* all four tabs fit on a 320px phone */
 
 .lock { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-xs) 0; }
 .lock-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-xs); }
@@ -625,9 +632,9 @@ a.row { text-decoration: none; }
   width: 100%; max-width: var(--app-max); background: var(--color-page); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   padding: var(--space-xl) var(--space-xl) calc(var(--space-2xl) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--space-md);
   animation: up .2s ease-out;
+  max-height: 92vh; overflow-y: auto;
 }
 .modal h2 { font-size: var(--fs-section); }
-.modal { max-height: 92vh; overflow-y: auto; }
 .modal-tall { gap: var(--space-lg); }
 .preset { text-align: left; border: var(--line) solid var(--color-control-border); border-radius: var(--radius); background: var(--color-surface); padding: var(--space-md) var(--space-lg); display: flex; flex-direction: column; gap: var(--space-2xs); }
 .preset strong { font-size: var(--fs-body); font-weight: var(--weight-medium); }
@@ -652,7 +659,7 @@ a.row { text-decoration: none; }
 .photo:focus-visible { outline-offset: var(--focus-offset); }
 .photo-card { margin: 0; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
 .photo-card figcaption { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
-.photo-user { font-size: var(--fs-small); font-weight: var(--weight-medium); color: var(--color-text); text-underline-offset: var(--space-2xs); overflow-wrap: anywhere; }
+.photo-user { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--fs-small); font-weight: var(--weight-medium); color: var(--color-text); text-underline-offset: var(--space-2xs); overflow-wrap: anywhere; }
 .score-line-sm { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .photo-large { width: 100%; max-height: 60vh; object-fit: contain; border-radius: var(--radius-tile); background: var(--color-wash); }
 .upload { display: flex; flex-direction: column; gap: var(--space-xs); align-items: flex-start; }
@@ -680,7 +687,6 @@ a.row { text-decoration: none; }
   .row-wrap[data-user] .row { flex-basis: 100%; }
   .row-wrap[data-user] .row-actions { padding: 0 0 var(--space-md) calc(var(--avatar) + var(--space-md)); }
 }
-.row-name { overflow-wrap: anywhere; }
 .row-actions { display: flex; align-items: center; gap: var(--space-xs); padding-left: var(--space-sm); flex-shrink: 0; }
 .rel-status { flex: 1; display: inline-flex; align-items: center; gap: var(--space-xs); font-weight: var(--weight-medium); }
 .activity { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: var(--line) solid var(--color-divider); }
@@ -698,19 +704,9 @@ a.row { text-decoration: none; }
   .photo:hover, .day:hover:not(:disabled) { border-color: var(--color-control-border); }
 }
 
-/* ---------- Numbers (last, so it wins over each element's own font) ---------- */
-/* Every number in Geist Mono with even-width digits. Whole-number elements get it
-   by class; numbers inside sentences are wrapped in <span class="num">. */
-.num, .row-rank, .row-score, .stat-value, .score-card-value, .ft-value, .busy-axis, .event-date, .day-num, .ring-text {
-  font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
-}
-.score-card-value.unranked, .score-sub { font-family: var(--font-body); }   /* words, e.g. "Not ranked", "friends" */
-.inline, .inline-sm { display: flex; align-items: center; gap: var(--space-sm); }
-.event-when { margin: 0; }   /* screen-reader date; the visible date is the column */
-
 /* ---------- Café page: three parts ---------- */
-.jump { display: flex; gap: var(--space-sm); overflow-x: auto; }
-.jump a { flex-shrink: 0; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-md); border: var(--line) solid var(--color-divider); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-small); text-decoration: none; }
+.jump { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.jump button { flex-shrink: 0; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-md); border: var(--line) solid var(--color-divider); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font-size: var(--fs-small); }
 .part { display: flex; flex-direction: column; gap: var(--space-lg); margin: var(--space-2xl) calc(-1 * var(--space-xl)) 0; padding: var(--space-3xl) var(--space-xl) var(--space-2xl); border-top: var(--line-mark) solid var(--color-strong); }
 .part-alt { background: var(--color-surface); }
 .part-head { display: flex; flex-direction: column; gap: var(--space-2xs); }
@@ -775,7 +771,6 @@ a.row { text-decoration: none; }
 
 /* Friends' notes */
 .avatar-sm { width: var(--avatar-sm); height: var(--avatar-sm); font-size: var(--fs-label); }
-.photo-user { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .fnotes { list-style: none; margin: 0; padding: 0; border-top: var(--line) solid var(--color-divider); }
 .fnote { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) 0; border-bottom: var(--line) solid var(--color-divider); }
 .fnote-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
@@ -789,3 +784,11 @@ a.row { text-decoration: none; }
 .upload-shared { display: flex; flex-direction: column; gap: var(--space-sm); padding-top: var(--space-md); border-top: var(--line) solid var(--color-divider); }
 .viewer-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-lg); }
 .viewer-user { display: flex; align-items: center; gap: var(--space-sm); }
+
+/* ---------- Numbers (last, so it wins over each element's own font) ---------- */
+/* Every number in Geist Mono with even-width digits. Whole-number elements get it
+   by class; numbers inside sentences are wrapped in <span class="num">. */
+.num, .row-rank, .row-score, .stat-value, .score-card-value, .ft-value, .busy-axis, .event-date, .day-num, .ring-text {
+  font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
+}
+.score-card-value.unranked, .score-sub { font-family: var(--font-body); }   /* words, e.g. "Not ranked", "friends" */

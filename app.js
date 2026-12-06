@@ -20,7 +20,7 @@
   // =====================================================================
   // 2. STORE: state, persistence, ranking engine
   // =====================================================================
-  const STORAGE_KEY = 'cafeRank.v1';
+  const STORAGE_KEY = 'cafeRank.v2';   // v2: real cafés (Dec 5). Saves under v1 point at cafés that no longer exist, so they're ignored.
   const PURPOSES = ['study', 'social', 'grab'];
   const UNLOCK_AT = 5;        // scores hidden until a list has this many cafés
   const HABIT_RUN = 3;        // same purpose this many visits in a row = habit
@@ -198,6 +198,7 @@
     face: (mouth) => svgIcon(`<circle cx="12" cy="12" r="9"/>${mouth}<path d="M9 9.5h.01M15 9.5h.01"/>`, 'icon-md'),
     check:   svgIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'icon-sm'),
     info:    svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 'icon-sm'),
+    pin:     svgIcon('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'),
     earlier: svgIcon('<path d="M15 5l-7 7 7 7"/>', 'icon-md'),
     later:   svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-md'),
     // purpose icons, so purpose is never shown by color alone: book / two people / to-go cup
@@ -209,7 +210,9 @@
   };
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const initials = (name) => name.replace(/&/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
+  // Monogram letters: first letter of the first two words, ignoring "(The Loop)" and punctuation
+  const initials = (name) => name.replace(/\(.*?\)/g, '').split(/\s+/).map((w) => (w.match(/[A-Za-z]/) || [''])[0]).filter(Boolean).slice(0, 2).join('');
+  const mapsUrl = (c) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name + ', ' + c.address)}&query_place_id=${encodeURIComponent(c.placeId)}`;
   const thumb = (c, cls) => `<span class="thumb ${cls || ''}" aria-hidden="true">${esc(initials(c.name))}</span>`;
   // Numbers render in Geist Mono. num() wraps one number; numify() escapes a
   // plain sentence and wraps every number in it.
@@ -258,14 +261,15 @@
 
   // =====================================================================
   // 4. ROUTER + SCREENS
-  // Routes: #lists-study  #explore-social  #cafe-moss  #me  #demo
+  // Routes: #lists-study  #explore-social  #cafe-paper-tiger  #me  #demo
   // =====================================================================
   let route = { name: 'lists', purpose: 'study' };
   let prevRoute = null;
   let afterRender = [];
 
   function parseHash() {
-    const [name, arg] = location.hash.replace(/^#\/?/, '').split(/[-/]/);
+    // split on the FIRST "-" only: café ids can contain dashes (#cafe-paper-tiger)
+    const [, name = '', arg = ''] = location.hash.replace(/^#\/?/, '').match(/^([a-z]*)(?:[-/](.*))?$/) || [];
     const purpose = PURPOSES.includes(arg) ? arg : null;
     if (name === 'demo') { openDemoMenu(); return { name: 'lists', purpose: 'study' }; }
     if (name === 'explore') return { name: 'explore', purpose: purpose || 'study' };
@@ -460,6 +464,8 @@
       <div class="stack-sm">
         <h1>${esc(c.name)}</h1>
         <p class="muted small">${esc(c.area)}</p>
+        <p class="small">${numify(c.address)}</p>
+        <a class="maps-link" href="${esc(mapsUrl(c))}" target="_blank" rel="noreferrer">${ICON.pin}Open in Google Maps<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
       <p class="label">Your rankings by purpose</p>
       <div class="scores3">${PURPOSES.map((p) => scoreCard(c, p)).join('')}</div>

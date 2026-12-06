@@ -8,7 +8,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 
 | # | What | Where | How it's faked | What the real version needs |
 |---|------|-------|----------------|-----------------------------|
-| 1 | **Cafés** | `data.json` → `cafes` | 12 made-up cafés with invented names and tags. Neighborhoods are real Chicago areas near IIT. Distances and opening hours were **removed** in the HCI review, because the prototype has no real source for them. | Places API or an owner sign-up flow, plus real location and distance. |
+| 1 | **Cafés** | `data.json` → `cafes` | **Real since Dec 5:** names, addresses, lat/lng and Google place IDs of 12 real Chicago cafés, taken from Google Maps (Dec 2026). What's still invented: each café's `tags` (labelled Sample) and its `layout`. No distances or opening hours: the prototype has no real source for them. | Places API (or owner sign-up) to keep names and addresses current. |
 | 2 | **Café photos** | `thumb()` in `app.js` | Sage tiles with the café's initials (the hi-fi wireframes also used "Photo" placeholders). | Photos uploaded by owners or users. |
 | 3 | **Friends** | `data.json` → `friends` | Four fake friends (Maya, Jordan, Priya, Leo). No accounts, no adding or removing friends. | Accounts, a friend graph and invites. |
 | 4 | **Friends' rankings** | `data.json` → `friendScores` | Each friend's 0–10 score per café per purpose is typed in directly. | Compute each friend's scores from their own ranked lists with the same logic as yours (`Store.scored` in `app.js`). |
@@ -16,7 +16,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 | 6 | **Floor plans** | `data.json` → `floorPlans` | Three hard-coded layouts (long, square, kiosk) shared across cafés, labelled "Sample layout" on screen. (The made-up "owner updated Nov 12" dates were deleted in the HCI review.) | An owner-side editor to place tables, outlets and restroom, stored per café. |
 | 7 | **Database** | `app.js` §2 Store → `load()` / `save()` | `localStorage` (key `cafeRank.v1`). Data lives on one phone/browser only. Falls back to memory if storage is blocked. | Backend + sync. |
 | 8 | **Login** | none | No login. The user is hard-coded as "Daniela J." on the Me screen. | Auth. |
-| 9 | **Maps / location** | none | No map, no GPS, and no "near me". The "0.4 mi" text is static. | Map SDK + location permission. |
+| 9 | **Maps / location** | `mapsUrl()` in `app.js` | Each café links out to **Open in Google Maps** (by name, address and place ID; no key needed). There's no GPS, no "near me" and no distances. | Location permission + distance sorting. |
 | 10 | **Starting state** | `data.json` → `presets` | The app opens with pre-ranked lists so the demo starts mid-use (Study list at 4/5 to show the score unlock). | A real user starts empty (the *Brand-new user* preset shows this). |
 | 11 | **Hidden demo menu** | `openDemoMenu()` in `app.js` | Tap the avatar on **Me** 5× (or open `…/#demo`) → reset to *Standard demo*, *Habit demo* or *Brand-new user*. Used for re-recording the walkthrough. | Removed in a real app. |
 | 12 | **Feed tab** | `index.html` tab bar | Left out (the hi-fi has Feed). Not part of the graded core flow. | Friends' activity feed. |

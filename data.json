@@ -1,18 +1,18 @@
 {
-  "_about": "DEMO DATA. Everything in this file is made up for the P4 prototype: cafés, their tags, friends, friends rankings, busyness, floor plans and the demo starting states. The app labels all of it \"Sample\" on screen. There is deliberately no distance, opening hours or owner info, because the prototype has no real source for them. Nothing here comes from real people or real cafés. See DUCT_TAPE_AND_INVESTMENTS.md.",
+  "_about": "Café names, addresses and map locations (lat/lng, Google placeId) are REAL Chicago cafés, taken from Google Maps in Dec 2026. EVERYTHING ELSE is made up for the P4 prototype and labelled \"Sample\" on screen: tags, friends and their scores, busyness, floor plans, café facts and the demo starting states. Deliberately no distances, opening hours, \"now\" or owner info: the prototype has no real source for them.",
   "cafes": [
-    {"id": "moss", "name": "Moss & Mortar", "area": "Bronzeville", "tags": ["Matcha", "Outlets", "Quiet mornings"], "layout": "long"},
-    {"id": "juniper", "name": "Juniper House", "area": "South Loop", "tags": ["Outlets", "Fast Wi-Fi", "Busy after 3pm"], "layout": "square"},
-    {"id": "lark", "name": "Little Lark", "area": "Bronzeville", "tags": ["Live music Fri", "Big tables"], "layout": "square"},
-    {"id": "corner", "name": "Corner Cup", "area": "IIT campus", "tags": ["Hojicha", "Fast line"], "layout": "kiosk"},
-    {"id": "fern", "name": "Fern & Fig", "area": "Pilsen", "tags": ["Good lighting", "Plants"], "layout": "long"},
-    {"id": "paper", "name": "Paper Plane", "area": "Chinatown", "tags": ["Board games", "Loud"], "layout": "square"},
-    {"id": "bean", "name": "Bean Counter", "area": "IIT campus", "tags": ["Mobile order", "Cheap"], "layout": "kiosk"},
-    {"id": "sprout", "name": "Sprout Room", "area": "Hyde Park", "tags": ["Matcha", "Outlets", "Quiet"], "layout": "long"},
-    {"id": "tandem", "name": "Tandem Coffee", "area": "South Loop", "tags": ["Patio", "Pastries"], "layout": "square"},
-    {"id": "kettle", "name": "Kettle & Kiln", "area": "Pilsen", "tags": ["Pop-ups", "Ceramics"], "layout": "long"},
-    {"id": "quarry", "name": "Quarry Brew", "area": "Bridgeport", "tags": ["Drive-up window"], "layout": "kiosk"},
-    {"id": "willow", "name": "Willow Library Café", "area": "Hyde Park", "tags": ["Outlets", "Silent floor"], "layout": "square"}
+    {"id": "starbucks", "name": "Starbucks", "area": "IIT · Bronzeville", "address": "3506 S State St, Chicago, IL 60609", "lat": 41.8307727, "lng": -87.626843, "placeId": "ChIJ2ay52Q0sDogRfAXWGul3VvI", "tags": ["Mobile order", "Near campus", "Pastries"], "layout": "square"},
+    {"id": "dunkin", "name": "Dunkin'", "area": "Bronzeville · 35th St", "address": "3481 S DuSable Lake Shore Dr, Chicago, IL 60616", "lat": 41.8315272, "lng": -87.6149396, "placeId": "ChIJz9H1xvUrDogRqq6ZTvFqg0A", "tags": ["Fast line", "Drive-thru", "Cheap"], "layout": "kiosk"},
+    {"id": "matcha-loop", "name": "Match-A (The Loop)", "area": "The Loop", "address": "73 E Jackson Blvd, Chicago, IL 60604", "lat": 41.8781282, "lng": -87.6250271, "placeId": "ChIJd10FIG8tDogRSev1ax4AeGM", "tags": ["Matcha", "Quick stop", "Few seats"], "layout": "kiosk"},
+    {"id": "bueno-days", "name": "Bueno Days", "area": "Little Village", "address": "2901 W Cermak Rd, Chicago, IL 60623", "lat": 41.8517461, "lng": -87.6995633, "placeId": "ChIJMbPfLLIzDogRPnRaH57IxdU", "tags": ["Big tables", "Music", "Pan dulce"], "layout": "square"},
+    {"id": "post-card", "name": "Postcard", "area": "West Loop", "address": "170 N Morgan St, Chicago, IL 60607", "lat": 41.8850011, "lng": -87.6524784, "placeId": "ChIJX3blq3ktDogRhxSSypiXYwI", "tags": ["Good lighting", "Brunch crowd", "Pastries"], "layout": "square"},
+    {"id": "paper-tiger", "name": "Paper Tiger Cafe", "area": "Lincoln Park", "address": "628 W Webster Ave, Chicago, IL 60614", "lat": 41.9220066, "lng": -87.6449534, "placeId": "ChIJawtiYUPTD4gR0_NQk_ma89M", "tags": ["Matcha", "Outlets", "Quiet mornings"], "layout": "long"},
+    {"id": "good-ambler", "name": "Good Ambler", "area": "Fulton Market", "address": "216 N Peoria St, Chicago, IL 60607", "lat": 41.8862684, "lng": -87.6502086, "placeId": "ChIJDfFD0NItDogRWomokc_00D8", "tags": ["Good lighting", "Plants", "Laptop-friendly"], "layout": "long"},
+    {"id": "olive-oak", "name": "Olive and Oak", "area": "Lincoln Park", "address": "955 W Webster Ave, Chicago, IL 60614", "lat": 41.9216552, "lng": -87.6531469, "placeId": "ChIJiQk9fQDTD4gRWU-W3YwE1hc", "tags": ["Outlets", "Fast Wi-Fi", "Busy after 3pm"], "layout": "square"},
+    {"id": "froth", "name": "Froth", "area": "Near West Side", "address": "1515 W Monroe St, Chicago, IL 60607", "lat": 41.880083, "lng": -87.6653982, "placeId": "ChIJs4pZgnwtDogRH0aGcmcrXzI", "tags": ["Outlets", "Quiet", "Students"], "layout": "long"},
+    {"id": "marshalls-landing", "name": "Marshall's Landing", "area": "River North · The Mart", "address": "222 W Merchandise Mart Plaza, 2nd floor, Chicago, IL 60654", "lat": 41.8884096, "lng": -87.6354498, "placeId": "ChIJgSOI-rYsDogRgNSc-P2ppfo", "tags": ["Outlets", "Lots of seats", "River views"], "layout": "square"},
+    {"id": "wormhole", "name": "Wormhole", "area": "Wicker Park", "address": "1462 N Milwaukee Ave, Chicago, IL 60622", "lat": 41.9084133, "lng": -87.6746028, "placeId": "ChIJY473WcbSD4gRUo5DhCPezNs", "tags": ["Retro decor", "Lively", "Board games"], "layout": "long"},
+    {"id": "metric", "name": "Metric by Mili", "area": "West Town", "address": "2021 W Fulton St, Chicago, IL 60612", "lat": 41.8864901, "lng": -87.6783, "placeId": "ChIJFe_FAUgtDogRNvsYZUbeFFk", "tags": ["Roastery", "Quick stop", "Pour-over"], "layout": "kiosk"}
   ],
   "friends": [
     {"id": "maya", "name": "Maya", "initials": "MA", "color": "study"},
@@ -21,22 +21,22 @@
     {"id": "leo", "name": "Leo", "initials": "LE", "color": "neutral"}
   ],
   "friendScores": {
-    "moss": {"study": {"maya": 9.6, "priya": 9.1, "leo": 8.8}, "social": {"jordan": 4.2, "maya": 7.9, "leo": 6}, "grab": {"priya": 7.4}},
-    "juniper": {"study": {"maya": 8.9, "leo": 8.4}, "social": {"jordan": 7.1}, "grab": {"priya": 6.2, "leo": 6.8}},
-    "lark": {"study": {"maya": 7, "leo": 4.1}, "social": {"jordan": 9.4, "priya": 8.8, "maya": 9}, "grab": {"priya": 5.5}},
-    "corner": {"study": {"leo": 5.2}, "social": {"jordan": 5.8}, "grab": {"priya": 9.5, "maya": 9.2, "leo": 8.9, "jordan": 8.6}},
-    "fern": {"study": {"maya": 8.1, "priya": 5}, "social": {"jordan": 8.3, "leo": 8}, "grab": {"priya": 7}},
-    "paper": {"study": {"leo": 2.9}, "social": {"jordan": 9.1, "leo": 8.7, "priya": 6}, "grab": {}},
-    "bean": {"study": {}, "social": {"jordan": 3.8}, "grab": {"priya": 8.4, "maya": 7.9, "jordan": 8.1}},
-    "sprout": {"study": {"maya": 9.3, "leo": 9, "priya": 8.6}, "social": {"jordan": 6.1}, "grab": {"leo": 6.4}},
-    "tandem": {"study": {"priya": 6.8, "maya": 7.2}, "social": {"jordan": 7.7, "maya": 8}, "grab": {"priya": 7.6, "leo": 4.4}},
-    "kettle": {"study": {"leo": 5.1}, "social": {"jordan": 8.9, "maya": 5.8, "priya": 9.2}, "grab": {}},
-    "quarry": {"study": {}, "social": {}, "grab": {"priya": 8.8, "leo": 9}},
-    "willow": {"study": {"maya": 9.8, "leo": 9.4}, "social": {"jordan": 3.1}, "grab": {}}
+    "paper-tiger": {"study": {"maya": 9.6, "priya": 9.1, "leo": 8.8}, "social": {"jordan": 4.2, "maya": 7.9, "leo": 6}, "grab": {"priya": 7.4}},
+    "olive-oak": {"study": {"maya": 8.9, "leo": 8.4}, "social": {"jordan": 7.1}, "grab": {"priya": 6.2, "leo": 6.8}},
+    "bueno-days": {"study": {"maya": 7, "leo": 4.1}, "social": {"jordan": 9.4, "priya": 8.8, "maya": 9}, "grab": {"priya": 5.5}},
+    "dunkin": {"study": {"leo": 5.2}, "social": {"jordan": 5.8}, "grab": {"priya": 9.5, "maya": 9.2, "leo": 8.9, "jordan": 8.6}},
+    "good-ambler": {"study": {"maya": 8.1, "priya": 5}, "social": {"jordan": 8.3, "leo": 8}, "grab": {"priya": 7}},
+    "post-card": {"study": {"leo": 2.9}, "social": {"jordan": 9.1, "leo": 8.7, "priya": 6}, "grab": {}},
+    "metric": {"study": {}, "social": {"jordan": 3.8}, "grab": {"priya": 8.4, "maya": 7.9, "jordan": 8.1}},
+    "froth": {"study": {"maya": 9.3, "leo": 9, "priya": 8.6}, "social": {"jordan": 6.1}, "grab": {"leo": 6.4}},
+    "starbucks": {"study": {"priya": 6.8, "maya": 7.2}, "social": {"jordan": 7.7, "maya": 8}, "grab": {"priya": 7.6, "leo": 4.4}},
+    "wormhole": {"study": {"leo": 5.1}, "social": {"jordan": 8.9, "maya": 5.8, "priya": 9.2}, "grab": {}},
+    "matcha-loop": {"study": {}, "social": {}, "grab": {"priya": 8.8, "leo": 9}},
+    "marshalls-landing": {"study": {"maya": 9.8, "leo": 9.4}, "social": {"jordan": 3.1}, "grab": {}}
   },
   "_busynessNote": "Per café, one entry per hour (7am-9pm): level 0-100 and the % of people there for study / social / grab. Generated once from four hand-made daily curves, then frozen here.",
   "busyness": {
-    "moss": [
+    "paper-tiger": [
       {"hour": 7, "level": 33, "mix": {"study": 20, "social": 5, "grab": 75}},
       {"hour": 8, "level": 40, "mix": {"study": 40, "social": 5, "grab": 55}},
       {"hour": 9, "level": 62, "mix": {"study": 70, "social": 5, "grab": 25}},
@@ -53,7 +53,7 @@
       {"hour": 20, "level": 16, "mix": {"study": 45, "social": 50, "grab": 5}},
       {"hour": 21, "level": 9, "mix": {"study": 50, "social": 45, "grab": 5}}
     ],
-    "juniper": [
+    "olive-oak": [
       {"hour": 7, "level": 28, "mix": {"study": 20, "social": 5, "grab": 75}},
       {"hour": 8, "level": 52, "mix": {"study": 40, "social": 5, "grab": 55}},
       {"hour": 9, "level": 58, "mix": {"study": 70, "social": 5, "grab": 25}},
@@ -70,7 +70,7 @@
       {"hour": 20, "level": 30, "mix": {"study": 45, "social": 50, "grab": 5}},
       {"hour": 21, "level": 14, "mix": {"study": 50, "social": 45, "grab": 5}}
     ],
-    "lark": [
+    "bueno-days": [
       {"hour": 7, "level": 8, "mix": {"study": 10, "social": 10, "grab": 80}},
       {"hour": 8, "level": 24, "mix": {"study": 15, "social": 15, "grab": 70}},
       {"hour": 9, "level": 32, "mix": {"study": 30, "social": 30, "grab": 40}},
@@ -87,7 +87,7 @@
       {"hour": 20, "level": 85, "mix": {"study": 2, "social": 96, "grab": 2}},
       {"hour": 21, "level": 58, "mix": {"study": 2, "social": 96, "grab": 2}}
     ],
-    "corner": [
+    "dunkin": [
       {"hour": 7, "level": 78, "mix": {"study": 5, "social": 5, "grab": 90}},
       {"hour": 8, "level": 100, "mix": {"study": 5, "social": 5, "grab": 90}},
       {"hour": 9, "level": 86, "mix": {"study": 10, "social": 5, "grab": 85}},
@@ -104,7 +104,7 @@
       {"hour": 20, "level": 3, "mix": {"study": 5, "social": 25, "grab": 70}},
       {"hour": 21, "level": 3, "mix": {"study": 5, "social": 25, "grab": 70}}
     ],
-    "fern": [
+    "good-ambler": [
       {"hour": 7, "level": 38, "mix": {"study": 15, "social": 10, "grab": 75}},
       {"hour": 8, "level": 42, "mix": {"study": 25, "social": 10, "grab": 65}},
       {"hour": 9, "level": 49, "mix": {"study": 50, "social": 15, "grab": 35}},
@@ -121,7 +121,7 @@
       {"hour": 20, "level": 26, "mix": {"study": 10, "social": 82, "grab": 8}},
       {"hour": 21, "level": 7, "mix": {"study": 10, "social": 82, "grab": 8}}
     ],
-    "paper": [
+    "post-card": [
       {"hour": 7, "level": 9, "mix": {"study": 10, "social": 10, "grab": 80}},
       {"hour": 8, "level": 28, "mix": {"study": 15, "social": 15, "grab": 70}},
       {"hour": 9, "level": 27, "mix": {"study": 30, "social": 30, "grab": 40}},
@@ -138,7 +138,7 @@
       {"hour": 20, "level": 92, "mix": {"study": 2, "social": 96, "grab": 2}},
       {"hour": 21, "level": 59, "mix": {"study": 2, "social": 96, "grab": 2}}
     ],
-    "bean": [
+    "metric": [
       {"hour": 7, "level": 68, "mix": {"study": 5, "social": 5, "grab": 90}},
       {"hour": 8, "level": 95, "mix": {"study": 5, "social": 5, "grab": 90}},
       {"hour": 9, "level": 88, "mix": {"study": 10, "social": 5, "grab": 85}},
@@ -155,7 +155,7 @@
       {"hour": 20, "level": 9, "mix": {"study": 5, "social": 25, "grab": 70}},
       {"hour": 21, "level": 10, "mix": {"study": 5, "social": 25, "grab": 70}}
     ],
-    "sprout": [
+    "froth": [
       {"hour": 7, "level": 17, "mix": {"study": 20, "social": 5, "grab": 75}},
       {"hour": 8, "level": 51, "mix": {"study": 40, "social": 5, "grab": 55}},
       {"hour": 9, "level": 69, "mix": {"study": 70, "social": 5, "grab": 25}},
@@ -172,7 +172,7 @@
       {"hour": 20, "level": 34, "mix": {"study": 45, "social": 50, "grab": 5}},
       {"hour": 21, "level": 16, "mix": {"study": 50, "social": 45, "grab": 5}}
     ],
-    "tandem": [
+    "starbucks": [
       {"hour": 7, "level": 25, "mix": {"study": 15, "social": 10, "grab": 75}},
       {"hour": 8, "level": 46, "mix": {"study": 25, "social": 10, "grab": 65}},
       {"hour": 9, "level": 55, "mix": {"study": 50, "social": 15, "grab": 35}},
@@ -189,7 +189,7 @@
       {"hour": 20, "level": 30, "mix": {"study": 10, "social": 82, "grab": 8}},
       {"hour": 21, "level": 13, "mix": {"study": 10, "social": 82, "grab": 8}}
     ],
-    "kettle": [
+    "wormhole": [
       {"hour": 7, "level": 23, "mix": {"study": 10, "social": 10, "grab": 80}},
       {"hour": 8, "level": 22, "mix": {"study": 15, "social": 15, "grab": 70}},
       {"hour": 9, "level": 43, "mix": {"study": 30, "social": 30, "grab": 40}},
@@ -206,7 +206,7 @@
       {"hour": 20, "level": 81, "mix": {"study": 2, "social": 96, "grab": 2}},
       {"hour": 21, "level": 65, "mix": {"study": 2, "social": 96, "grab": 2}}
     ],
-    "quarry": [
+    "matcha-loop": [
       {"hour": 7, "level": 78, "mix": {"study": 5, "social": 5, "grab": 90}},
       {"hour": 8, "level": 87, "mix": {"study": 5, "social": 5, "grab": 90}},
       {"hour": 9, "level": 83, "mix": {"study": 10, "social": 5, "grab": 85}},
@@ -223,7 +223,7 @@
       {"hour": 20, "level": 7, "mix": {"study": 5, "social": 25, "grab": 70}},
       {"hour": 21, "level": 5, "mix": {"study": 5, "social": 25, "grab": 70}}
     ],
-    "willow": [
+    "marshalls-landing": [
       {"hour": 7, "level": 29, "mix": {"study": 20, "social": 5, "grab": 75}},
       {"hour": 8, "level": 47, "mix": {"study": 40, "social": 5, "grab": 55}},
       {"hour": 9, "level": 58, "mix": {"study": 70, "social": 5, "grab": 25}},
@@ -294,21 +294,30 @@
       "label": "Standard demo",
       "desc": "Study list has 4 cafés (1 away from scores). Mixed recent visits.",
       "lists": {
-        "study": [{"cafeId": "moss", "feel": "liked"}, {"cafeId": "sprout", "feel": "liked"}, {"cafeId": "juniper", "feel": "fine"}, {"cafeId": "lark", "feel": "disliked"}],
-        "social": [{"cafeId": "lark", "feel": "liked"}, {"cafeId": "paper", "feel": "liked"}, {"cafeId": "moss", "feel": "fine"}],
-        "grab": [{"cafeId": "corner", "feel": "liked"}, {"cafeId": "bean", "feel": "fine"}]
+        "study": [{"cafeId": "paper-tiger", "feel": "liked"}, {"cafeId": "froth", "feel": "liked"}, {"cafeId": "olive-oak", "feel": "fine"}, {"cafeId": "bueno-days", "feel": "disliked"}],
+        "social": [{"cafeId": "bueno-days", "feel": "liked"}, {"cafeId": "post-card", "feel": "liked"}, {"cafeId": "paper-tiger", "feel": "fine"}],
+        "grab": [{"cafeId": "dunkin", "feel": "liked"}, {"cafeId": "metric", "feel": "fine"}]
       },
-      "visits": [{"id": "preset-0", "cafeId": "corner", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-1", "cafeId": "lark", "purpose": "social", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-2", "cafeId": "moss", "purpose": "study", "at": null, "drink": null, "wouldReturn": null}]
+      "visits": [
+        {"id": "preset-0", "cafeId": "dunkin", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null},
+        {"id": "preset-1", "cafeId": "bueno-days", "purpose": "social", "at": null, "drink": null, "wouldReturn": null},
+        {"id": "preset-2", "cafeId": "paper-tiger", "purpose": "study", "at": null, "drink": null, "wouldReturn": null}
+      ]
     },
     "habit": {
       "label": "Habit demo",
       "desc": "Last 3 visits were all grab-and-go, so the app skips the “why” question.",
       "lists": {
-        "study": [{"cafeId": "moss", "feel": "liked"}, {"cafeId": "juniper", "feel": "fine"}],
-        "social": [{"cafeId": "lark", "feel": "liked"}],
-        "grab": [{"cafeId": "corner", "feel": "liked"}, {"cafeId": "quarry", "feel": "liked"}, {"cafeId": "bean", "feel": "fine"}, {"cafeId": "tandem", "feel": "disliked"}]
+        "study": [{"cafeId": "paper-tiger", "feel": "liked"}, {"cafeId": "olive-oak", "feel": "fine"}],
+        "social": [{"cafeId": "bueno-days", "feel": "liked"}],
+        "grab": [{"cafeId": "dunkin", "feel": "liked"}, {"cafeId": "matcha-loop", "feel": "liked"}, {"cafeId": "metric", "feel": "fine"}, {"cafeId": "starbucks", "feel": "disliked"}]
       },
-      "visits": [{"id": "preset-0", "cafeId": "moss", "purpose": "study", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-1", "cafeId": "corner", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-2", "cafeId": "quarry", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-3", "cafeId": "bean", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}]
+      "visits": [
+        {"id": "preset-0", "cafeId": "paper-tiger", "purpose": "study", "at": null, "drink": null, "wouldReturn": null},
+        {"id": "preset-1", "cafeId": "dunkin", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null},
+        {"id": "preset-2", "cafeId": "matcha-loop", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null},
+        {"id": "preset-3", "cafeId": "metric", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}
+      ]
     },
     "empty": {
       "label": "Brand-new user",

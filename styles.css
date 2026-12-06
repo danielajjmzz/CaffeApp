@@ -520,6 +520,9 @@ h3 { font-size: var(--fs-h3); }
 .switch[aria-checked="true"] .switch-track { background: var(--study); border-color: var(--study); }
 .switch[aria-checked="true"] .switch-knob { left: calc(100% - var(--switch-knob) - var(--space-3xs)); background: var(--color-page); }
 
+/* Café address → Google Maps */
+.maps-link { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: flex-start; min-height: var(--tap); font-weight: var(--weight-semibold); color: var(--color-text); text-underline-offset: var(--space-2xs); }
+
 /* ---------- Numbers (last, so it wins over each element's own font) ---------- */
 /* Numbers: Geist Mono with even-width digits. Whole-number elements get it
    by class; numbers inside sentences are wrapped in <span class="num">. */

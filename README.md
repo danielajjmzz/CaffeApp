@@ -2,13 +2,15 @@
 
 A mobile-first web app. Rank cafés Beli-style, with **three separate rankings per café**: Study, Social and Grab-and-go. Plain HTML/CSS/JS, no backend, no build step.
 
+**What's real and what's sample:** café names, addresses and map locations are real Chicago cafés from Google Maps (Dec 2026). Friends, scores, busyness, floor plans, café facts and events are sample data, labelled "Sample" on screen.
+
 ## Files
 | File | Job |
 |------|-----|
 | `index.html` | App shell: fonts, tab bar, empty slots that `app.js` fills |
 | `styles.css` | All styling. Design tokens (colors, fonts, type scale, spacing, sizes) live only in `:root` |
 | `app.js` | All behavior: boot, ranking engine + localStorage, screens, café profile extras, rank flow, events |
-| `data.json` | **Demo data only**: made-up cafés, friends, busyness, floor plans, demo presets (labelled "Sample" on screen) |
+| `data.json` | 12 **real** Chicago cafés (name, area, address, location, Google place ID) + **sample** usage data: friends' scores, busyness, floor plans, tags, demo presets (labelled "Sample" on screen) |
 | `tests/smoke_test.py` | Walks the core flow in a headless phone-sized browser |
 | `tests/check_tokens.py` | Fails on hard-coded colors/sizes outside `:root`, console logs, or dead CSS |
 | `DUCT_TAPE_AND_INVESTMENTS.md` | What's faked vs. where the effort went |
@@ -23,7 +25,7 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 ## Run locally
 `app.js` loads `data.json`, so serve the folder (opening `index.html` by double-click won't work):
 ```bash
-cd cafe-rank
+cd CaffeApp
 python3 -m http.server 8000
 # open http://localhost:8000 (or http://<your-laptop-ip>:8000 on your phone, same Wi-Fi)
 ```
@@ -44,7 +46,7 @@ python3 -m http.server 8000
   - *Standard demo*: Study list at 4 cafés, so the next study ranking unlocks scores.
   - *Habit demo*: last 3 visits were grab-and-go, so the "why did you go?" question is skipped.
   - *Brand-new user*: everything empty.
-- Rankings are saved in the phone's `localStorage` until you reset.
+- Rankings are saved in the phone's `localStorage` under the key `cafeRank.v2` until you reset. Saves from before the real-café update (`cafeRank.v1`) are ignored.
 
 ## Tests
 ```bash

@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- =====================================================================
+     index.html: the app shell. Loads fonts + styles.css, holds the screen
+     container, the bottom tab bar, and empty slots that app.js fills
+     (rank-flow sheet, demo menu, toast). All content is rendered by app.js
+     from data.json. Needs to be served over http (GitHub Pages or
+     `python3 -m http.server`), because app.js fetches data.json.
+     ===================================================================== -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Café rankings · One Piece</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <main id="view"></main>
+</div>
+
+<nav class="tabbar" aria-label="Main">
+  <a href="#explore" data-tab="explore">
+    <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</a>
+  <button type="button" data-act="rank" data-tab="rank">
+    <span class="rank-plus"><svg class="icon icon-md" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Rank</button>
+  <a href="#lists" data-tab="lists">
+    <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Lists</a>
+  <a href="#me" data-tab="me">
+    <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Me</a>
+</nav>
+
+<div id="overlay"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<!-- screen-reader announcements (café placed, scores unlocked, busy hour) -->
+<div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

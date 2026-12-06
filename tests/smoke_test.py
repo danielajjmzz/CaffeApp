@@ -1,0 +1,231 @@
+"""
+tests/smoke_test.py: walks the core flow in a real (headless) phone-sized
+browser and checks every step, using the app's own buttons. Also checks
+each fix from the HCI review (IDs A–Q in HCI_REVIEW.md).
+
+Run (from the project folder):
+    pip install playwright && python -m playwright install chromium
+    python3 -m http.server 8000 &          # serve the app
+    python3 tests/smoke_test.py http://localhost:8000/
+"""
+import re
+import sys
+from playwright.sync_api import sync_playwright
+
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
+results = []
+
+
+def check(name, ok, detail=''):
+    results.append((name, bool(ok), detail))
+    print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))
+
+
+def list_names(pg, purpose):
+    pg.goto(URL + '#lists-' + purpose)
+    pg.wait_for_selector('#list-panel')
+    return [n.inner_text() for n in pg.query_selector_all('#list-panel .row-name')]
+
+
+def visible_scores(pg):
+    # the number only (each score also carries hidden screen-reader text)
+    return [s.evaluate("e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()")
+            for s in pg.query_selector_all('#list-panel .row-score:not(.locked)')]
+
+
+class Taps:
+    """Counts the user's taps during a ranking."""
+    def __init__(self, pg): self.pg, self.n = pg, 0
+    def __call__(self, sel): self.pg.click(sel); self.n += 1
+
+
+def rank(pg, cafe_id, purpose=None, feel='liked', answers=('new',)):
+    """Rank one visit from the Lists screen. Returns (cafés compared with, taps)."""
+    pg.goto(URL + '#lists-study')
+    tap = Taps(pg)
+    tap('.topbar [data-act=rank]')
+    tap(f'[data-act=pick-cafe][data-id={cafe_id}]')
+    if purpose:
+        tap(f'[data-act=pick-purpose][data-p={purpose}]')
+    tap(f'[data-act=pick-feel][data-f={feel}]')
+    shown, i = [], 0
+    while pg.query_selector('.vcard:not(.mine)'):
+        shown.append(pg.inner_text('.vcard:not(.mine) .vcard-name'))
+        tap(f'[data-act=answer][data-a={answers[min(i, len(answers) - 1)]}]')
+        i += 1
+    pg.wait_for_selector('.placed')
+    return shown, tap.n
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    pg = browser.new_page(viewport={'width': 390, 'height': 844})
+    errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+
+    # ---------- 0. Clean start through the hidden demo menu ----------
+    pg.goto(URL + '#me')
+    pg.wait_for_selector('[data-act=avatar]')
+    for _ in range(5):
+        pg.click('[data-act=avatar]')
+    check('Demo menu opens after 5 avatar taps', pg.query_selector('.modal'))
+    pg.click('[data-act=reset][data-k=standard]')
+
+    # ---------- 1. Lists: Study starts at 4, scores hidden with why + how many ----------
+    pg.wait_for_selector('#list-panel')
+    check('[Q] First-run tip explains one café, three rankings', 'One café, three rankings' in pg.inner_text('.tip'))
+    pg.click('[data-act=dismiss-tip]')
+    check('[Q] Tip stays dismissed after reload', (pg.reload(), pg.wait_for_selector('#list-panel'), not pg.query_selector('.tip'))[2])
+    study = list_names(pg, 'study')
+    check('Study list starts with 4 cafés', len(study) == 4, ', '.join(study))
+    check('Scores hidden under 5', len(pg.query_selector_all('.row-score.locked')) == 4)
+    check('[J] No padlock icon on hidden scores', not pg.query_selector('.row-score.locked svg'))
+    lock = pg.inner_text('.lock')
+    check('Banner says how many to go (1 more)', '1 more' in lock)
+    check('[I] Banner says why (5 cafés to compare against)', 'Scores need 5 cafés to compare against' in lock)
+
+    # ---------- 2. Rank a visit: picker ----------
+    pg.click('.topbar [data-act=rank]')
+    groups = [h.inner_text() for h in pg.query_selector_all('.sheet h2.label')]
+    check("[M] Picker groups cafés: \"You've been\" then \"New to you\"", groups == ["You've been", 'New to you'], str(groups))
+    check('[F] No distance or opening hours in the picker', not re.search(r'\d mi\b|Open until', pg.inner_text('.sheet')))
+    pg.fill('#cafe-q', 'zzz')
+    check('[M] No-match search explains and offers a way out', 'This demo has 12 cafés' in pg.inner_text('.sheet') and pg.query_selector('[data-act=clear-search]'))
+    pg.click('[data-act=clear-search]')
+    pg.click('[data-act=pick-cafe][data-id=fern]')
+    check('Purpose picker shown when there is no habit', len(pg.query_selector_all('[data-act=pick-purpose]')) == 3)
+    pg.click('[data-act=pick-purpose][data-p=study]')
+    pg.click('[data-act=pick-feel][data-f=liked]')
+
+    # ---------- 3. Compare: names the purpose, same list only ----------
+    check('Compare question names the purpose', pg.inner_text('.question') == 'Which was better for studying?')
+    check("[G] Skip says what it means: \"Haven't studied there\"", pg.inner_text('[data-act=answer][data-a=skip]') == "Haven't studied there")
+    shown = []
+    while pg.query_selector('.vcard:not(.mine)'):
+        shown.append(pg.inner_text('.vcard:not(.mine) .vcard-name'))
+        pg.click('[data-act=answer][data-a=new]')
+    check('Only compared with cafés already in Study', all(n in study for n in shown), ', '.join(shown))
+    check('Took 3 comparisons or fewer', 1 <= len(shown) <= 3, f'{len(shown)} comparisons')
+
+    # ---------- 4. Back on the list with the just-placed banner (no Done tap) ----------
+    pg.wait_for_selector('.placed')
+    banner = pg.inner_text('.placed')
+    check('[A] Ranking ends on the list automatically (no result screen)', not pg.query_selector('.sheet') and pg.query_selector('#list-panel'))
+    check('Banner: Fern & Fig is #1 for studying', 'Fern & Fig is #1 for studying' in banner)
+    check('Banner: scores unlocked at the 5th café', 'Scores unlocked for Study' in banner)
+    study = list_names(pg, 'study')
+    check('Fern & Fig is #1 in the Study list', study[:1] == ['Fern & Fig'], ', '.join(study))
+    scores = visible_scores(pg)
+    check('Study now shows 5 numeric scores', len(scores) == 5 and all(re.fullmatch(r'\d+\.\d', s) for s in scores), ', '.join(scores))
+    check('[O] Top score is capped at 9.5 (not a perfect 10)', max(float(s) for s in scores) <= 9.5, ', '.join(scores))
+    check('Lock banner gone', not pg.query_selector('.lock'))
+
+    # ---------- 5. Undo, then the optional second purpose ----------
+    pg.goto(URL + '#lists-study')
+    shown, taps = rank(pg, 'tandem', 'study', 'fine', answers=('old',))
+    check('[A] A full visit takes 6 taps or fewer', taps <= 6, f'{taps} taps incl. {len(shown)} comparisons')
+    pg.click('[data-act=undo-placed]')
+    check('[B] Undo on the banner takes the café back out', 'Tandem Coffee' not in list_names(pg, 'study'))
+    pg.goto(URL + '#lists-study')
+    rank(pg, 'willow', 'study', 'liked', answers=('skip', 'tie'))
+    study = list_names(pg, 'study')
+    check('Skip + Too close to call still files the café', 'Willow Library Café' in study and len(study) == 6, ', '.join(study))
+    pg.click('[data-act=also][data-p=social]')
+    pg.click('[data-act=pick-feel][data-f=fine]')
+    while pg.query_selector('[data-act=answer][data-a=tie]'):
+        pg.click('[data-act=answer][data-a=tie]')
+    pg.wait_for_selector('.placed')
+    check('Optional second purpose ranked from the banner', 'for hanging out' in pg.inner_text('.placed'))
+    check('…and Willow is now also in Social', 'Willow Library Café' in list_names(pg, 'social'))
+
+    # ---------- 6. One-way auto-filing after 3 visits ----------
+    # visits so far: grab, social, study, study (Fern), study (Willow) → habit = study
+    pg.goto(URL + '#lists-study')
+    pg.click('.topbar [data-act=rank]')
+    pg.click('[data-act=pick-cafe][data-id=tandem]')
+    habit = pg.query_selector('.habit')
+    check('After 3 study visits, the purpose question is skipped', habit and 'Adding to Study' in habit.inner_text())
+    check('No purpose picker while auto-filing', not pg.query_selector('[data-act=pick-purpose]'))
+    pg.click('[data-act=show-picker]')
+    check('"Change" brings the picker back with Study selected', pg.get_attribute('[data-act=pick-purpose][data-p=study]', 'aria-pressed') == 'true')
+    pg.keyboard.press('Escape')
+    shown, _ = rank(pg, 'tandem', None, 'fine', answers=('old',))
+    check('Auto-filed visit only compares within Study', all(n in study for n in shown), ', '.join(shown))
+    check('Tandem Coffee filed straight into Study', 'Tandem Coffee' in list_names(pg, 'study'))
+    check('…and not into Social', 'Tandem Coffee' not in list_names(pg, 'social'))
+
+    # [N] habit is visible + can be switched off
+    pg.goto(URL + '#me')
+    pg.click('[data-act=toggle-ask]')
+    check('[N] "Always ask" switch turns on', pg.get_attribute('[data-act=toggle-ask]', 'aria-checked') == 'true')
+    pg.goto(URL + '#lists-study')
+    pg.click('.topbar [data-act=rank]')
+    pg.click('[data-act=pick-cafe][data-id=bean]')
+    check('[N] With "Always ask" on, the purpose question comes back', not pg.query_selector('.habit') and pg.query_selector('[data-act=pick-purpose]'))
+    pg.keyboard.press('Escape')
+    pg.goto(URL + '#me')
+    pg.click('[data-act=toggle-ask]')
+
+    # ---------- 7. Habit preset + the "habit switched on" note ----------
+    pg.goto(URL + '#demo')
+    pg.click('[data-act=reset][data-k=habit]')
+    pg.click('.topbar [data-act=rank]')
+    pg.click('[data-act=pick-cafe][data-id=fern]')
+    check('Habit demo preset auto-files to Grab-and-go', 'Adding to Grab-and-go' in pg.inner_text('.habit'))
+    pg.keyboard.press('Escape')
+    pg.goto(URL + '#demo')
+    pg.click('[data-act=reset][data-k=standard]')
+    rank(pg, 'fern', 'study', 'liked')
+    rank(pg, 'willow', 'study', 'liked')
+    check('[N] Banner tells you when auto-filing switches on', "next time we'll skip" in pg.inner_text('.placed'))
+
+    # ---------- 8. Café profile: move / remove (B), honesty (C–F), split (K), collapse (P) ----------
+    pg.goto(URL + '#cafe-moss')
+    pg.wait_for_selector('#ft-title')
+    page = pg.inner_text('#view')
+    check('[F] Profile shows no distance or opening hours', not re.search(r'\d mi\b|Open until', page))
+    check('[C] Busy bar says "typical day" + sample, no weekday or "now"',
+          'A typical day' in page and not re.search(r'Typical (Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|\(now\)', page))
+    check('[D] Floor plan no longer claims an owner update date', 'updated' not in page.lower() and 'Sample layout' in page)
+    check("[E] Friends' Take, tags, busy bar and plan are labelled as sample", pg.eval_on_selector_all('#view .sample-tag', 'els => els.length') >= 4)
+    social_row = pg.inner_text('.card')
+    check('[K] Split friends: the range is the headline, with who is high and low',
+          '4.2–7.9' in social_row and 'loves it' in social_row and "doesn't" in social_row)
+    check("[P] Each friend's score is folded away by default", pg.eval_on_selector('.disclosure', 'd => !d.open'))
+    pg.goto(URL + '#cafe-lark')
+    pg.wait_for_selector('.scores3')
+    card = pg.inner_text('.score-card.on.social')
+    check('[H] Locked score card leads with how many to go', 'more to unlock' in card and '#1 of' in card, card.replace('\n', ' / '))
+    pg.click('[data-act=manage]')
+    pg.click('[data-act=move][data-p=social][data-k=grab]')
+    pg.click('[data-act=pick-feel][data-f=liked]')
+    while pg.query_selector('[data-act=answer][data-a=new]'):
+        pg.click('[data-act=answer][data-a=new]')
+    pg.wait_for_selector('.placed')
+    check('[B] Move: Little Lark now in Grab-and-go', 'Little Lark' in list_names(pg, 'grab'))
+    check('[B] …and no longer in Social', 'Little Lark' not in list_names(pg, 'social'))
+    pg.goto(URL + '#cafe-lark')
+    pg.wait_for_selector('.scores3')
+    pg.click('[data-act=manage]')
+    pg.click('[data-act=remove][data-p=grab]')
+    pg.wait_for_selector('[data-act=undo-toast]')
+    check('[B] Remove takes it out of the list (Grab-and-go card back to "Not ranked")', pg.query_selector('.score-card.unranked[data-p=grab]'))
+    pg.click('[data-act=undo-toast]')
+    check('[B] Undo in the toast puts it back', 'Little Lark' in list_names(pg, 'grab'))
+
+    # ---------- 9. Explore wording (L) ----------
+    pg.goto(URL + '#explore-social')
+    pg.wait_for_selector('.ptabs')
+    labels = [b.inner_text() for b in pg.query_selector_all('[data-act=explore-tab]')]
+    check('[L] Explore calls it "Social", like everywhere else', labels == ['Study', 'Social', 'Grab-and-go'], str(labels))
+    check('[K] Explore shows split cafés as a range', bool(re.search(r'\d\.\d–\d\.\d', pg.inner_text('#view'))))
+
+    # ---------- 10. Persistence + errors ----------
+    pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
+    check('State persists after reload', 'Willow Library Café' in list_names(pg, 'study'))
+    check('No JavaScript errors', not errors, '; '.join(errors))
+    browser.close()
+
+passed = sum(ok for _, ok, _ in results)
+print(f'\n{passed}/{len(results)} checks passed')
+sys.exit(0 if passed == len(results) else 1)

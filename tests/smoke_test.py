@@ -13,6 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
+STORAGE_KEY = 'cafeRank.v1'   # must match app.js
 results = []
 
 
@@ -180,6 +181,24 @@ with sync_playwright() as p:
     rank(pg, 'willow', 'study', 'liked')
     check('[N] Banner tells you when auto-filing switches on', "next time we'll skip" in pg.inner_text('.placed'))
 
+    # [P2] an old save with plain-string visits still loads and still triggers the habit
+    pg.evaluate("""(k) => localStorage.setItem(k, JSON.stringify({
+      v: 1, preset: 'standard', lists: { study: [], social: [], grab: [] },
+      visits: ['study', 'grab', 'grab', 'grab'], lastRanked: null }))""", STORAGE_KEY)
+    pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
+    pg.click('.topbar [data-act=rank]')
+    pg.click('[data-act=pick-cafe][data-id=fern]')
+    check('[P2] Old string visits upgrade and still trigger auto-filing', pg.query_selector('.habit') and 'Adding to Grab-and-go' in pg.inner_text('.habit'))
+    pg.keyboard.press('Escape')
+    pg.goto(URL + '#demo')
+    pg.click('[data-act=reset][data-k=standard]')
+    rank(pg, 'fern', 'study', 'liked')
+    v = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).visits.slice(-1)[0]", STORAGE_KEY)
+    check('[P2] A ranked visit is saved as a record (café, purpose, time)',
+          v and v.get('cafeId') == 'fern' and v.get('purpose') == 'study' and isinstance(v.get('at'), (int, float)), str(v))
+    pg.goto(URL + '#me')
+    check('[P2] Me → Recent visits names the café', 'Study · Fern & Fig' in pg.inner_text('#view'))
+
     # ---------- 8. Café profile: move / remove (B), honesty (C–F), split (K), collapse (P) ----------
     pg.goto(URL + '#cafe-moss')
     pg.wait_for_selector('#ft-title')
@@ -223,7 +242,7 @@ with sync_playwright() as p:
 
     # ---------- 10. Persistence + errors ----------
     pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
-    check('State persists after reload', 'Willow Library Café' in list_names(pg, 'study'))
+    check('State persists after reload', 'Fern & Fig' in list_names(pg, 'study'))
     check('No JavaScript errors', not errors, '; '.join(errors))
     browser.close()
 

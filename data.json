@@ -288,7 +288,7 @@
       {"k": "door", "x": 150, "y": 212, "w": 50}
     ]
   },
-  "_presetsNote": "Starting states for the hidden Reset demo menu. lists[purpose] is ordered best to worst; visits is oldest to newest.",
+  "_presetsNote": "Starting states for the hidden Reset demo menu. lists[purpose] is ordered best to worst; visits are records {id, cafeId, purpose, at, drink, wouldReturn}, oldest first (at: null = before the demo started).",
   "presets": {
     "standard": {
       "label": "Standard demo",
@@ -298,7 +298,7 @@
         "social": [{"cafeId": "lark", "feel": "liked"}, {"cafeId": "paper", "feel": "liked"}, {"cafeId": "moss", "feel": "fine"}],
         "grab": [{"cafeId": "corner", "feel": "liked"}, {"cafeId": "bean", "feel": "fine"}]
       },
-      "visits": ["grab", "social", "study"]
+      "visits": [{"id": "preset-0", "cafeId": "corner", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-1", "cafeId": "lark", "purpose": "social", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-2", "cafeId": "moss", "purpose": "study", "at": null, "drink": null, "wouldReturn": null}]
     },
     "habit": {
       "label": "Habit demo",
@@ -308,7 +308,7 @@
         "social": [{"cafeId": "lark", "feel": "liked"}],
         "grab": [{"cafeId": "corner", "feel": "liked"}, {"cafeId": "quarry", "feel": "liked"}, {"cafeId": "bean", "feel": "fine"}, {"cafeId": "tandem", "feel": "disliked"}]
       },
-      "visits": ["study", "grab", "grab", "grab"]
+      "visits": [{"id": "preset-0", "cafeId": "moss", "purpose": "study", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-1", "cafeId": "corner", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-2", "cafeId": "quarry", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}, {"id": "preset-3", "cafeId": "bean", "purpose": "grab", "at": null, "drink": null, "wouldReturn": null}]
     },
     "empty": {
       "label": "Brand-new user",

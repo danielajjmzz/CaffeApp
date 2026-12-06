@@ -47,6 +47,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - Why: with only 1–4 cafés, a "10.0" means nothing. This came out of our earlier discussion of Beli's cold-start problem.
 
 ### 3. Habit detection (requirement 6)
+- **Visits are records** (Dec 5): `{ id, cafeId, purpose, at, drink, wouldReturn }`, oldest first. Saves from before that stored only the purpose string; those upgrade automatically on load.
 - `habitPurpose()`: if your last 3 visits were all for one purpose, the "What was this visit for?" question is replaced by a colored note: **"Adding to Grab-and-go. Your last 3 visits were all grab-and-go, so we skipped the question." [Change]**.
 - **Change** brings the three-option picker back with your usual purpose pre-selected. You can also change purpose mid-comparison with the purpose pill at the top of the compare screen.
 - Ranking a café for a second purpose doesn't count as a new visit (`commit(s, countsAsVisit=false)`), so it can't create a false habit.

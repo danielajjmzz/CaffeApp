@@ -35,11 +35,22 @@
 
   let state = null;
 
+  // A visit is a record, oldest first: { id, cafeId, purpose, at, drink, wouldReturn }.
+  // Older saves stored just the purpose string; upgrade those in place.
+  const upgradeVisit = (v, i) => (typeof v === 'string'
+    ? { id: 'old' + i, cafeId: null, purpose: v, at: null, drink: null, wouldReturn: null }
+    : { drink: null, wouldReturn: null, at: null, cafeId: null, ...v, id: v.id || 'old' + i });
+  const newVisitId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
   const Store = {
     load() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && saved.v === 1 && saved.lists) { state = { recent: [], alwaysAsk: false, tipSeen: false, ...saved }; return; }
+        if (saved && saved.v === 1 && saved.lists) {
+          state = { recent: [], alwaysAsk: false, tipSeen: false, ...saved };
+          state.visits = (state.visits || []).map(upgradeVisit);
+          return;
+        }
       } catch (e) { /* private mode or blocked storage: start from the preset */ }
       Store.reset('standard');
     },
@@ -48,7 +59,7 @@
     },
     reset(presetKey) {
       const preset = DATA.presets[presetKey] || DATA.presets.standard;
-      state = { v: 1, preset: presetKey, lists: structuredClone(preset.lists), visits: structuredClone(preset.visits), lastRanked: null,
+      state = { v: 1, preset: presetKey, lists: structuredClone(preset.lists), visits: preset.visits.map(upgradeVisit), lastRanked: null,
         recent: [], alwaysAsk: false, tipSeen: false };
       Store.save();
     },
@@ -81,7 +92,7 @@
     habitPurpose() {
       if (state.alwaysAsk) return null;   // user switched auto-filing off on the Me screen
       const tail = state.visits.slice(-HABIT_RUN);
-      return tail.length === HABIT_RUN && tail.every((p) => p === tail[0]) ? tail[0] : null;
+      return tail.length === HABIT_RUN && tail.every((v) => v.purpose === tail[0].purpose) ? tail[0].purpose : null;
     },
 
     // A ranking session compares only against cafés already in the SAME
@@ -117,7 +128,7 @@
       list.splice(s.insertAt, 0, { cafeId: s.cafeId, feel: s.feel });
       const before = Store.list(s.purpose).length;
       state.lists[s.purpose] = list;
-      if (countsAsVisit) state.visits.push(s.purpose);
+      if (countsAsVisit) state.visits.push({ id: newVisitId(), cafeId: s.cafeId, purpose: s.purpose, at: Date.now(), drink: null, wouldReturn: null });
       state.lastRanked = { cafeId: s.cafeId, purpose: s.purpose, at: Date.now() };
       state.recent = [s.cafeId, ...state.recent.filter((id) => id !== s.cafeId)].slice(0, 12);
       Store.save();
@@ -479,7 +490,10 @@
         </button>`).join('')}</div>
       <div class="card">
         <div class="card-head"><h2>Recent visits</h2></div>
-        ${recent.length ? `<div class="chips">${recent.map((p) => `<span class="chip"><span class="dot ${p}"></span>${P[p].label}</span>`).join('')}</div>`
+        ${recent.length ? `<div class="chips">${recent.map((v) => {
+            const c = v.cafeId && Store.cafe(v.cafeId);
+            return `<span class="chip">${ICON.purpose(v.purpose)}${P[v.purpose].label}${c ? ` · ${esc(c.name)}` : ''}</span>`;
+          }).join('')}</div>`
           : '<p class="muted small">No visits yet.</p>'}
         ${habit ? `<p class="small muted">Your last ${num(HABIT_RUN)} visits were all ${P[habit].label.toLowerCase()}, so new visits go straight to that list. You can change it each time.</p>` : ''}
         <button class="switch" role="switch" aria-checked="${state.alwaysAsk}" data-act="toggle-ask">

@@ -53,6 +53,7 @@ def rank(pg, cafe_id, purpose=None, feel='liked', answers=('new',)):
         shown.append(pg.inner_text('.vcard:not(.mine) .vcard-name'))
         tap(f'[data-act=answer][data-a={answers[min(i, len(answers) - 1)]}]')
         i += 1
+    pg.wait_for_selector('.sheet', state='detached')   # old banner may still sit behind the sheet
     pg.wait_for_selector('.placed')
     return shown, tap.n
 
@@ -134,7 +135,7 @@ with sync_playwright() as p:
     pg.click('[data-act=pick-feel][data-f=fine]')
     while pg.query_selector('[data-act=answer][data-a=tie]'):
         pg.click('[data-act=answer][data-a=tie]')
-    pg.wait_for_selector('.placed')
+    pg.wait_for_selector('.placed.social')
     check('Optional second purpose ranked from the banner', 'for hanging out' in pg.inner_text('.placed'))
     check('…and Willow is now also in Social', 'Willow Library Café' in list_names(pg, 'social'))
 
@@ -201,7 +202,7 @@ with sync_playwright() as p:
     pg.click('[data-act=pick-feel][data-f=liked]')
     while pg.query_selector('[data-act=answer][data-a=new]'):
         pg.click('[data-act=answer][data-a=new]')
-    pg.wait_for_selector('.placed')
+    pg.wait_for_selector('.placed.grab')
     check('[B] Move: Little Lark now in Grab-and-go', 'Little Lark' in list_names(pg, 'grab'))
     check('[B] …and no longer in Social', 'Little Lark' not in list_names(pg, 'social'))
     pg.goto(URL + '#cafe-lark')

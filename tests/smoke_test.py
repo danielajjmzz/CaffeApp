@@ -14,6 +14,8 @@ from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 STORAGE_KEY = 'cafeRank.v2'   # must match app.js
+import base64
+TILE_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')   # 1×1 gray PNG
 results = []
 
 
@@ -62,6 +64,11 @@ def rank(pg, cafe_id, purpose=None, feel='liked', answers=('new',)):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     pg = browser.new_page(viewport={'width': 390, 'height': 844})
+    # Answer OpenStreetMap tile requests locally: tests must not load OSM's
+    # volunteer-run tile servers (tile usage policy), and must not need network.
+    pg.route('https://tile.openstreetmap.org/**', lambda r: r.fulfill(status=200, content_type='image/png', body=TILE_PNG))
+    requests = []
+    pg.on('request', lambda r: requests.append(r.url))
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
 
@@ -285,50 +292,60 @@ with sync_playwright() as p:
     pg.click('[data-act=undo-toast]')
     check('[B] Undo in the toast puts it back', 'Bueno Days' in list_names(pg, 'grab'))
 
-    # [P5] maps: no key in the repo, so the fallback shows and every other path still works
-    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('.scores3')
-    check('[P5] Café profile: map fallback text shows without a key', pg.is_visible('#map-cafe-fallback')
-          and 'The map did not load here. The address below still works.' in pg.inner_text('#map-cafe-fallback') and not pg.is_visible('#map-cafe'))
-    check('[P5] Café profile: address and Google Maps link still there', pg.is_visible('.maps-link') and 'Chicago, IL' in pg.inner_text('#view'))
-    pg.goto(URL + '#explore-study'); pg.wait_for_selector('.ptabs')
-    check('[P5] Explore: fallback (no "tap a pin" caption) without a key, list still works',
-          pg.is_visible('#map-explore-fallback') and not pg.is_visible('#map-explore-caption') and len(pg.query_selector_all('[data-act=open-cafe]')) == 12)
-    # a key that can't load (script blocked) must also fall back, never leave an empty box
+    # [P5] maps: Leaflet + OpenStreetMap, no key. Tiles are answered locally by
+    # the test (see TILE_PNG), so the test never loads OpenStreetMap's servers.
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#map-cafe .leaflet-interactive')
+    check('[P5] Café profile: Leaflet map with one pin, fallback hidden',
+          len(pg.query_selector_all('#map-cafe .leaflet-interactive')) == 1 and not pg.is_visible('#map-cafe-fallback'))
+    pg.click('#map-cafe .leaflet-interactive', force=True); pg.wait_for_selector('#map-cafe .map-popup')
+    check('[P5] Tapping the café pin shows its name and address', '628 W Webster Ave' in pg.inner_text('#map-cafe .map-popup'))
+    attribution = pg.inner_text('#map-cafe .leaflet-control-attribution')
+    check('[P5] OpenStreetMap attribution is visible and links to the copyright page',
+          'OpenStreetMap' in attribution and pg.get_attribute('#map-cafe .leaflet-control-attribution a[href*="openstreetmap.org/copyright"]', 'href') is not None, attribution)
+    check('[P5] Café profile: address and outside map link still there', pg.is_visible('.maps-link') and 'Chicago, IL' in pg.inner_text('#view'))
+    z = pg.eval_on_selector('#map-cafe .leaflet-control-zoom-in', 'a => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }')
+    check('[P5] Zoom buttons are 44×44', z == [44, 44], str(z))
+    pg.goto(URL + '#explore-study'); pg.wait_for_selector('#map-explore .leaflet-interactive')
+    check('[P5] Explore map: one pin per café', len(pg.query_selector_all('#map-explore .leaflet-interactive')) == 12)
+    check('[P5] Caption explains the pins', '12 cafés on the map. Tap a pin to see the café.' in pg.inner_text('#map-explore-caption'))
+    opened = None
+    for i in range(12):   # find Good Ambler's pin by opening each popup in turn
+        pg.locator('#map-explore .leaflet-interactive').nth(i).dispatch_event('click')
+        # the newest popup is last (the previous one may still be fading out)
+        text = pg.evaluate("() => { const all = document.querySelectorAll('#map-explore .map-popup'); return all.length ? all[all.length - 1].innerText : '' }")
+        if 'Good Ambler' in text:
+            opened = text; break
+    check('[P5] A pin shows the café\'s info with an "Open café" link', opened and 'Fulton Market' in opened and 'Open café' in opened, str(opened))
+    pg.locator('#map-explore .map-popup a').last.click()
+    pg.wait_for_function("() => location.hash === '#cafe-good-ambler' && document.querySelector('#view h1')?.textContent === 'Good Ambler'", timeout=5000)
+    check('[P5] "Open café" in the popup opens that café', 'Good Ambler' in pg.inner_text('h1'))
+    # the map is reused across re-renders, so tiles aren't requested again (OSM tile usage policy)
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#map-cafe .leaflet-interactive'); pg.wait_for_timeout(400)
+    pg.evaluate("() => { document.getElementById('map-cafe').__marker = 'same'; }")
+    tiles_before = len([u for u in requests if 'tile.openstreetmap.org' in u])
+    pg.click('.action-row [data-act=toggle-save]')                       # re-renders the whole café page
+    pg.click('[data-act=busy-step][data-dir="-1"]'); pg.wait_for_timeout(400)
+    tiles_after = len([u for u in requests if 'tile.openstreetmap.org' in u])
+    check('[P5] Re-rendering the page reuses the same map (no new tile requests)',
+          pg.evaluate("() => document.getElementById('map-cafe').__marker") == 'same' and tiles_after == tiles_before, f'{tiles_before} → {tiles_after} tile requests')
+    pg.click('.action-row [data-act=toggle-save]')                       # undo the save for later checks
+    # the map stays under the tab bar and the rank sheet
+    pg.evaluate("() => document.getElementById('map-cafe').scrollIntoView({ block: 'end' })"); pg.evaluate("() => window.scrollBy(0, 120)")
+    on_top = pg.evaluate("() => { const t = document.querySelector('.tabbar').getBoundingClientRect(); return document.elementFromPoint(t.left + 10, t.top + 10).closest('.tabbar') !== null }")
+    check('[P5] Map never covers the tab bar', on_top)
+    check('[P5] No Google Maps requests anywhere', not [u for u in requests if 'maps.googleapis' in u or 'maps.google' in u], str([u for u in requests if 'google' in u and 'fonts' not in u][:3]))
+    check('[P5] No API key file is loaded', not [u for u in requests if u.endswith('config.js')])
+    # if tiles can't load (offline, blocked), the map hides and the fallback shows
     ctx2 = browser.new_context(viewport={'width': 390, 'height': 844})
     p2 = ctx2.new_page()
-    p2.route('**/config.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body="window.MAPS_KEY = 'test-key';"))
-    p2.route('https://maps.googleapis.com/**', lambda r: r.abort())
-    p2.goto(URL + '#cafe-paper-tiger'); p2.wait_for_selector('#map-cafe-fallback:not([hidden])', timeout=8000)
-    check('[P5] With a key whose script fails, the map hides and the fallback shows', p2.is_visible('#map-cafe-fallback') and not p2.is_visible('#map-cafe'))
+    p2.route('https://tile.openstreetmap.org/**', lambda r: r.abort())
+    p2.goto(URL + '#cafe-paper-tiger'); p2.wait_for_selector('#map-cafe-fallback:not([hidden])', timeout=12000)
+    check('[P5] When tiles fail, the map hides and the fallback text shows', p2.is_visible('#map-cafe-fallback')
+          and 'The map did not load here. The address below still works.' in p2.inner_text('#map-cafe-fallback') and not p2.is_visible('#map-cafe'))
+    p2.goto(URL + '#explore-study'); p2.wait_for_selector('#map-explore-fallback:not([hidden])', timeout=12000)
+    check('[P5] Explore falls back too (no "tap a pin" caption), list still works',
+          not p2.is_visible('#map-explore-caption') and len(p2.query_selector_all('[data-act=open-cafe]')) == 12)
     ctx2.close()
-    # with a working key: a stand-in Maps script checks our pins, fitBounds, styling and pin taps (no real tiles)
-    FAKE_MAPS = """
-      window.__pins = [];
-      window.google = { maps: {
-        SymbolPath: { CIRCLE: 0 },
-        Map: function (el, opts) { el.dataset.mapped = '1'; window.__mapOpts = opts;
-          this.setCenter = () => {}; this.setZoom = (z) => { el.dataset.zoom = z; }; this.fitBounds = () => { el.dataset.fit = '1'; }; },
-        LatLngBounds: function () { this.extend = () => {}; this.getCenter = () => ({}); },
-        Marker: function (o) { this.o = o; this.l = {}; window.__pins.push(this);
-          this.addListener = (e, f) => { this.l[e] = f; }; this.getPosition = () => o.position; }
-      } };
-      window[new URL(document.currentScript.src).searchParams.get('callback')]();
-    """
-    ctx3 = browser.new_context(viewport={'width': 390, 'height': 844})
-    p3 = ctx3.new_page()
-    p3.route('**/config.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body="window.MAPS_KEY = 'test-key';"))
-    p3.route('https://maps.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/javascript', body=FAKE_MAPS))
-    p3.goto(URL + '#explore-study'); p3.wait_for_selector('#map-explore[data-mapped]', timeout=8000)
-    pins = p3.evaluate("() => window.__pins.map(p => p.o.title)")
-    opts = p3.evaluate("() => JSON.stringify(window.__mapOpts.styles)")
-    check('[P5] Explore map: one pin per café, fitted to all of them', len(pins) == 12 and p3.get_attribute('#map-explore', 'data-fit') == '1', f'{len(pins)} pins')
-    check('[P5] Map style is grayscale with POIs and transit hidden, colors from tokens',
-          '"saturation":-100' in opts and '"featureType":"poi"' in opts and '"featureType":"transit"' in opts and '#d9e2d2' in opts.lower(), opts[:120])
-    check('[P5] Fallback stays hidden when the map loads; caption shows', not p3.is_visible('#map-explore-fallback') and '12 cafés on the map. Tap a pin to open it.' in p3.inner_text('#map-explore-caption'))
-    p3.evaluate("() => window.__pins.find(p => p.o.title === 'Good Ambler').l.click()")
-    p3.wait_for_selector('#map-cafe[data-mapped]', timeout=8000)
-    check('[P5] Tapping a pin opens that café, which shows its own one-pin map', 'Good Ambler' in p3.inner_text('h1') and p3.evaluate("() => window.__pins.length") == 13)
-    ctx3.close()
 
     # [P6] Explore search: name or area, map + list follow it, no-match state
     pg.goto(URL + '#explore-study'); pg.wait_for_selector('#explore-q')

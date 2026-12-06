@@ -158,3 +158,14 @@ New UI was added: the just-placed banner, the move/remove menu, the "Always ask"
   - axe-core: 0 violations on 17 screens/states.
   - Targets: two were under 44 px and are fixed. The "All" chip was 42 px and a short café link ("Froth") was 38 px wide, so chips and event café links now have a 44 px minimum width.
   - Focus: 0 focus stops without a visible ring, and 0 background controls reachable while a sheet is open.
+
+---
+
+## Follow-up: maps switched to Leaflet + OpenStreetMap (Dec 5)
+- **Map regions:** each map is still a labelled `role="region"`. Leaflet makes the map container focusable, so keyboard users can **Tab to the map, pan with the arrow keys and zoom with + / −**. It shows the app's 3 px focus ring.
+- **Scrolling:** scroll-wheel zoom is off, so scrolling the page never gets stuck inside the map.
+- **Controls:** zoom buttons are restyled to **44 × 44** with the Moss outline (4.30:1). The popup close button is 44 × 44. The popup's **Open café** link has a 44 px target.
+- **Attribution:** ink on 88 % white, 12.68:1 or better. It's an inline credit line, so its two links are text-height (about 15 px). They're inline links, which WCAG 2.5.8 exempts, and making them 44 px would cover the map.
+- **Pins:** ink circles with a white edge on grayscale tiles, so they aren't shown by hue. They're about 21 px across, smaller than 44 px; like before, pins are a **pointer shortcut**, and the café list is the keyboard and screen-reader path.
+- **Reduced motion:** Leaflet's zoom and fade animations are turned off, and the global reduced-motion rule sets any remaining transitions to 0 s.
+- **axe-core** on the live Explore map and the café map with its popup open: 0 violations.

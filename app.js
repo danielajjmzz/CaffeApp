@@ -309,41 +309,26 @@
     toastTimer = setTimeout(() => { $toast.innerHTML = ''; toastUndo = null; }, toastUndo ? 6000 : 2600);
   }
 
-  // ---------- Google Maps (optional; needs window.MAPS_KEY from config.js) ----------
+  // ---------- Map: Leaflet + OpenStreetMap (free; no key, no account, no billing) ----------
+  // Leaflet is vendored in vendor/leaflet/. Tiles come from OpenStreetMap's
+  // volunteer-run servers, so we follow their tile usage policy: the standard
+  // tile URL, visible attribution, the browser's normal Referer, no prefetching,
+  // no bulk downloads, no retina tile doubling, and maps are KEPT between
+  // re-renders instead of being rebuilt (which would request the tiles again).
   // The map is never the only way to reach a café: the list, the address and
-  // the "Open in Google Maps" link always work, with or without a key.
-  let mapsPromise = null;
-  let mapsAuthFailed = false;
-  function loadMaps() {
-    if (!window.MAPS_KEY) return Promise.reject(new Error('No Maps key'));
-    if (mapsPromise) return mapsPromise;   // load the script once; re-renders reuse it
-    mapsPromise = new Promise((resolve, reject) => {
-      window.__cafeMapsReady = () => resolve(window.google.maps);
-      window.gm_authFailure = () => { mapsAuthFailed = true; document.querySelectorAll('.map').forEach((el) => showMapFallback(el.id)); };
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(window.MAPS_KEY)}&loading=async&callback=__cafeMapsReady`;
-      script.async = true;
-      script.onerror = () => reject(new Error('Maps script failed'));
-      document.head.appendChild(script);
-    });
-    return mapsPromise;
-  }
+  // the outside map link always work, with or without tiles.
+  const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+  const TILE_TIMEOUT_MS = 10000;   // no tile at all after this long → show the fallback text
 
-  // Map colors come from the CSS tokens (the Maps API needs plain color strings)
+  // Pin colors come from the CSS tokens (Leaflet needs plain color strings)
   const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const mapStyles = () => [
-    { stylers: [{ saturation: -100 }] },
-    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-    { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-    { featureType: 'water', stylers: [{ color: token('--mist') }] },
-    { elementType: 'labels.text.fill', stylers: [{ color: token('--olive') }] }
-  ];
+  const mapsAvailable = () => !!window.L;   // false if vendor/leaflet/leaflet.js didn't load
 
-  // Container + hidden fallback; the map itself is created after render.
+  // Container + hidden fallback; the map itself is attached after render.
   // caption: optional line that only makes sense when the map shows ("Tap a pin…")
   function mapBlock(id, label, fallbackText, caption) {
-    const on = !!window.MAPS_KEY;
+    const on = mapsAvailable() && !(liveMaps[id] && liveMaps[id].failed);
     return `<div class="map-wrap">
       <div class="map" id="${id}" role="region" aria-label="${esc(label)}"${on ? '' : ' hidden'}></div>
       ${caption ? `<p class="small muted" id="${id}-caption"${on ? '' : ' hidden'}>${numify(caption)}</p>` : ''}
@@ -355,26 +340,60 @@
     const fb = document.getElementById(id + '-fallback');
     if (fb) fb.hidden = false;
   }
-  // Pins are a pointer shortcut only; the café list is the accessible path.
+
+  // One live Leaflet map per slot ('map-explore', 'map-cafe'), reused across renders.
+  const liveMaps = {};
+
+  function pinPopup(c, many) {
+    return `<div class="map-popup"><strong>${esc(c.name)}</strong><span class="small muted">${esc(c.area)}</span>
+      ${many ? `<a class="link-btn" href="#cafe-${c.id}">Open café</a>` : `<span class="small">${numify(c.address)}</span>`}</div>`;
+  }
+
+  function setPins(m, cafes) {
+    m.pins.clearLayers();
+    const points = cafes.map((c) => {
+      L.circleMarker([c.lat, c.lng], { radius: 9, weight: 3, color: token('--white'), fillColor: token('--ink'), fillOpacity: 1 })
+        .bindPopup(pinPopup(c, cafes.length > 1), { autoPanPadding: [16, 16] })
+        .addTo(m.pins);
+      return [c.lat, c.lng];
+    });
+    if (points.length === 1) m.map.setView(points[0], 16);
+    else if (points.length) m.map.fitBounds(points, { padding: [24, 24] });
+    m.key = cafes.map((c) => c.id).join(',');
+  }
+
+  // Pins are a pointer shortcut; the café list is the keyboard and screen-reader path.
   function mountMap(id, cafes) {
-    if (!window.MAPS_KEY) return;
-    loadMaps().then((maps) => {
-      const el = document.getElementById(id);
-      if (!el) return;                       // screen changed before the script arrived
-      if (mapsAuthFailed) { showMapFallback(id); return; }
-      const map = new maps.Map(el, { styles: mapStyles(), disableDefaultUI: true, zoomControl: true, clickableIcons: false, keyboardShortcuts: false });
-      const bounds = new maps.LatLngBounds();
-      cafes.forEach((c) => {
-        const marker = new maps.Marker({
-          map, position: { lat: c.lat, lng: c.lng }, title: c.name,
-          icon: { path: maps.SymbolPath.CIRCLE, scale: 8, fillColor: token('--ink'), fillOpacity: 1, strokeColor: token('--white'), strokeWeight: 2 }
-        });
-        marker.addListener('click', () => go('#cafe-' + c.id));
-        bounds.extend(marker.getPosition());
-      });
-      if (cafes.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(15); }
-      else if (cafes.length) map.fitBounds(bounds);
-    }).catch(() => showMapFallback(id));
+    const slot = document.getElementById(id);
+    if (!slot || !mapsAvailable()) return;
+    let m = liveMaps[id];
+    if (m) {                                  // reuse: keeps loaded tiles, no new requests
+      if (m.failed) return;
+      m.el.setAttribute('aria-label', slot.getAttribute('aria-label'));
+      slot.replaceWith(m.el);
+      m.map.closePopup();
+      m.map.invalidateSize();
+      if (m.key !== cafes.map((c) => c.id).join(',')) setPins(m, cafes);
+      return;
+    }
+    const still = reducedMotion();
+    const map = L.map(slot, {
+      scrollWheelZoom: false,                 // scrolling the page never gets stuck on the map
+      zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still
+    });
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>');
+    const tiles = L.tileLayer(OSM_TILES, { maxZoom: 19, attribution: OSM_ATTRIBUTION, detectRetina: false }).addTo(map);
+    m = liveMaps[id] = { el: slot, map, pins: L.layerGroup().addTo(map), key: '', loaded: false, failed: false };
+    const fail = () => {
+      if (m.loaded || m.failed) return;
+      m.failed = true;
+      showMapFallback(id);
+    };
+    let errors = 0;
+    tiles.on('tileload', () => { m.loaded = true; });
+    tiles.on('tileerror', () => { errors += 1; if (errors >= 4) fail(); });   // offline, blocked or refused
+    setTimeout(fail, TILE_TIMEOUT_MS);
+    setPins(m, cafes);
   }
 
   // =====================================================================
@@ -651,7 +670,7 @@
       <p class="label" id="going-label">Show me the best for…</p>
       <div class="ptabs" role="group" aria-labelledby="going-label">${purposeTabs(p, 'press')}</div>
       ${shown.length ? mapBlock('map-explore', `Map of ${shown.length} cafés. Use the list below to open a café.`, 'The map did not load here. The café list below still works.',
-        `${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a pin to open it.`) : ''}
+        `${shown.length} ${shown.length === 1 ? 'café' : 'cafés'} on the map. Tap a pin to see the café.`) : ''}
       <h2>Best ${P[p].for} · friends</h2>
       ${list}
       <section class="card" aria-labelledby="coming-title">

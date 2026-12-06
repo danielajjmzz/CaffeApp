@@ -16,7 +16,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 | 6 | **Floor plans** | `data.json` → `floorPlans` | Three hard-coded layouts (long, square, kiosk) shared across cafés, labelled "Sample layout" on screen. (The made-up "owner updated Nov 12" dates were deleted in the HCI review.) | An owner-side editor to place tables, outlets and restroom, stored per café. |
 | 7 | **Database** | `app.js` §2 Store → `load()` / `save()` | `localStorage` (key `cafeRank.v1`). Data lives on one phone/browser only. Falls back to memory if storage is blocked. | Backend + sync. |
 | 8 | **Login** | none | No login. The user is hard-coded as "Daniela J." on the Me screen. | Auth. |
-| 9 | **Maps / location** | `config.js`, `loadMaps()` / `mountMap()` in `app.js` | Real café locations on a grayscale Google Map (Explore: all 12 pins; café page: one pin), **only if a Maps key is added to `config.js`** (empty in the repo). Without one: fallback text + address + **Open in Google Maps** link. The tests use a stand-in Maps script, not real tiles. No GPS, no "near me", no distances. | A restricted API key; location permission + distance sorting. |
+| 9 | **Maps / location** | `mountMap()` in `app.js`, `vendor/leaflet/` | Real café locations on a grayscale **Leaflet + OpenStreetMap** map (Explore: every café matching the search; café page: one pin). Free: no key, account or billing. Tiles come from OSM's volunteer servers under their usage policy, which is fine for a demo but not for heavy traffic. If tiles fail: fallback text + address + **Open in Google Maps** (a plain link, no API). No GPS, no "near me", no distances. | Self-hosted tiles (or a tile host with known free limits) if usage grows; location permission + distance sorting. |
 | 10 | **Starting state** | `data.json` → `presets` | The app opens with pre-ranked lists so the demo starts mid-use (Study list at 4/5 to show the score unlock). | A real user starts empty (the *Brand-new user* preset shows this). |
 | 11 | **Hidden demo menu** | `openDemoMenu()` in `app.js` | Tap the avatar on **Me** 5× (or open `…/#demo`) → reset to *Standard demo*, *Habit demo* or *Brand-new user*. Used for re-recording the walkthrough. | Removed in a real app. |
 | 12 | **Feed tab** | `index.html` tab bar | Left out (the hi-fi has Feed). Not part of the graded core flow. | Friends' activity feed. |
@@ -25,7 +25,7 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 | 15 | **Skip edge case** | `pickPivot()` in `app.js` | If you skip every café you could be compared with, the new café goes to the top of its "liked / fine / didn't like" group instead of asking more. | Possibly a "rank later" queue. |
 | 16 | **Fonts** | `index.html` | Loaded from Google Fonts at runtime. Offline, the app falls back to Georgia / system sans. | Self-host the font files. |
 | 17 | **Data loading** | `app.js` §1 Boot | All demo data is one static `data.json` fetched at start. The app must be served over http (GitHub Pages or `python3 -m http.server`); double-clicking `index.html` no longer works. | API calls per screen. |
-| 18 | **Tests** | `tests/` | The smoke test drives the real UI in a headless browser but depends on the seeded demo data (e.g. "Study starts with 4 cafés"). 100 checks after the Dec 5 round. | Test fixtures kept separate from demo data. |
+| 18 | **Tests** | `tests/` | The smoke test drives the real UI in a headless browser but depends on the seeded demo data (e.g. "Study starts with 4 cafés"). 107 checks after the Dec 5 round. Map tiles are served by the test itself. | Test fixtures kept separate from demo data. |
 | 19 | **"Sample data" labels** | `sampleTag()` in `app.js` | Every screen that shows `data.json` content says so (Sample data / friends / layout). | Remove once the data is real. |
 | 20 | **Add a café** | picker, no-match state | Not built: the empty search says "In the real app you could add a new one here." | An add-café form. |
 | 21 | **Café facts** | `data.json` → `noise`, `wait`; `planCounts()` | Noise level and typical wait are made up per café (Sample). Outlets and seats are counted from the sample floor plan by `planCounts()`, so the facts strip, comparison cards and plan legend always agree. | Owner-entered facts or check-in reports. |
@@ -121,6 +121,16 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 - An **Events** screen (`#events`, filters as `#events-music` etc.) with filter chips. Each event shows its date and time, title, kind (icon + label, never color alone), the café (a link to its page) and a short blurb. Explore stays the active tab there.
 - **Coming up** on Explore shows the next 3 events plus a link to all of them. Each café page has an **Events here** card ("Nothing announced here yet." when empty). All of it is labelled Sample.
 
+### 10f. Maps switched to Leaflet + OpenStreetMap (Dec 5)
+- **Why:** no API key, no Google Cloud account and no billing risk. Leaflet 1.9.4 is vendored and checked against its published integrity hashes. Tiles come from OpenStreetMap.
+- **Tile usage policy:**
+  - Attribution is always visible.
+  - Standard tile URL, no prefetching or bulk downloads, no retina doubling.
+  - **Maps are reused across re-renders:** saving a café or stepping through busy hours redraws the page but requests 0 new tiles (19 → 19 in the test).
+  - Tests never hit OSM's servers.
+- **Look:** grayscale tiles (like the old saturation −100 style), ink pins with a white edge, 44 px zoom buttons, popups in the app's fonts and borders. The map stays under the tab bar and the rank sheet.
+- **Pin tap:** now opens a popup with the café's name, area and an **Open café** link, instead of jumping straight to the café, so you can see which café a pin is before leaving the map.
+
 ### 11. HCI review fixes (Dec 4)
 17 issues from a review against Nielsen's heuristics and our findings, all fixed. The table is in **`HCI_REVIEW.md`**. Highlights:
 - **Fewer taps (F1):** no result screen. Ranking ends on the list with a "just placed" banner (Undo, scores-unlocked note, optional second purpose). A typical visit went from 6–8 taps to 5–6.
@@ -151,6 +161,6 @@ A running log of (a) everything faked or hard-coded in the prototype and (b) whe
 2. **Rank** → *Good Ambler* (under "New to you") → **Study** → **I liked it** → 1–2 "Which was better for studying?" taps. Point out the deciding fact on each card ("4 outlets · quiet").
 3. You land back on the list: "**Good Ambler is #1 for studying · Scores unlocked for Study**". Scores appear. Open **Add your drink (optional)** → *Matcha latte* → Would return? **Yes**.
 4. In the banner tap **Social** (optional) → **It was fine** → **Too close to call** → you land on the Social list.
-5. **Explore** → search "lincoln" → **Paper Tiger Cafe**. Show the real address and Open in Google Maps, Events here, Friends' take (*Friends split* on Social), a busy hour with its advice, At a glance and the floor plan. Tap **Save**.
+5. **Explore** → tap a pin on the map, then search "lincoln" → **Paper Tiger Cafe**. Show the map, the real address and Open in Google Maps, Events here, Friends' take (*Friends split* on Social), a busy hour with its advice, At a glance and the floor plan. Tap **Save**.
 6. **Lists → Saved** shows it. Then Explore → **Coming up** → *See all events* → filter **Live music**.
 7. **Me** → recent visits show the drink. Tap the avatar 5× → **Habit demo** → **Rank** → any café: the purpose question is skipped ("Adding to Grab-and-go… Change").

@@ -531,11 +531,25 @@ h3 { font-size: var(--fs-h3); }
 .vcard-meta .vcard-fact { color: var(--color-text); font-weight: var(--weight-medium); }
 .busy-advice { font-weight: var(--weight-medium); }
 
-/* Google Maps (optional) */
-.map-wrap { display: flex; flex-direction: column; }
-.map { height: var(--map-h); border-radius: var(--radius-card); border: var(--line) solid var(--color-border); overflow: hidden; background: var(--color-fill-subtle); }
+/* Map: Leaflet + OpenStreetMap. Leaflet creates the .leaflet-* elements at runtime;
+   these rules restyle them to the mood board (grayscale tiles, ink pins, 44px controls). */
+.map-wrap { display: flex; flex-direction: column; gap: var(--space-xs); }
+.map { height: var(--map-h); border-radius: var(--radius-card); border: var(--line) solid var(--color-border); overflow: hidden; background: var(--color-fill-subtle); font-family: var(--font-body); z-index: 0; }
 .stack-sm .map { height: var(--map-h-small); margin: var(--space-xs) 0; }
 .map-fallback { padding: var(--space-2xs) 0; }
+.map .leaflet-tile-pane { filter: grayscale(1); }   /* like the old saturation -100 style: only the pins stand out */
+.map .leaflet-bar { border: var(--line) solid var(--color-control-border); border-radius: var(--radius-tab); box-shadow: none; }
+.map .leaflet-bar a { width: var(--tap); height: var(--tap); line-height: var(--tap); font-size: var(--fs-h2); color: var(--color-text); background: var(--color-page); }
+.map .leaflet-bar a:first-child { border-top-left-radius: var(--radius-tab); border-top-right-radius: var(--radius-tab); }
+.map .leaflet-bar a:last-child { border-bottom-left-radius: var(--radius-tab); border-bottom-right-radius: var(--radius-tab); }
+.map .leaflet-control-attribution { font-size: var(--fs-label); color: var(--color-text); background: var(--color-badge-on-fill); padding: 0 var(--space-2xs); }
+.map .leaflet-control-attribution a { color: var(--color-text); text-decoration: underline; }
+.map .leaflet-popup-content-wrapper { border-radius: var(--radius-md); box-shadow: none; border: var(--line) solid var(--color-control-border); }
+.map .leaflet-popup-tip { box-shadow: none; border: var(--line) solid var(--color-control-border); }
+.map .leaflet-popup-content { margin: var(--space-md) var(--space-lg); font-size: var(--fs-body); line-height: var(--lh-body); }
+.map a.leaflet-popup-close-button { width: var(--tap); height: var(--tap); font-size: var(--fs-h2); line-height: var(--tap); color: var(--color-text); }
+.map-popup { display: flex; flex-direction: column; gap: var(--space-3xs); padding-right: var(--space-xl); }
+.map-popup .link-btn { align-self: flex-start; color: var(--color-text); }
 
 /* Drink + would return (inside the just-placed banner) */
 .drink-details summary { color: inherit; }

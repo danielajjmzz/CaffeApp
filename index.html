@@ -2,8 +2,9 @@
 <!-- =====================================================================
      index.html: the app shell. Loads fonts + styles.css, holds the screen
      container, the bottom tab bar, and empty slots that app.js fills
-     (rank-flow sheet, demo menu, toast). All content is rendered by app.js;
-     config.js (loaded first) holds the optional Google Maps key.
+     (rank-flow sheet, demo menu, toast). All content is rendered by app.js.
+     Maps use Leaflet (vendored in vendor/leaflet/) with OpenStreetMap tiles:
+     free, no API key.
      from data.json. Needs to be served over http (GitHub Pages or
      `python3 -m http.server`), because app.js fetches data.json.
      ===================================================================== -->
@@ -16,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">   <!-- before styles.css, so our overrides win -->
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -40,7 +42,7 @@
 <!-- screen-reader announcements (café placed, scores unlocked, busy hour) -->
 <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
 
-<script src="config.js"></script>   <!-- Google Maps key (empty by default) -->
+<script src="vendor/leaflet/leaflet.js"></script>   <!-- Leaflet 1.9.4, maps -->
 <script src="app.js"></script>
 </body>
 </html>

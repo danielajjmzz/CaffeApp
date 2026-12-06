@@ -8,11 +8,11 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 | File | Job |
 |------|-----|
 | `index.html` | App shell: fonts, tab bar, empty slots that `app.js` fills |
-| `config.js` | Google Maps key (`window.MAPS_KEY`), **empty by default**. See "Google Maps key" below |
+| `vendor/leaflet/` | [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause), kept in the repo so there's no CDN dependency. See "Map" below |
 | `styles.css` | All styling. Design tokens (colors, fonts, type scale, spacing, sizes) live only in `:root` |
-| `app.js` | All behavior: boot, ranking engine + localStorage, maps loader, screens (Lists, Saved, Explore, Events, café page, Me), rank flow, event handlers |
+| `app.js` | All behavior: boot, ranking engine + localStorage, Leaflet map setup, screens (Lists, Saved, Explore, Events, café page, Me), rank flow, event handlers |
 | `data.json` | 12 **real** Chicago cafés (name, area, address, location, Google place ID) + **sample** usage data: tags, noise, wait, friends' scores, busyness, floor plans, 10 events, demo presets (all labelled "Sample" on screen) |
-| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (100 checks) |
+| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (107 checks) |
 | `tests/check_tokens.py` | Fails on hard-coded colors/sizes outside `:root`, console logs, or dead CSS |
 | `DUCT_TAPE_AND_INVESTMENTS.md` | What's faked vs. where the effort went |
 | `HCI_REVIEW.md` | Nielsen + project-findings review: 17 issues, severity, fix and test for each |
@@ -26,7 +26,7 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 - **Friends' take:** friends' scores per purpose. When friends disagree, the range is the headline, with a dashed tag, never red.
 - **Busy bar with advice:** a typical day, colored and iconed by why people are there, with advice for each hour ("Good focus energy, but seats and outlets go fast").
 - **Floor plan + facts:** outlets, seats and noise ("At a glance"), with a deciding fact on each comparison card.
-- **Map:** real locations on Explore and café pages when a key is added, plus Open in Google Maps on every café.
+- **Map:** an interactive Leaflet + OpenStreetMap map of the real café locations on Explore (follows the search) and on each café page. Tap a pin to see the café; zoom and pan by touch, mouse or keyboard. No API key, account or billing.
 - **Explore search** by café name or area.
 - **Drink + would return:** optional, folded inside the banner. Saved on the visit and shown on Me.
 - **Saved:** save cafés from Explore or a café page; they appear in a Saved tab on Lists.
@@ -46,17 +46,21 @@ python3 -m http.server 8000
 # open http://localhost:8000 (or http://<your-laptop-ip>:8000 on your phone, same Wi-Fi)
 ```
 
-## Google Maps key
-The maps on Explore and each café page are optional. Without a key (the default in this repo), users see **"The map did not load here…"**, and every café still shows its address with an **Open in Google Maps** link. The café list is always there too.
+## Map (Leaflet + OpenStreetMap)
+The maps use **[Leaflet](https://leafletjs.com)** (free, open source) with **[OpenStreetMap](https://www.openstreetmap.org/copyright)** tiles. There's **no API key, no account and no billing**, so nothing needs setting up. Leaflet is vendored in `vendor/leaflet/`.
 
-To turn maps on:
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable **Maps JavaScript API**, then go to **Credentials → Create credentials → API key**.
-2. **Restrict the key before using it**, because `config.js` is public on GitHub Pages:
-   - *Application restrictions* → **Websites (HTTP referrers)**: `https://danielajjmzz.github.io/*` and `http://localhost:*`
-   - *API restrictions* → **Restrict key** → **Maps JavaScript API** only
-3. Put it in `config.js`: `window.MAPS_KEY = 'AIza…';`
+- **Explore** shows every café that matches the search. **Each café page** shows its own pin. Tapping a pin opens a popup with the café's name and area and an **Open café** link (or the address, on a café page).
+- **No mapping service is called besides the tiles.** Café locations are stored in `data.json`, so there's no geocoding or search API.
+- **If tiles can't load** (offline, blocked network), the map hides and says "The map did not load here…". The café list, the address and the **Open in Google Maps** link still work. That link is a plain web link: no API, no key, no cost.
 
-If the key is missing, blocked or rejected (Google calls `gm_authFailure`), the map hides itself and the fallback text shows instead. Never commit a key without the restrictions above.
+**OpenStreetMap tile usage policy.** OSM's tile servers are run by volunteers on donated money. The app follows the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
+- the attribution "© OpenStreetMap contributors" stays visible on every map, linking to the copyright page
+- the standard `https://tile.openstreetmap.org/{z}/{x}/{y}.png` URL, with the browser's normal Referer
+- no prefetching, no bulk or offline downloads, and no retina tile doubling
+- each map is kept and reused when a screen redraws, instead of being rebuilt and re-downloading its tiles
+- the smoke test answers tile requests itself, so running tests never loads OSM's servers
+
+That's fine for a class prototype and demo. If CaffeApp ever got real traffic, the policy asks heavy users to move off the public servers: self-host tiles or use another tile host. Check that host's free-tier limits first, so there are no surprise charges.
 
 ## Deploy to GitHub Pages
 1. This folder is already the `CaffeApp` repo. Commit and push to `main`:
@@ -81,4 +85,4 @@ python3 -m http.server 8000 &
 python3 tests/check_tokens.py
 python3 tests/smoke_test.py http://localhost:8000/
 ```
-Expected: `0 problems` from the token check and **100/100** smoke checks. The smoke test runs without a Maps key: it checks the fallback, and uses a stand-in Maps script to check pins, styling and pin taps, never real map tiles.
+Expected: `0 problems` from the token check and **107/107** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.

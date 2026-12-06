@@ -49,6 +49,8 @@ for attr in re.findall(r'class="([^"]*)"', used_text):
 dynamic = {'study', 'social', 'grab', 'neutral', 'on', 'flash', 'locked', 'unranked', 'mine',
            'ptabs-1', 'ptabs-2', 'has-count', 'thumb-hero', 'thumb-compare', 'icon-md', 'icon-sm', 'icon-muted', 'icon-lg', 'icon'}
 used |= dynamic
+# Leaflet builds its own .leaflet-* elements at runtime; we only restyle them
+used |= {c for c in css_classes if c.startswith('leaflet-')}
 for c in sorted(css_classes - used):
     if not re.search(r'["\'\s]' + re.escape(c) + r'["\'\s]', used_text):
         problems.append(f'styles.css: unused class .{c}')

@@ -38,6 +38,7 @@
   let state = null;
   const DEFAULT_FRIENDS = ['maya', 'jordan', 'priya', 'leo'];   // demo accounts you start out friends with
   const ME = { username: 'demo.student', name: 'Demo student' };   // this device's user (no accounts in the prototype)
+  const ME_USER = { id: 'me', ...ME, area: 'IIT · Bronzeville', bio: 'Ranking every café between class and the Green Line.', drink: 'Matcha latte' };
 
   // A visit is a record, oldest first: { id, cafeId, purpose, at, drink, wouldReturn }.
   // Older saves stored just the purpose string; upgrade those in place.
@@ -55,6 +56,7 @@
           state = { recent: [], alwaysAsk: false, tipSeen: false, saved: [], gameMode: false, notes: {},
             friends: DEFAULT_FRIENDS.slice(), requests: { incoming: ['nia'], outgoing: [] }, ...saved };
           state.visits = (state.visits || []).map(upgradeVisit);
+          Object.values(state.notes).forEach((list) => list.forEach((n) => { n.labels = n.labels || []; n.visibility = n.visibility || 'private'; }));
           return;
         }
       } catch (e) { /* private mode or blocked storage: start from the preset */ }
@@ -163,8 +165,9 @@
     },
 
     // ---------- People (demo accounts; your friends list is real and saved) ----------
-    user: (id) => DATA.users.find((u) => u.id === id),
+    user: (id) => (id === 'me' ? ME_USER : DATA.users.find((u) => u.id === id)),
     relation(id) {
+      if (id === 'me') return 'self';
       if (state.friends.includes(id)) return 'friend';
       if (state.requests.outgoing.includes(id)) return 'outgoing';
       if (state.requests.incoming.includes(id)) return 'incoming';
@@ -201,15 +204,21 @@
     // ---------- Journal: your notes per café ----------
     notes: (cafeId) => (state.notes[cafeId] || []).slice()
       .sort((a, b) => (b.date || ymdOf(b.created)).localeCompare(a.date || ymdOf(a.created)) || b.created - a.created),
-    saveNote(cafeId, { id, text, date }) {
+    // A note: { id, text, date, labels (premade), visibility ('private' | 'public'), created, updated }
+    saveNote(cafeId, { id, text, date, labels = [], visibility = 'private' }) {
       const list = state.notes[cafeId] = state.notes[cafeId] || [];
       const now = Date.now();
       const old = id && list.find((n) => n.id === id);
-      if (old) Object.assign(old, { text, date: date || null, updated: now });
-      else list.push({ id: 'n' + now.toString(36) + Math.random().toString(36).slice(2, 5), text, date: date || null, created: now, updated: null });
+      if (old) Object.assign(old, { text, date: date || null, labels, visibility, updated: now });
+      else list.push({ id: 'n' + now.toString(36) + Math.random().toString(36).slice(2, 5), text, date: date || null, labels, visibility, created: now, updated: null });
       Store.save();
       return old ? old.id : list[list.length - 1].id;
     },
+    setNoteVisibility(cafeId, ids, visibility) {
+      (state.notes[cafeId] || []).forEach((n) => { if (ids.includes(n.id)) n.visibility = visibility; });
+      Store.save();
+    },
+    noteById: (cafeId, id) => (state.notes[cafeId] || []).find((n) => n.id === id),
     deleteNote(cafeId, id) {
       state.notes[cafeId] = (state.notes[cafeId] || []).filter((n) => n.id !== id);
       if (!state.notes[cafeId].length) delete state.notes[cafeId];
@@ -318,6 +327,14 @@
     addUser: svgIcon('<circle cx="10" cy="8" r="4"/><path d="M3 21c1.3-4 4-6 7-6 1.4 0 2.7.4 3.8 1.2"/><path d="M18 14v6M15 17h6"/>'),
     alert:   svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>', 'icon-sm'),
     trash:   svgIcon('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', 'icon-sm'),
+    lock:    svgIcon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 'icon-xs'),
+    people:  svgIcon('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.8-3 3-5 6-5s5.2 2 6 5"/><path d="M15 14.5c2.4 0 4.3 1.6 5 4.5"/>', 'icon-xs'),
+    cup:     svgIcon('<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3v2M12 3v2"/>', 'icon-xs'),
+    chair:   svgIcon('<path d="M7 4h10v8H7z"/><path d="M5 12h14v3H5z"/><path d="M7 15v5M17 15v5"/>', 'icon-xs'),
+    clock:   svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'icon-sm icon-muted'),
+    tag:     svgIcon('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'icon-sm icon-muted'),
+    phone:   svgIcon('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>', 'icon-sm icon-muted'),
+    wifi:    svgIcon('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>', 'icon-sm icon-muted'),
     later:   svgIcon('<path d="M9 5l7 7-7 7"/>', 'icon-md'),
     // purpose icons, so purpose is never shown by color alone: book / two people / to-go cup
     purpose: (p, cls) => svgIcon({
@@ -346,7 +363,9 @@
   // A score on a row: purpose dot + mono number, with a note under it ("friends")
   const scoreBlock = (p, value, sub) => `<span class="row-score"><span class="score-line">${dot(p)}<span class="sr-only">score </span><span class="num">${value}</span></span>${sub ? `<span class="score-sub">${sub}</span>` : ''}</span>`;
   // Section title + muted subtitle, with an optional text link on the right
-  const sectionHead = (id, title, sub, link) => `<div class="section-head"><div><h2 id="${id}">${title}</h2>${sub ? `<p class="section-sub">${sub}</p>` : ''}</div>${link || ''}</div>`;
+  // level 3 for the sub-sections inside the café page's three parts
+  const sectionHead = (id, title, sub, link, level = 2) => `<div class="section-head"><div><h${level} id="${id}">${title}</h${level}>${sub ? `<p class="section-sub">${sub}</p>` : ''}</div>${link || ''}</div>`;
+  const sub3 = (id, title, sub, link) => sectionHead(id, title, sub, link, 3);
   const avatar = (u, cls) => `<span class="avatar ${cls || ''}" aria-hidden="true">${esc(initials(u.name) || u.name.slice(0, 2).toUpperCase())}</span>`;
   const handle = (u) => `@${esc(u.username)}`;
   const shortDate = (d) => new Date(d.length === 10 ? d + 'T12:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -622,7 +641,7 @@
         <div class="chips" role="group" aria-labelledby="return-label">
           ${Object.entries(RETURN).map(([k, label]) => `<button class="chip chip-btn" data-act="would-return" data-k="${k}" aria-pressed="${v.wouldReturn === k}">${label}</button>`).join('')}
         </div>
-        ${photoUpload(j.cafeId, 'visit-photo-input', 'Add a photo from this visit')}
+        ${uploadControl({ inputId: 'visit-photo-input', cafeId: j.cafeId, label: 'Add photos from this visit' })}
       </div>
     </details>`;
   }
@@ -704,11 +723,12 @@
   // ---------- Events (sample) ----------
   // inDays counts from today, so the demo never runs out of upcoming events.
   const eventDate = (e) => { const d = new Date(); d.setDate(d.getDate() + e.inDays); return d; };
-  const upcoming = (filter) => DATA.events.filter(filter || (() => true)).slice().sort((a, b) => a.inDays - b.inDays);
+  const upcoming = (filter) => DATA.events.filter((e) => e.inDays >= 0 && (!filter || filter(e))).sort((a, b) => a.inDays - b.inDays);
+  const pastEvents = (filter) => DATA.events.filter((e) => e.inDays < 0 && (!filter || filter(e))).sort((a, b) => b.inDays - a.inDays);
   const kindIcon = (k) => svgIcon(KINDS[k].icon, 'icon-sm icon-muted');
 
   // A left date column ("MON" over "Dec 7"), then title, kind · café · time, blurb
-  function eventRow(e, { showCafe = true } = {}) {
+  function eventRow(e, { showCafe = true, past = false } = {}) {
     const c = Store.cafe(e.cafeId);
     const d = eventDate(e);
     const dow = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
@@ -718,7 +738,7 @@
       <span class="event-date" aria-hidden="true"><span class="event-dow num">${dow}</span><span class="event-day num">${day}</span></span>
       <div class="event-body">
         <p class="sr-only event-when">${e.inDays === 1 ? 'Tomorrow, ' : ''}${long}</p>
-        <h3 class="event-title">${esc(e.title)}</h3>
+        <h3 class="event-title">${esc(e.title)}${past ? ' <span class="ended">Ended</span>' : ''}</h3>
         <p class="event-kind small">${kindIcon(e.kind)}<span>${KINDS[e.kind].label}</span>${showCafe ? ` · <a class="event-cafe" href="#cafe-${c.id}">${esc(c.name)}<span class="sr-only">, open café</span></a>` : ''} · ${numify(e.time)}</p>
         <p class="small muted">${esc(e.blurb)}</p>
       </div>
@@ -815,6 +835,9 @@
     const saved = Store.isSaved(c.id);
     afterRender.push(() => mountMap('map-cafe', [c]));
     const ranked = PURPOSES.some((p) => Store.standing(c.id, p));
+    const part = (n, id, title, desc, body, alt) => `<section class="part${alt ? ' part-alt' : ''}" aria-labelledby="${id}">
+      <header class="part-head"><p class="part-kicker"><span class="num">${n}</span> of <span class="num">3</span></p><h2 id="${id}">${title}</h2><p class="part-desc">${desc}</p></header>
+      ${body}</section>`;
     return `<section class="screen screen-detail">
       <div class="topbar">
         <button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button>
@@ -831,24 +854,31 @@
         <button class="btn btn-ghost" data-act="toggle-save" data-id="${c.id}" aria-pressed="${saved}">${ICON.bookmark(saved)}${saved ? 'Saved' : 'Save'}</button>
       </div>
       ${justPlaced && justPlaced.cafeId === c.id ? placedBanner(justPlaced.purpose) : ''}
-      ${mapBlock('map-cafe', `Map showing ${c.name}`, 'The map did not load here. The address above still works.')}
-      <section class="section" aria-labelledby="yours-title">
-        ${sectionHead('yours-title', 'Your rankings', ranked ? 'Tap a purpose to see its full list.' : 'Tap a purpose to rank it.',
-          ranked ? `<button class="text-link" data-act="manage" data-id="${c.id}">Change</button>` : '')}
-        <div class="scores3">${PURPOSES.map((p) => scoreCard(c, p)).join('')}</div>
-      </section>
-      ${journal(c)}
-      ${myPhotos(c)}
-      ${friendsPhotos(c)}
-      ${friendsTake(c)}
-      <section class="section" aria-labelledby="tags-title">
-        ${sectionHead('tags-title', 'What friends noted', sampleTag())}
-        <div class="chips">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
-      </section>
-      ${eventsHere(c)}
-      ${busyBar(c)}
-      ${factsStrip(c)}
-      ${floorPlan(c)}
+      <nav class="jump" aria-label="On this page">
+        <a href="#part-you" data-act="jump" data-k="part-you">Your experience</a>
+        <a href="#part-friends" data-act="jump" data-k="part-friends">Friends</a>
+        <a href="#part-cafe" data-act="jump" data-k="part-cafe">Café details</a>
+      </nav>
+      ${part(1, 'part-you', 'Your experience', 'What you ranked, drank, photographed and wrote here.', `
+        <section class="section" aria-labelledby="yours-title">
+          ${sub3('yours-title', 'Your rankings', ranked ? 'Tap a purpose to see its full list, or Change to re-rank, move or remove.' : 'Tap a purpose to rank it.',
+            ranked ? `<button class="text-link" data-act="manage" data-id="${c.id}">Change</button>` : '')}
+          <div class="scores3">${PURPOSES.map((p) => scoreCard(c, p)).join('')}</div>
+        </section>
+        ${journalAndPhotos(c)}`)}
+      ${part(2, 'part-friends', "Friends' experiences", 'What your friends tried, photographed and thought. Only what they made public.', `
+        ${friendsPhotos(c)}
+        ${friendsNotes(c)}
+        ${friendsTake(c)}`, true)}
+      ${part(3, 'part-cafe', 'Café details & discovery', 'What to expect before you go.', `
+        ${atAGlance(c)}
+        ${eventsHere(c)}
+        <section class="section" aria-labelledby="map-title">
+          ${sub3('map-title', 'Map', numify(c.address))}
+          ${mapBlock('map-cafe', `Map showing ${c.name}`, 'The map did not load here. The address above still works.')}
+        </section>
+        ${busyBar(c)}
+        ${floorPlan(c)}`)}
     </section>`;
   }
 
@@ -865,9 +895,10 @@
     const incoming = state.requests.incoming.map(Store.user).filter(Boolean);
     const allNotes = Object.keys(state.notes).flatMap((id) => Store.notes(id).map((n) => ({ ...n, cafeId: id })))
       .sort((a, b) => (b.date || ymdOf(b.created)).localeCompare(a.date || ymdOf(a.created))).slice(0, 3);
-    const photoCount = CafePhotos.all().length;
+    const photoCount = MyPhotos.all().length;
     return `<section class="screen">
       ${pageHead('Me', `${handle(ME)} · Demo student · saved on this device only`)}
+      <a class="text-link self-start" href="#user-me">See your profile as friends see it</a>
       <h2 class="label">My stats</h2>
       <div class="stats">
         <div class="stat"><span class="stat-value">${cafesRanked}</span><span class="stat-label">Cafés ranked</span></div>
@@ -965,63 +996,69 @@
   function renderUser() {
     const u = Store.user(route.id);
     const rel = Store.relation(u.id);
-    const scores = Store.userScores(u.id);
-    const photos = DATA.friendPhotos.filter((ph) => ph.userId === u.id).sort((a, b) => b.at.localeCompare(a.at));
+    const self = rel === 'self';
+    // Everything below goes through the privacy gate: you see a friend's public
+    // items only, and "your profile as friends see it" shows only your public items.
+    const viewer = self ? 'friend' : 'me';
+    const photos = (self ? Visible.myPhotos(viewer) : Visible.photosOf(u.id)).sort((a, b) => (b.day || b.at).localeCompare(a.day || a.at));
+    const notes = (self ? Visible.myNotes(viewer) : Visible.notesOf(u.id)).sort((a, b) => b.date.localeCompare(a.date));
+    const scores = self ? PURPOSES.flatMap((p) => Store.scored(p).map((r) => ({ cafeId: r.cafeId, purpose: p, score: r.unlocked ? r.score : null, rank: r.rank })))
+      : Store.userScores(u.id);
     const cafesCount = new Set(scores.map((x) => x.cafeId)).size;
+    const first = esc(u.name.split(' ')[0]);
     const relBlock = {
+      self: `<p class="rel-status">${ICON.people}This is what your friends see. Your private notes and photos are hidden.</p>`,
       friend: `<p class="rel-status">${ICON.check}Friends</p><button class="btn btn-ghost" data-act="friend-remove" data-id="${u.id}">Remove friend</button>`,
       outgoing: `<p class="rel-status">Request sent${u.autoAccept ? ' · demo account, accepts in a moment' : ''}</p><button class="btn btn-ghost" data-act="friend-cancel" data-id="${u.id}">Cancel request</button>`,
       incoming: `<button class="btn btn-primary grow" data-act="friend-accept" data-id="${u.id}">Accept request</button><button class="btn btn-ghost" data-act="friend-decline" data-id="${u.id}">Decline</button>`,
       none: `<button class="btn btn-primary grow" data-act="friend-add" data-id="${u.id}">${ICON.addUser}Add friend</button>`
     }[rel];
-    const top = (p) => scores.filter((x) => x.purpose === p).sort((a, b) => b.score - a.score).slice(0, 3);
-    const spots = PURPOSES.filter((p) => top(p).length).map((p) => `<h3 class="group-label">${dot(p)} ${P[p].label}</h3>
+    const top = (p) => scores.filter((x) => x.purpose === p).sort((a, b) => (self ? a.rank - b.rank : b.score - a.score)).slice(0, 3);
+    const spots = PURPOSES.filter((p) => top(p).length).map((p) => `<h4 class="group-label">${dot(p)} ${P[p].label}</h4>
       <div class="rows">${top(p).map((x) => {
         const c = Store.cafe(x.cafeId), mine = Store.standing(c.id, p);
-        return `<button class="row" data-act="open-cafe" data-id="${c.id}">${rowBody(c, `<span class="row-facts">${mine ? `You: ${num('#' + mine.rank)}${mine.unlocked ? ` · ${num(mine.score.toFixed(1))}` : ''}` : "You haven't ranked it"}</span>`)}
-          ${scoreBlock(p, x.score.toFixed(1), esc(u.name.split(' ')[0]))}</button>`;
+        const side = self ? '' : `<span class="row-facts">${mine ? `You: ${num('#' + mine.rank)}${mine.unlocked ? ` · ${num(mine.score.toFixed(1))}` : ''}` : "You haven't ranked it"}</span>`;
+        return `<button class="row" data-act="open-cafe" data-id="${c.id}">${rowBody(c, side)}
+          ${x.score != null ? scoreBlock(p, x.score.toFixed(1), self ? 'you' : first) : `<span class="row-score score-sub">${num('#' + x.rank)}</span>`}</button>`;
       }).join('')}</div>`).join('');
-    const activity = photos.map((ph) => {
-      const c = Store.cafe(ph.cafeId), sc = Store.userScore(u.id, ph.cafeId, ph.purpose);
-      return `<li><span class="event-date" aria-hidden="true"><span class="event-day num">${shortDate(ph.at)}</span></span>
-        <span>Had a ${esc(ph.drink.toLowerCase())} at <a href="#cafe-${c.id}">${esc(c.name)}</a>${sc != null ? ` · ranked it ${num(sc.toFixed(1))} for ${P[ph.purpose].label}` : ''}<span class="sr-only">, ${shortDate(ph.at)}</span></span></li>`;
-    }).join('');
+    // Activity: public photos and notes, newest first
+    const activity = [
+      ...photos.map((ph) => ({ day: ph.day, html: `${ph.category === 'drink' ? `Had a ${esc(ph.caption.toLowerCase())}` : `Shared a photo of the ${esc(ph.caption.toLowerCase())}`} at <a href="#cafe-${ph.cafeId}">${esc(Store.cafe(ph.cafeId).name)}</a>` })),
+      ...notes.map((n) => ({ day: n.date, html: `Wrote about <a href="#cafe-${n.cafeId}">${esc(Store.cafe(n.cafeId).name)}</a>: “${esc(n.text.length > 70 ? n.text.slice(0, 70) + '…' : n.text)}”` }))
+    ].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 8).map((a) => `<li><span class="event-date" aria-hidden="true"><span class="event-day num">${shortDate(a.day)}</span></span>
+      <span>${a.html}<span class="sr-only">, ${shortDate(a.day)}</span></span></li>`).join('');
+    const canSeeAll = self || rel === 'friend';
     return `<section class="screen">
-      <div class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button><p class="topbar-title">Profile</p><span class="topbar-spacer"></span></div>
+      <div class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${ICON.back}</button><p class="topbar-title">${self ? 'Your public profile' : 'Profile'}</p><span class="topbar-spacer"></span></div>
       <header class="profile-head">${avatar(u, 'avatar-lg')}
         <div class="page-head"><h1>${esc(u.name)}</h1><p class="page-desc">${handle(u)} · ${esc(u.area)}</p></div></header>
       <p>${esc(u.bio)}</p>
-      <p class="small muted">Usually orders: ${esc(u.drink)} · ${sampleTag('Demo account')}</p>
+      <p class="small muted">Usually orders: ${esc(u.drink)}${self ? '' : ` · ${sampleTag('Demo account')}`}</p>
       <div class="action-row">${relBlock}</div>
       <div class="stats">
         <div class="stat"><span class="stat-value">${cafesCount}</span><span class="stat-label">Cafés ranked</span></div>
-        <div class="stat"><span class="stat-value">${photos.length}</span><span class="stat-label">Photos</span></div>
+        <div class="stat"><span class="stat-value">${canSeeAll ? photos.length : '–'}</span><span class="stat-label">Public photos</span></div>
+        <div class="stat"><span class="stat-value">${canSeeAll ? notes.length : '–'}</span><span class="stat-label">Public notes</span></div>
       </div>
-      ${rel === 'friend' ? `
-        <section class="section" aria-labelledby="their-spots-title">${sectionHead('their-spots-title', 'Top spots', `${esc(u.name.split(' ')[0])}'s best cafés per purpose, next to yours.`)}${spots}</section>
-        <section class="section" aria-labelledby="their-photos-title">${sectionHead('their-photos-title', 'Photos', sampleTag('Sample photos'))}
-          ${photos.length ? `<div class="photo-grid">${photos.map((ph) => friendPhotoTile(ph, { showUser: false })).join('')}</div>` : '<p class="small muted">No photos shared yet.</p>'}</section>
+      ${canSeeAll ? `
+        <section class="section" aria-labelledby="their-spots-title">${sectionHead('their-spots-title', 'Top spots', self ? 'Your best cafés per purpose.' : `${first}'s best cafés per purpose, next to yours.`)}${spots || '<p class="small muted">No rankings yet.</p>'}</section>
+        <section class="section" aria-labelledby="their-photos-title">${sectionHead('their-photos-title', 'Photos', self ? 'Only photos you made public.' : sampleTag('Sample photos'))}
+          ${photos.length ? `<div class="photo-grid">${photos.map((ph) => (self ? photoTile(ph, { list: photos.map((x) => x.id) }) : friendPhotoTile(ph, { showUser: false, list: photos.map((x) => x.id) }))).join('')}</div>` : '<p class="small muted">No public photos yet.</p>'}</section>
         <section class="section" aria-labelledby="activity-title">${sectionHead('activity-title', 'Recent activity')}
-          ${activity ? `<ul class="activity">${activity}</ul>` : '<p class="small muted">Nothing yet.</p>'}</section>`
-      : `<div class="empty"><p>${rel === 'none' ? `Add ${esc(u.name.split(' ')[0])} as a friend to see their rankings, photos and activity.` : rel === 'incoming' ? 'Accept to see their rankings, photos and activity.' : 'You will see their rankings, photos and activity once they accept.'}</p></div>`}
+          ${activity ? `<ul class="activity">${activity}</ul>` : '<p class="small muted">Nothing public yet.</p>'}</section>`
+      : `<div class="empty"><p>${rel === 'none' ? `Add ${first} as a friend to see their rankings, photos and activity.` : rel === 'incoming' ? 'Accept to see their rankings, photos and activity.' : 'You will see their rankings, photos and activity once they accept.'}</p></div>`}
     </section>`;
   }
+
 
   // ---------- Game mode (Me) ----------
   // Optional and kind: no leaderboards, no streak guilt. Everything is worked
   // out from your rankings and visits, so turning it off hides it but loses nothing.
-  const PHOTO_KEY = 'cafeRank.photos.v1';   // drink photos, by day: { "2026-12-05": "data:image/jpeg…" }
-  const Photos = {
-    all() { try { return JSON.parse(localStorage.getItem(PHOTO_KEY)) || {}; } catch (e) { return {}; } },
-    set(day, url) { const all = Photos.all(); all[day] = url; localStorage.setItem(PHOTO_KEY, JSON.stringify(all)); },   // throws when storage is full
-    clear() { try { localStorage.removeItem(PHOTO_KEY); } catch (e) { /* nothing stored */ } }
-  };
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const visitsOn = (day) => state.visits.filter((v) => v.at && ymd(new Date(v.at)) === day);
   const isMatcha = (drink) => /matcha/i.test(drink || '');
   let diaryMonth = null;   // { y, m } shown in the diary; null = this month
   let diaryDay = null;     // 'YYYY-MM-DD' selected; null = today
-  let photoError = '';
 
   // Shrink to 640 pixels on the long side, as JPEG
   function shrinkPhoto(file) {
@@ -1046,25 +1083,29 @@
     const { y, m } = diaryMonth || { y: today.getFullYear(), m: today.getMonth() };
     const todayKey = ymd(today);
     const sel = diaryDay || todayKey;
-    const photos = Photos.all();
     const monthName = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long' });
     const daysIn = new Date(y, m + 1, 0).getDate();
     const offset = (new Date(y, m, 1).getDay() + 6) % 7;   // Monday first
     const isThisMonth = y === today.getFullYear() && m === today.getMonth();
     const longDate = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
+    // A day counts if you visited a café or added a drink photo for it. Only
+    // DRINK photos come in here; atmosphere photos stay on the café page.
     const monthDays = Array.from({ length: daysIn }, (_, i) => ymd(new Date(y, m, i + 1)));
-    const dayVisits = monthDays.map((k) => visitsOn(k)).filter((vs) => vs.length);
-    const matchaDays = dayVisits.filter((vs) => vs.some((v) => isMatcha(v.drink))).length;
-    const otherDays = dayVisits.filter((vs) => vs.some((v) => v.drink && !isMatcha(v.drink))).length;
+    const active = monthDays.filter((k) => visitsOn(k).length || MyPhotos.drinksOn(k).length);
+    const hasMatcha = (k) => visitsOn(k).some((v) => isMatcha(v.drink)) || MyPhotos.drinksOn(k).some((ph) => ph.label === 'Matcha');
+    const hasOther = (k) => visitsOn(k).some((v) => v.drink && !isMatcha(v.drink)) || MyPhotos.drinksOn(k).some((ph) => ph.label !== 'Matcha');
+    const matchaDays = active.filter(hasMatcha).length;
+    const otherDays = active.filter(hasOther).length;
 
     const cells = Array.from({ length: offset }, () => '<span class="day empty"></span>').join('') + monthDays.map((k, i) => {
       const d = new Date(y, m, i + 1);
       const vs = visitsOn(k);
+      const drinks = MyPhotos.drinksOn(k);
       const purposes = [...new Set(vs.map((v) => v.purpose))];
       const future = k > todayKey;
-      const photo = photos[k] || (CafePhotos.onDay(k)[0] || {}).url;
-      const label = `${longDate(d)}: ${vs.length ? `${vs.length} café ${vs.length === 1 ? 'visit' : 'visits'}` : 'nothing logged'}${photo ? ', drink photo' : ''}`;
+      const photo = drinks[0] && drinks[0].url;
+      const label = `${longDate(d)}: ${vs.length ? `${vs.length} café ${vs.length === 1 ? 'visit' : 'visits'}` : 'nothing logged'}${drinks.length ? `, ${drinks.length} drink ${drinks.length === 1 ? 'photo' : 'photos'}` : ''}`;
       return `<button class="day${photo ? ' has-photo' : ''}${k === todayKey ? ' today' : ''}" data-act="diary-day" data-k="${k}" aria-pressed="${k === sel}" aria-label="${label}"${future ? ' disabled' : ''}${photo ? ` style="--photo:url('${photo}')"` : ''}>
         <span class="day-num num">${i + 1}</span>${purposes.length ? `<span class="day-dots">${purposes.map(dot).join('')}</span>` : ''}</button>`;
     }).join('');
@@ -1072,15 +1113,16 @@
     const [sy, sm, sd] = sel.split('-').map(Number);
     const selDate = new Date(sy, sm - 1, sd);
     const selVisits = visitsOn(sel);
+    const selDrinks = MyPhotos.drinksOn(sel);
     const selFuture = sel > todayKey;
     return `<section class="section" aria-labelledby="diary-title">
-      ${sectionHead('diary-title', 'Drink diary', 'Snap your drink and watch the month fill in.')}
+      ${sectionHead('diary-title', 'Drink diary', 'Snap your drink and watch the month fill in. Drink photos you add on a café page land here too.')}
       <div class="cal-nav">
         <button class="icon-btn" data-act="diary-month" data-dir="-1" aria-label="Previous month">${ICON.earlier}</button>
         <p class="cal-title"><strong>${monthName}</strong> <span class="num muted">${y}</span></p>
         <button class="icon-btn" data-act="diary-month" data-dir="1" aria-label="Next month"${isThisMonth ? ' disabled' : ''}>${ICON.later}</button>
       </div>
-      <p class="small muted">Out for a drink on ${num(dayVisits.length)} days in ${monthName} · matcha ${num(matchaDays)} · coffee and other drinks ${num(otherDays)}</p>
+      <p class="small muted">Out for a drink on ${num(active.length)} days in ${monthName} · matcha ${num(matchaDays)} · coffee and other drinks ${num(otherDays)}</p>
       <div class="cal-head" aria-hidden="true">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}</div>
       <div class="cal">${cells}</div>
       <p class="small muted">A dot is a café visit; a picture is a drink photo you added.</p>
@@ -1089,12 +1131,11 @@
         ${selVisits.length ? `<ul class="visit-lines">${selVisits.map((v) => {
             const c = v.cafeId && Store.cafe(v.cafeId);
             return `<li>${dot(v.purpose)}${c ? esc(c.name) : 'A café'} · ${v.drink ? esc(v.drink) : 'no drink noted'} · ${P[v.purpose].label}</li>`;
-          }).join('')}</ul>` : '<p class="small muted">Nothing logged this day.</p>'}
-        ${photos[sel] ? `<img class="day-photo" src="${photos[sel]}" alt="Your drink photo from ${esc(selDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))}">` : ''}
-        ${CafePhotos.onDay(sel).length ? `<div class="photo-grid">${CafePhotos.onDay(sel).map((ph) => `<button class="photo" data-act="view-photo" data-id="${ph.id}" aria-label="Your photo at ${esc(Store.cafe(ph.cafeId).name)}, open"><img src="${ph.url}" alt=""><span class="photo-fallback">Photo unavailable</span></button>`).join('')}</div>` : ''}
-        ${photoError ? `<p class="small strong" role="alert">${esc(photoError)}</p>` : ''}
-        ${selFuture ? '' : `<input id="photo-input" class="sr-only photo-input" type="file" accept="image/*" capture="environment" data-k="${sel}">
-          <label class="btn btn-ghost photo-btn" for="photo-input">${ICON.camera}Take or add a photo</label>`}
+          }).join('')}</ul>` : (selDrinks.length ? '' : '<p class="small muted">Nothing logged this day.</p>')}
+        ${selDrinks.length ? `<ul class="diary-drinks">${selDrinks.map((ph) => `<li>
+            ${photoTile(ph, { list: selDrinks.map((x) => x.id), small: true })}
+            <span><strong>${esc(ph.label)}</strong>${ph.labels.length ? ` · ${esc(ph.labels.join(', '))}` : ''}<br><span class="small muted">${ph.cafeId ? esc(Store.cafe(ph.cafeId).name) : 'No café'} · ${num(shortDate(ph.day))}</span></span></li>`).join('')}</ul>` : ''}
+        ${selFuture ? '' : uploadControl({ inputId: 'photo-input', day: sel, lock: 'drink', label: 'Take or add a drink photo' })}
       </div>
     </section>`;
   }
@@ -1111,8 +1152,11 @@
       ['All-Rounder', 'Rank one café in all three lists', allRounder, 1]
     ];
     const tour = (re, not) => new Set(state.visits.filter((v) => v.cafeId && re.test(v.drink || '') && !(not && not.test(v.drink || ''))).map((v) => v.cafeId)).size;
+    // Matcha also counts cafés where you added a drink photo labelled Matcha
+    const matchaCafes = new Set([...state.visits.filter((v) => v.cafeId && isMatcha(v.drink)).map((v) => v.cafeId),
+      ...MyPhotos.all().filter((ph) => ph.cafeId && ph.category === 'drink' && ph.label === 'Matcha').map((ph) => ph.cafeId)]).size;
     const collections = [
-      ['Matcha Tour', tour(/matcha/i)],
+      ['Matcha Tour', matchaCafes],
       ['Latte Loop', tour(/latte/i, /matcha/i)],
       ['Cold Brew Circuit', tour(/cold\s*brew/i)]
     ];
@@ -1170,10 +1214,14 @@
   function openModal(titleId, inner, closeLabel = 'Cancel') {
     if (!$modal.innerHTML) modalOpener = document.activeElement;   // a confirm step replaces the menu, keep the first opener
     setBackgroundInert(true);
-    $modal.innerHTML = `<div class="modal-bg" data-act="close-modal">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-stop>${inner}
-        ${closeLabel ? `<button class="btn btn-ghost" data-act="close-modal">${closeLabel}</button>` : ''}
-      </div></div>`;
+    const body = `${inner}${closeLabel ? `<button class="btn btn-ghost" data-act="close-modal">${closeLabel}</button>` : ''}`;
+    const open = $modal.querySelector('.modal-bg[data-act=close-modal] .modal');
+    if (open) {   // already showing a sheet: swap its content, no second slide-in
+      open.setAttribute('aria-labelledby', titleId); open.classList.remove('modal-tall'); open.innerHTML = body; open.scrollTop = 0;
+    } else {
+      $modal.innerHTML = `<div class="modal-bg" data-act="close-modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-stop>${body}</div></div>`;
+    }
     $modal.querySelector('.modal button, .modal [tabindex]').focus();
   }
   // Confirmation step before anything permanent. confirmAct runs on "yes".
@@ -1205,116 +1253,400 @@
   // 5. CAFÉ PROFILE EXTRAS
   // =====================================================================
 
-  // ---------- Your photos (this device) ----------
-  // Stored separately from the rankings: { id, cafeId, by, url (a 640-pixel JPEG data URL), at }
-  const CAFE_PHOTO_KEY = 'cafeRank.cafePhotos.v1';
-  const CafePhotos = {
-    all() { try { return JSON.parse(localStorage.getItem(CAFE_PHOTO_KEY)) || []; } catch (e) { return []; } },
-    forCafe: (cafeId) => CafePhotos.all().filter((ph) => ph.cafeId === cafeId).sort((a, b) => b.at - a.at),
-    onDay: (day) => CafePhotos.all().filter((ph) => ymdOf(ph.at) === day),
-    add(cafeId, url) {   // throws when storage is full
-      const all = CafePhotos.all();
-      const ph = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), cafeId, by: ME.username, url, at: Date.now() };
-      localStorage.setItem(CAFE_PHOTO_KEY, JSON.stringify([...all, ph]));
-      return ph;
-    },
-    remove(id) { localStorage.setItem(CAFE_PHOTO_KEY, JSON.stringify(CafePhotos.all().filter((ph) => ph.id !== id))); },
-    clear() { try { localStorage.removeItem(CAFE_PHOTO_KEY); } catch (e) { /* nothing stored */ } }
+  // ---------- Your photos: one store for the café page AND the Drink diary ----------
+  // Each photo: { id, cafeId (or null), by, url (640-pixel JPEG data URL), at, day (visit date),
+  //   category ('drink' | 'atmosphere'), label (type), labels (extra), visibility, noteId }
+  // The Drink diary reads drink photos from here, so a photo is never stored twice.
+  const PHOTO_STORE = 'cafeRank.cafePhotos.v1';
+  const LEGACY_DIARY_KEY = 'cafeRank.photos.v1';   // older per-day diary photos, moved into the store once
+  const PHOTO_CATS = {
+    drink:      { label: 'Drink & food', short: 'Drink', icon: 'cup', types: ['Coffee', 'Matcha', 'Tea', 'Pastry', 'Food', 'Other drink'], extras: ['Iced', 'Hot', 'Latte art', 'Oat milk', 'Sweet', 'Seasonal'] },
+    atmosphere: { label: 'Café atmosphere', short: 'Atmosphere', icon: 'chair', types: ['Interior', 'Seating', 'Workspace', 'Decor', 'Exterior'], extras: ['Natural light', 'Outlets', 'Quiet', 'Cozy', 'Plants', 'Window seat'] }
   };
-  const photoState = { busy: null, error: null, cafeId: null };   // upload status, per café
-  const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+  const VIS = { private: { label: 'Private', icon: 'lock', note: 'Only you' }, public: { label: 'Public', icon: 'people', note: 'Your friends can see it' } };
+  const upgradePhoto = (ph) => ({ category: 'drink', label: 'Other drink', labels: [], visibility: 'private', noteId: null, day: ymdOf(ph.at), cafeId: null, ...ph });
+  const MyPhotos = {
+    all() { try { return (JSON.parse(localStorage.getItem(PHOTO_STORE)) || []).map(upgradePhoto); } catch (e) { return []; } },
+    write(list) { localStorage.setItem(PHOTO_STORE, JSON.stringify(list)); },   // throws when storage is full
+    byId: (id) => MyPhotos.all().find((ph) => ph.id === id),
+    forCafe: (cafeId) => MyPhotos.all().filter((ph) => ph.cafeId === cafeId),
+    drinksOn: (day) => MyPhotos.all().filter((ph) => ph.category === 'drink' && ph.day === day),
+    // Adds photos; an identical picture already saved for the same café and day is skipped (no duplicates)
+    add(items) {
+      const all = MyPhotos.all();
+      const fresh = items.filter((it) => !all.some((ph) => ph.url === it.url && ph.cafeId === it.cafeId && ph.day === it.day));
+      const made = fresh.map((it, i) => ({ id: 'p' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), by: ME.username, at: Date.now(), ...it }));
+      MyPhotos.write([...all, ...made]);
+      return { added: made, skipped: items.length - fresh.length };
+    },
+    update(ids, patch) { MyPhotos.write(MyPhotos.all().map((ph) => (ids.includes(ph.id) ? { ...ph, ...patch } : ph))); },
+    remove(id) { MyPhotos.write(MyPhotos.all().filter((ph) => ph.id !== id)); },
+    detachNote(noteId) { MyPhotos.write(MyPhotos.all().map((ph) => (ph.noteId === noteId ? { ...ph, noteId: null } : ph))); },
+    clear() { try { localStorage.removeItem(PHOTO_STORE); localStorage.removeItem(LEGACY_DIARY_KEY); } catch (e) { /* nothing stored */ } },
+    // Older diary photos were kept per day without a café: move them in as drink photos
+    migrate() {
+      let old;
+      try { old = JSON.parse(localStorage.getItem(LEGACY_DIARY_KEY)); } catch (e) { old = null; }
+      if (!old) return;
+      const items = Object.entries(old).map(([day, url]) => {
+        const v = visitsOn(day)[0] || {};
+        return { cafeId: v.cafeId || null, url, day, category: 'drink', label: isMatcha(v.drink) ? 'Matcha' : 'Other drink', labels: [], visibility: 'private', noteId: null };
+      });
+      try { MyPhotos.add(items); localStorage.removeItem(LEGACY_DIARY_KEY); } catch (e) { /* keep the old key until there's room */ }
+    }
+  };
 
-  // The upload control: a real file input (camera on phones) with a visible label
-  function photoUpload(cafeId, inputId, label) {
-    const busy = photoState.busy === cafeId, err = photoState.cafeId === cafeId ? photoState.error : null;
+  // ---------- Privacy gate ----------
+  // The ONE place that decides who can see a photo or a journal entry, used by
+  // every screen: the café page, profiles, "your profile as friends see it".
+  // Private items are only ever shown to their owner; public items only to the
+  // owner's friends. With a real backend this same rule must run on the server
+  // (an API that never returns private rows); this prototype has no server, so
+  // the demo accounts' data is filtered here before anything is rendered.
+  const areFriends = (a, b) => {
+    if (a !== 'me' && b !== 'me') return false;   // demo accounts' friendships aren't modelled
+    const other = a === 'me' ? b : a;
+    return other === 'friend' || state.friends.includes(other);   // 'friend' = previewing as any friend
+  };
+  const Visible = {
+    canSee: (ownerId, item, viewer = 'me') => ownerId === viewer || (item.visibility === 'public' && areFriends(ownerId, viewer)),
+    friendPhotos: (cafeId) => DATA.friendPhotos.filter((ph) => ph.cafeId === cafeId && ph.userId !== 'me' && Visible.canSee(ph.userId, ph))
+      .map((ph) => ({ ...ph, day: ph.at })),
+    friendNotes: (cafeId) => DATA.friendNotes.filter((n) => n.cafeId === cafeId && Visible.canSee(n.userId, n)),
+    photosOf: (userId) => DATA.friendPhotos.filter((ph) => ph.userId === userId && Visible.canSee(userId, ph)).map((ph) => ({ ...ph, day: ph.at })),
+    notesOf: (userId) => DATA.friendNotes.filter((n) => n.userId === userId && Visible.canSee(userId, n)),
+    myPhotos: (viewer = 'me') => MyPhotos.all().filter((ph) => ph.cafeId && Visible.canSee('me', ph, viewer))
+      .map((ph) => ({ ...ph, caption: ph.labels.length ? `${ph.label}, ${ph.labels[0].toLowerCase()}` : ph.label })),
+    myNotes: (viewer = 'me') => Object.entries(state.notes).flatMap(([cafeId, list]) => list.map((n) => ({ ...n, cafeId, date: n.date || ymdOf(n.created) })))
+      .filter((n) => Visible.canSee('me', n, viewer))
+  };
+
+  const photoState = { busy: null, error: null, cafeId: null };   // preparing photos, per café (or 'diary')
+  const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+  const MAX_PHOTOS_AT_ONCE = 10;
+  const privacyTag = (vis) => `<span class="privacy-tag ${vis}">${ICON[VIS[vis].icon]}${VIS[vis].label}</span>`;
+  const catTag = (ph) => `<span class="photo-tag ${ph.category}">${ICON[PHOTO_CATS[ph.category].icon]}${esc(ph.label)}</span>`;
+
+  // The upload button: a real file input (camera on phones, several photos at once)
+  // context: cafeId for a café, or day + lock for the Drink diary
+  function uploadControl({ inputId, cafeId = null, day = null, lock = null, label }) {
+    const key = cafeId || 'diary';
+    const busy = photoState.busy === key, err = photoState.cafeId === key ? photoState.error : null;
     return `<div class="upload">
-      <input id="${inputId}" class="sr-only photo-input cafe-photo-input" type="file" accept="image/*" data-cafe="${cafeId}"${busy ? ' disabled' : ''}>
-      <label class="btn btn-ghost photo-btn${busy ? ' is-busy' : ''}" for="${inputId}" aria-disabled="${busy}">${ICON.camera}${busy ? 'Adding photo…' : label}</label>
-      ${busy ? '<p class="small muted" role="status">Shrinking and saving your photo…</p>' : ''}
+      <input id="${inputId}" class="sr-only photo-input cafe-photo-input" type="file" accept="image/*" multiple data-cafe="${cafeId || ''}" data-day="${day || ''}" data-lock="${lock || ''}"${busy ? ' disabled' : ''}>
+      <label class="btn btn-ghost photo-btn${busy ? ' is-busy' : ''}" for="${inputId}" aria-disabled="${busy}">${ICON.camera}${busy ? 'Preparing photos…' : label}</label>
+      ${busy ? '<p class="small muted" role="status">Shrinking your photos…</p>' : ''}
       ${formError(inputId + '-error', err)}
     </div>`;
   }
 
-  function myPhotos(c) {
-    const photos = CafePhotos.forCafe(c.id);
-    return `<section class="section" aria-labelledby="my-photos-title">
-      ${sectionHead('my-photos-title', 'Your photos', 'Saved on this device. Only you see them.')}
-      ${photos.length ? `<div class="photo-grid">${photos.map((ph) => `<button class="photo" data-act="view-photo" data-id="${ph.id}" aria-label="Your photo from ${shortDate(ymdOf(ph.at))}, open">
-          <img src="${ph.url}" alt=""><span class="photo-fallback">Photo unavailable</span></button>`).join('')}</div>` : '<p class="small muted">No photos yet.</p>'}
-      ${photoUpload(c.id, 'cafe-photo-input', 'Add a photo')}
-    </section>`;
+  // One of your photos. In select mode it toggles selection instead of opening.
+  function photoTile(ph, { list = [], small = false } = {}) {
+    const sel = jp.selecting && jp.cafeId === ph.cafeId;
+    const name = `${PHOTO_CATS[ph.category].short}: ${ph.label}, ${VIS[ph.visibility].label.toLowerCase()}`;
+    return sel
+      ? `<button class="photo${small ? ' photo-sm' : ''} selectable" data-act="toggle-select" data-k="photo" data-id="${ph.id}" aria-pressed="${jp.selected.has('photo:' + ph.id)}" aria-label="Select photo, ${esc(name)}">
+          <img src="${ph.url}" alt=""><span class="photo-fallback">Photo unavailable</span><span class="select-mark" aria-hidden="true">${ICON.check}</span>${catTag(ph)}</button>`
+      : `<button class="photo${small ? ' photo-sm' : ''}" data-act="view-photo" data-id="${ph.id}" data-list="${list.join(',')}" aria-label="Your photo, ${esc(name)}, open">
+          <img src="${ph.url}" alt=""><span class="photo-fallback">Photo unavailable</span>${small ? '' : catTag(ph)}${ph.visibility === 'private' && !small ? `<span class="photo-lock" aria-hidden="true">${ICON.lock}</span>` : ''}</button>`;
   }
 
-  // A friend's photo: the picture (tap to enlarge), who shared it and how they ranked the café
-  function friendPhotoTile(ph, { showUser = true } = {}) {
-    const u = Store.user(ph.userId), c = Store.cafe(ph.cafeId);
-    const sc = Store.userScore(u.id, c.id, ph.purpose);
-    return `<figure class="photo-card">
-      <button class="photo" data-act="view-friend-photo" data-id="${ph.id}" aria-label="${esc(u.name)}'s ${esc(ph.drink.toLowerCase())} at ${esc(c.name)}, open">
-        <img src="${esc(ph.img)}" alt="" loading="lazy"><span class="photo-fallback">${esc(ph.drink)}</span></button>
-      <figcaption>
-        ${showUser ? `<a class="photo-user" href="#user-${u.id}">${handle(u)}</a>` : `<a class="photo-user" href="#cafe-${c.id}">${esc(c.name)}</a>`}
-        <span class="small muted">${esc(ph.drink)} · ${num(shortDate(ph.at))}</span>
-        ${sc != null ? `<span class="small score-line-sm">${dot(ph.purpose)}<span>${num(sc.toFixed(1))} ${P[ph.purpose].label}</span></span>` : ''}
-      </figcaption></figure>`;
-  }
-
-  function friendsPhotos(c) {
-    const photos = DATA.friendPhotos.filter((ph) => ph.cafeId === c.id && state.friends.includes(ph.userId)).sort((a, b) => b.at.localeCompare(a.at));
-    const withPhoto = new Set(photos.map((ph) => ph.userId));
-    // Friends who ranked it but shared no photo: say so in words, never an empty frame
-    const noPhoto = state.friends.filter((id) => !withPhoto.has(id)).map((id) => {
-      const best = PURPOSES.map((p) => ({ p, sc: Store.userScore(id, c.id, p) })).filter((x) => x.sc != null).sort((a, b) => b.sc - a.sc)[0];
-      return best && { u: Store.user(id), ...best };
-    }).filter(Boolean);
-    return `<section class="section" aria-labelledby="friend-photos-title">
-      ${sectionHead('friend-photos-title', "Friends' photos", `What your friends ordered here. ${sampleTag('Sample photos')}`)}
-      ${photos.length ? `<div class="photo-grid">${photos.map((ph) => friendPhotoTile(ph)).join('')}</div>` : ''}
-      ${noPhoto.length ? `<ul class="visit-lines">${noPhoto.map(({ u, p, sc }) => `<li>${dot(p)}<span><a href="#user-${u.id}">${handle(u)}</a> ranked it ${num(sc.toFixed(1))} for ${P[p].label} · no photo shared</span></li>`).join('')}</ul>` : ''}
-      ${!photos.length && !noPhoto.length ? `<p class="small muted">${state.friends.length ? 'None of your friends have been here yet.' : 'Add friends to see their photos here.'} <a href="#friends">Find friends</a></p>` : ''}
-    </section>`;
-  }
-
-  // ---------- Journal: personal notes per café ----------
-  let noteEdit = null;   // { cafeId, id (null = new), text, date, error }
+  // ---------- Your journal & photos: one timeline per café ----------
+  const jp = { cafeId: null, filter: 'all', selecting: false, selected: new Set() };
+  let noteEdit = null;   // { cafeId, id (null = new), text, date, labels, visibility, photoIds, error }
   const NOTE_MAX = 1000;
+  const noteDay = (n) => n.date || ymdOf(n.created);
+
   function noteForm(n) {
-    return `<form class="note-form" data-cafe="${noteEdit.cafeId}" aria-labelledby="note-form-title">
-      <h3 id="note-form-title" tabindex="-1">${n ? 'Edit note' : 'New note'}</h3>
+    const e = noteEdit;
+    const photos = MyPhotos.forCafe(e.cafeId);
+    return `<form class="note-form" data-cafe="${e.cafeId}" aria-labelledby="note-form-title">
+      <h4 id="note-form-title" tabindex="-1">${n ? 'Edit note' : 'New note'}</h4>
       <label class="field"><span class="small strong">Visit date <span class="normal-weight muted">(optional)</span></span>
-        <input id="note-date" type="date" value="${esc(noteEdit.date || '')}" max="${ymdOf(Date.now())}"></label>
+        <input id="note-date" type="date" value="${esc(e.date || '')}" max="${ymdOf(Date.now())}"></label>
       <label class="field"><span class="small strong">Your note</span>
-        <textarea id="note-text" rows="5" maxlength="${NOTE_MAX}" placeholder="What did you order? Where did you sit? Would you go back?"${noteEdit.error ? ' aria-invalid="true" aria-describedby="note-error"' : ''}>${esc(noteEdit.text)}</textarea></label>
-      <p class="small muted counter"><span class="num" id="note-count">${noteEdit.text.length}</span>/${num(NOTE_MAX)}</p>
-      ${formError('note-error', noteEdit.error)}
+        <textarea id="note-text" rows="5" maxlength="${NOTE_MAX}" placeholder="What did you order? Where did you sit? Would you go back?"${e.error ? ' aria-invalid="true" aria-describedby="note-error"' : ''}>${esc(e.text)}</textarea></label>
+      <p class="small muted counter"><span class="num" id="note-count">${e.text.length}</span>/${num(NOTE_MAX)}</p>
+      <p class="small strong" id="note-labels-label">Labels <span class="normal-weight muted">(optional)</span></p>
+      <div class="chips" role="group" aria-labelledby="note-labels-label">${DATA.premadeLabels.map((l) => `<button type="button" class="chip chip-btn" data-act="note-label" data-k="${esc(l)}" aria-pressed="${e.labels.includes(l)}">${esc(l)}</button>`).join('')}</div>
+      ${photos.length ? `<p class="small strong" id="note-photos-label">Photos from this visit <span class="normal-weight muted">(optional)</span></p>
+        <div class="attach" role="group" aria-labelledby="note-photos-label">${photos.map((ph) => `<button type="button" class="photo photo-sm selectable" data-act="note-photo" data-id="${ph.id}" aria-pressed="${e.photoIds.includes(ph.id)}" aria-label="Attach photo: ${esc(ph.label)}, ${num(shortDate(ph.day))}">
+          <img src="${ph.url}" alt=""><span class="select-mark" aria-hidden="true">${ICON.check}</span></button>`).join('')}</div>` : ''}
+      <p class="small strong" id="note-vis-label">Who can see it</p>
+      <div class="chips" role="group" aria-labelledby="note-vis-label">${Object.entries(VIS).map(([k, v]) => `<button type="button" class="chip chip-btn" data-act="note-vis" data-k="${k}" aria-pressed="${e.visibility === k}">${ICON[v.icon]}${v.label} · ${v.note}</button>`).join('')}</div>
+      ${formError('note-error', e.error)}
       <div class="action-row"><button type="submit" class="btn btn-primary grow" data-act="save-note">${n ? 'Save changes' : 'Save note'}</button>
         <button type="button" class="btn btn-ghost" data-act="cancel-note">Cancel</button></div>
     </form>`;
   }
-  function journal(c) {
+
+  function noteCard(c, n, photosById) {
+    if (noteEdit && noteEdit.cafeId === c.id && noteEdit.id === n.id) return `<li class="note">${noteForm(n)}</li>`;
+    const attached = MyPhotos.forCafe(c.id).filter((ph) => ph.noteId === n.id);
+    const sel = jp.selecting && jp.cafeId === c.id;
+    const flip = n.visibility === 'private' ? 'public' : 'private';
+    return `<li class="note${sel && jp.selected.has('note:' + n.id) ? ' is-selected' : ''}">
+      <div class="note-top">
+        ${sel ? `<button class="check" data-act="toggle-select" data-k="note" data-id="${n.id}" aria-pressed="${jp.selected.has('note:' + n.id)}" aria-label="Select note">${ICON.check}</button>` : ''}
+        <h4 class="note-date" id="note-${n.id}" tabindex="-1">${n.date ? 'Journal entry' : 'Journal entry · no visit date'}<span class="sr-only">${n.date ? ', ' + longDay(n.date) : ''}</span></h4>
+        ${privacyTag(n.visibility)}
+      </div>
+      <p class="note-text">${esc(n.text)}</p>
+      ${n.labels.length ? `<div class="tags">${n.labels.map((l) => `<span class="tag">${esc(l)}</span>`).join('')}</div>` : ''}
+      ${attached.length ? `<div class="attach">${attached.map((ph) => photoTile(ph, { list: attached.map((x) => x.id), small: true })).join('')}</div>` : ''}
+      <p class="small muted">${n.updated ? `Edited ${num(shortDate(ymdOf(n.updated)))}` : `Written ${num(shortDate(ymdOf(n.created)))}`}</p>
+      ${sel ? '' : `<div class="note-actions"><button class="link-btn" data-act="edit-note" data-id="${n.id}" aria-label="Edit note${n.date ? ' from ' + longDay(n.date) : ''}">Edit</button>
+        <button class="link-btn" data-act="note-privacy" data-id="${n.id}" data-k="${flip}">Make ${flip}</button>
+        <button class="link-btn" data-act="delete-note" data-id="${n.id}" aria-label="Delete note${n.date ? ' from ' + longDay(n.date) : ''}">Delete</button></div>`}
+    </li>`;
+  }
+
+  function journalAndPhotos(c) {
+    if (jp.cafeId !== c.id) Object.assign(jp, { cafeId: c.id, filter: 'all', selecting: false, selected: new Set() });
     const notes = Store.notes(c.id);
-    const editing = noteEdit && noteEdit.cafeId === c.id;
-    const entry = (n) => (editing && noteEdit.id === n.id ? `<li class="note">${noteForm(n)}</li>` : `<li class="note">
-        <h3 class="note-date" id="note-${n.id}" tabindex="-1">${n.date ? num(longDay(n.date)) : 'No visit date'}</h3>
-        <p class="note-text">${esc(n.text)}</p>
-        <p class="small muted">${n.updated ? `Edited ${num(shortDate(ymdOf(n.updated)))}` : `Written ${num(shortDate(ymdOf(n.created)))}`}</p>
-        <div class="note-actions"><button class="link-btn" data-act="edit-note" data-id="${n.id}" aria-label="Edit note${n.date ? ' from ' + longDay(n.date) : ''}">Edit</button>
-          <button class="link-btn" data-act="delete-note" data-id="${n.id}" aria-label="Delete note${n.date ? ' from ' + longDay(n.date) : ''}">Delete</button></div>
-      </li>`);
-    return `<section class="section" aria-labelledby="journal-title">
-      ${sectionHead('journal-title', 'Your journal', 'Private notes about your visits. Only you can see them.')}
-      ${editing && !noteEdit.id ? noteForm(null) : `<button class="btn btn-ghost self-start" data-act="new-note" data-id="${c.id}">${ICON.pencil}Write a note</button>`}
-      ${notes.length ? `<ul class="journal">${notes.map(entry).join('')}</ul>` : (editing ? '' : '<p class="small muted">No notes yet. Write down what you ordered, where you sat, or anything you want to remember.</p>')}
+    const photos = MyPhotos.forCafe(c.id);
+    const f = jp.filter;
+    const showNotes = f === 'all' || f === 'notes';
+    const showPhoto = (ph) => f === 'all' || f === ph.category;
+    // Chronological: one group per visit day, newest first. A photo attached to a
+    // shown note appears inside that note, not again on its own.
+    const shownNoteIds = new Set(showNotes ? notes.map((n) => n.id) : []);
+    const loose = photos.filter((ph) => showPhoto(ph) && !(ph.noteId && shownNoteIds.has(ph.noteId)));
+    const days = [...new Set([...(showNotes ? notes.map(noteDay) : []), ...loose.map((ph) => ph.day)])].sort().reverse();
+    const counts = { all: notes.length + photos.length, notes: notes.length, drink: photos.filter((ph) => ph.category === 'drink').length, atmosphere: photos.filter((ph) => ph.category === 'atmosphere').length };
+    const editingNew = noteEdit && noteEdit.cafeId === c.id && !noteEdit.id;
+    const n = jp.selected.size;
+    const timeline = days.map((d) => {
+      const dayNotes = showNotes ? notes.filter((x) => noteDay(x) === d) : [];
+      const dayPhotos = loose.filter((ph) => ph.day === d);
+      return `<li class="day-group"><h4 class="day-head">${num(longDay(d))}</h4>
+        ${dayNotes.length ? `<ul class="journal">${dayNotes.map((x) => noteCard(c, x)).join('')}</ul>` : ''}
+        ${dayPhotos.length ? `<div class="photo-grid">${dayPhotos.map((ph) => photoTile(ph, { list: dayPhotos.map((x) => x.id) })).join('')}</div>` : ''}
+      </li>`;
+    }).join('');
+    return `<section class="section" aria-labelledby="jp-title">
+      ${sub3('jp-title', 'Your journal & photos', 'Notes and photos from your visits, newest first. New ones are private until you make them public.')}
+      ${jp.selecting ? '' : `<div class="toolbar">
+        ${editingNew ? '' : `<button class="btn btn-ghost" data-act="new-note" data-id="${c.id}">${ICON.pencil}Write a note</button>`}
+        ${uploadControl({ inputId: 'cafe-photo-input', cafeId: c.id, label: 'Add photos' })}
+      </div>`}
+      ${editingNew ? noteForm(null) : ''}
+      ${counts.all ? `<div class="filter-row">
+        <div class="chips" role="group" aria-label="Show">${[['all', 'All'], ['notes', 'Notes'], ['drink', 'Drinks'], ['atmosphere', 'Atmosphere']]
+          .map(([k, l]) => `<button class="chip chip-btn" data-act="jp-filter" data-k="${k}" aria-pressed="${f === k}">${l} <span class="num muted">${counts[k]}</span></button>`).join('')}</div>
+        ${jp.selecting ? '' : '<button class="text-link" data-act="select-start">Select</button>'}
+      </div>` : ''}
+      ${jp.selecting ? `<div class="bulk-bar" role="region" aria-label="Change privacy for selected items">
+        <p class="bulk-count" aria-live="polite"><span class="num">${n}</span> selected</p>
+        <button class="btn btn-ghost btn-sm" data-act="select-all">Select all</button>
+        <button class="btn btn-primary btn-sm" data-act="bulk-vis" data-k="public"${n ? '' : ' disabled'}>${ICON.people}Make public</button>
+        <button class="btn btn-ghost btn-sm" data-act="bulk-vis" data-k="private"${n ? '' : ' disabled'}>${ICON.lock}Make private</button>
+        <button class="text-link" data-act="select-done">Done</button>
+      </div>` : ''}
+      ${timeline ? `<ul class="timeline">${timeline}</ul>`
+        : `<p class="small muted">${counts.all ? 'Nothing of this kind yet.' : 'Nothing here yet. Write a note or add photos from your visit: drinks, food or the space itself.'}</p>`}
     </section>`;
+  }
+
+  // ---------- Friends' experiences (only what friends made public) ----------
+  const friendView = { cafeId: null, filter: 'all', allPhotos: false, label: null, allNotes: false };
+  const friendBest = (uid, cafeId, prefer) => {
+    if (prefer && Store.userScore(uid, cafeId, prefer) != null) return { p: prefer, sc: Store.userScore(uid, cafeId, prefer) };
+    return PURPOSES.map((p) => ({ p, sc: Store.userScore(uid, cafeId, p) })).filter((x) => x.sc != null).sort((a, b) => b.sc - a.sc)[0] || null;
+  };
+  function friendPhotoTile(ph, { showUser = true, list = [] } = {}) {
+    const u = Store.user(ph.userId), c = Store.cafe(ph.cafeId);
+    const best = friendBest(u.id, c.id, ph.purpose);
+    return `<figure class="photo-card">
+      <button class="photo" data-act="view-friend-photo" data-id="${ph.id}" data-list="${list.join(',')}" aria-label="${esc(u.name)}'s photo: ${esc(ph.caption)} at ${esc(c.name)}, open">
+        <img src="${esc(ph.img)}" alt="" loading="lazy"><span class="photo-fallback">${esc(ph.caption)}</span>${catTag(ph)}</button>
+      <figcaption>
+        ${showUser ? `<a class="photo-user" href="#user-${u.id}">${avatar(u, 'avatar-sm')}${handle(u)}</a>` : `<a class="photo-user" href="#cafe-${c.id}">${esc(c.name)}</a>`}
+        <span class="small muted">${esc(ph.caption)} · ${num(shortDate(ph.at))}</span>
+        ${best ? `<span class="small score-line-sm">${dot(best.p)}<span>${num(best.sc.toFixed(1))} ${P[best.p].label}</span></span>` : ''}
+      </figcaption></figure>`;
+  }
+
+  function friendsPhotos(c) {
+    if (friendView.cafeId !== c.id) Object.assign(friendView, { cafeId: c.id, filter: 'all', allPhotos: false, label: null, allNotes: false });
+    const all = Visible.friendPhotos(c.id).sort((a, b) => b.at.localeCompare(a.at));
+    const shown = all.filter((ph) => friendView.filter === 'all' || ph.category === friendView.filter);
+    const visible = friendView.allPhotos ? shown : shown.slice(0, 4);
+    const withPhoto = new Set(all.map((ph) => ph.userId));
+    // Friends who ranked it but shared no photo: a line of text, never an empty frame
+    const noPhoto = state.friends.filter((id) => !withPhoto.has(id)).map((id) => { const b = friendBest(id, c.id); return b && { u: Store.user(id), ...b }; }).filter(Boolean);
+    const count = (k) => all.filter((ph) => k === 'all' || ph.category === k).length;
+    return `<section class="section" aria-labelledby="friend-photos-title">
+      ${sub3('friend-photos-title', "Friends' photos", `Drinks, food and the space, from friends who've been. ${sampleTag('Sample photos')}`)}
+      ${all.length ? `<div class="chips" role="group" aria-label="Show friends' photos">${[['all', 'All'], ['drink', 'Drinks'], ['atmosphere', 'Atmosphere']]
+          .map(([k, l]) => `<button class="chip chip-btn" data-act="fp-filter" data-k="${k}" aria-pressed="${friendView.filter === k}">${l} <span class="num muted">${count(k)}</span></button>`).join('')}</div>
+        <div class="photo-grid photo-grid-2">${visible.map((ph) => friendPhotoTile(ph, { list: shown.map((x) => x.id) })).join('')}</div>
+        ${shown.length > visible.length ? `<button class="btn btn-ghost self-start" data-act="fp-more"><span>Show all ${num(shown.length)} photos</span></button>` : ''}` : ''}
+      ${noPhoto.length ? `<ul class="visit-lines">${noPhoto.map(({ u, p, sc }) => `<li>${dot(p)}<span><a href="#user-${u.id}">${handle(u)}</a> ranked it ${num(sc.toFixed(1))} for ${P[p].label} · no photo shared</span></li>`).join('')}</ul>` : ''}
+      ${!all.length && !noPhoto.length ? `<p class="small muted">${state.friends.length ? 'None of your friends have shared anything here yet.' : 'Add friends to see their photos here.'} <a href="#friends">Find friends</a></p>` : ''}
+    </section>`;
+  }
+
+  function friendsNotes(c) {
+    const notes = Visible.friendNotes(c.id).sort((a, b) => b.date.localeCompare(a.date));
+    // Premade labels, counted across friends' public notes: tap one to filter
+    const tally = {};
+    notes.forEach((n) => n.labels.forEach((l) => { tally[l] = (tally[l] || 0) + 1; }));
+    const labels = Object.entries(tally).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const shown = notes.filter((n) => !friendView.label || n.labels.includes(friendView.label));
+    const visible = friendView.allNotes ? shown : shown.slice(0, 3);
+    const card = (n) => {
+      const u = Store.user(n.userId), best = friendBest(u.id, c.id);
+      const ph = n.photoId && Visible.friendPhotos(c.id).find((x) => x.id === n.photoId);
+      return `<li class="fnote">
+        <div class="fnote-head">${avatar(u, 'avatar-sm')}<a class="photo-user" href="#user-${u.id}">${handle(u)}</a>
+          <span class="small muted num">${shortDate(n.date)}</span>
+          ${best ? `<span class="small score-line-sm fnote-score">${dot(best.p)}<span>${num(best.sc.toFixed(1))} ${P[best.p].label}</span></span>` : ''}</div>
+        <p class="note-text">${esc(n.text)}</p>
+        ${n.labels.length ? `<div class="tags">${n.labels.map((l) => `<span class="tag">${esc(l)}</span>`).join('')}</div>` : ''}
+        ${ph ? `<div class="attach">${`<button class="photo photo-sm" data-act="view-friend-photo" data-id="${ph.id}" aria-label="${esc(u.name)}'s photo: ${esc(ph.caption)}, open"><img src="${esc(ph.img)}" alt="" loading="lazy"><span class="photo-fallback">${esc(ph.caption)}</span></button>`}</div>` : ''}
+      </li>`;
+    };
+    return `<section class="section" aria-labelledby="friend-notes-title">
+      ${sub3('friend-notes-title', "Friends' notes", `What they wrote, the labels they picked and how they ranked it. ${sampleTag('Sample notes')}`)}
+      ${labels.length ? `<p class="small strong" id="friends-say">Friends say</p>
+        <div class="chips" role="group" aria-labelledby="friends-say">${labels.map(([l, k]) => `<button class="chip chip-btn" data-act="fn-label" data-k="${esc(l)}" aria-pressed="${friendView.label === l}">${esc(l)} <span class="num muted">${k}</span></button>`).join('')}</div>` : ''}
+      ${friendView.label ? `<p class="small muted">Showing notes labelled “${esc(friendView.label)}”. <button class="text-link" data-act="fn-label" data-k="${esc(friendView.label)}">Show all</button></p>` : ''}
+      ${visible.length ? `<ul class="fnotes">${visible.map(card).join('')}</ul>` : `<p class="small muted">${state.friends.length ? 'None of your friends have written about this café yet.' : 'Add friends to see their notes here.'}</p>`}
+      ${shown.length > visible.length ? `<button class="btn btn-ghost self-start" data-act="fn-more"><span>Show all ${num(shown.length)} notes</span></button>` : ''}
+    </section>`;
+  }
+
+  // ---------- Upload sheet: label each photo before it's saved ----------
+  // upload = { items: [{ url, category, label, labels }], cafeId, day, noteId, visibility, lock, edit (photo id), error }
+  let upload = null;
+  function openUpload(u) {
+    if (!$modal.innerHTML) modalOpener = document.activeElement;
+    $modal.innerHTML = '';   // replaces any open viewer
+    upload = { noteId: null, visibility: 'private', error: null, lock: null, edit: null, ...u };
+    setBackgroundInert(true);
+    renderUpload(true);
+  }
+  function renderUpload(first) {
+    const key = focusKey(document.activeElement);
+    const u = upload;
+    const cafes = u.lock ? [...new Set([...visitsOn(u.day).map((v) => v.cafeId).filter(Boolean)])] : [];
+    const cafeOptions = [...cafes.map(Store.cafe), ...DATA.cafes.filter((c) => !cafes.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name))];
+    const notes = u.cafeId ? Store.notes(u.cafeId) : [];
+    const item = (it, i) => {
+      const cat = it.category && PHOTO_CATS[it.category];
+      const missing = u.error && !it.category;
+      return `<fieldset class="upload-item"${missing ? ' aria-invalid="true"' : ''}>
+        <legend class="sr-only">Photo ${i + 1} of ${u.items.length}</legend>
+        <div class="upload-top"><img class="upload-thumb" src="${it.url}" alt="Photo ${i + 1}">
+          <div class="stack-xs"><p class="small strong" id="cat-${i}">${u.items.length > 1 ? `Photo ${num(i + 1)}: what` : 'What'} is it?</p>
+            ${u.lock ? `<p class="small">${ICON.cup} Drink & food</p>` : `<div class="chips" role="group" aria-labelledby="cat-${i}">${Object.entries(PHOTO_CATS).map(([k, v]) => `<button type="button" class="chip chip-btn" data-act="up-cat" data-id="${i}" data-k="${k}" aria-pressed="${it.category === k}">${ICON[v.icon]}${v.label}</button>`).join('')}</div>`}
+          </div>
+          ${u.items.length > 1 ? `<button type="button" class="icon-btn" data-act="up-remove" data-id="${i}" aria-label="Remove photo ${i + 1}">${ICON.close}</button>` : ''}
+        </div>
+        ${cat ? `<p class="small strong" id="type-${i}">Type</p>
+          <div class="chips" role="group" aria-labelledby="type-${i}">${cat.types.map((t) => `<button type="button" class="chip chip-btn" data-act="up-type" data-id="${i}" data-k="${t}" aria-pressed="${it.label === t}">${t}</button>`).join('')}</div>
+          <p class="small strong" id="more-${i}">More labels <span class="normal-weight muted">(optional)</span></p>
+          <div class="chips" role="group" aria-labelledby="more-${i}">${cat.extras.map((t) => `<button type="button" class="chip chip-btn" data-act="up-extra" data-id="${i}" data-k="${t}" aria-pressed="${it.labels.includes(t)}">${t}</button>`).join('')}</div>
+          ${it.category === 'drink' ? '<p class="small muted">Drink photos also go into your Drink diary on this date.</p>' : '<p class="small muted">Atmosphere photos stay on the café page, not in your Drink diary.</p>'}` : ''}
+      </fieldset>`;
+    };
+    const sheet = first ? null : $modal.querySelector('.modal-tall');
+    const scroll = sheet ? sheet.scrollTop : 0;
+    const inner = `
+      <h2 id="upload-title" tabindex="-1">${u.edit ? 'Edit photo details' : u.items.length > 1 ? `Label ${u.items.length} photos` : 'Label your photo'}</h2>
+      <p class="muted small">Choose Drink & food or Café atmosphere${u.items.length > 1 ? ' for each one' : ''}. You can change this later.</p>
+      ${u.items.map(item).join('')}
+      <div class="upload-shared">
+        ${u.lock ? `<label class="field"><span class="small strong">Café</span><select id="upload-cafe">
+            <option value="">No café</option>${cafeOptions.map((c) => `<option value="${c.id}"${u.cafeId === c.id ? ' selected' : ''}>${esc(c.name)}${cafes.includes(c.id) ? ' (visited this day)' : ''}</option>`).join('')}</select></label>`
+          : `<p class="small"><span class="strong">Café:</span> ${esc(Store.cafe(u.cafeId).name)}</p>`}
+        <label class="field"><span class="small strong">Visit date</span><input id="upload-date" type="date" value="${esc(u.day)}" max="${ymdOf(Date.now())}"></label>
+        ${notes.length ? `<label class="field"><span class="small strong">Add to a journal entry <span class="normal-weight muted">(optional)</span></span><select id="upload-note">
+            <option value="">None</option>${notes.map((n) => `<option value="${n.id}"${u.noteId === n.id ? ' selected' : ''}>${n.date ? longDay(n.date) : 'No date'}: ${esc(n.text.slice(0, 40))}${n.text.length > 40 ? '…' : ''}</option>`).join('')}</select></label>` : ''}
+        <p class="small strong" id="up-vis-label">Who can see ${u.items.length > 1 ? 'them' : 'it'}</p>
+        <div class="chips" role="group" aria-labelledby="up-vis-label">${Object.entries(VIS).map(([k, v]) => `<button type="button" class="chip chip-btn" data-act="up-vis" data-k="${k}" aria-pressed="${u.visibility === k}">${ICON[v.icon]}${v.label} · ${v.note}</button>`).join('')}</div>
+      </div>
+      ${formError('upload-error', u.error)}
+      <div class="action-row"><button class="btn btn-primary grow" data-act="up-save">${u.edit ? 'Save changes' : `Save ${u.items.length > 1 ? num(u.items.length) + ' photos' : 'photo'}`}</button>
+        <button class="btn btn-ghost" data-act="up-cancel">Cancel</button></div>`;
+    // Re-draw only the sheet's content, so it doesn't slide in again or lose its scroll position
+    if (sheet) { sheet.innerHTML = inner; sheet.scrollTop = scroll; }
+    else $modal.innerHTML = `<div class="modal-bg"><div class="modal modal-tall" role="dialog" aria-modal="true" aria-labelledby="upload-title" data-stop>${inner}</div></div>`;
+    if (first || !refocus(key)) document.getElementById('upload-title').focus({ preventScroll: !first });
+  }
+  function closeUpload() { upload = null; closeModal(); }
+  function saveUpload() {
+    const u = upload;
+    const missing = u.items.findIndex((it) => !it.category);
+    if (missing !== -1) {
+      u.error = `Choose Drink & food or Café atmosphere for ${u.items.length > 1 ? `photo ${missing + 1}` : 'your photo'}.`;
+      renderUpload(); announce(u.error); return;
+    }
+    if (u.day > ymdOf(Date.now())) { u.error = "The visit date can't be in the future."; renderUpload(); announce(u.error); return; }
+    const meta = (it) => ({ category: it.category, label: it.label || PHOTO_CATS[it.category].types[it.category === 'drink' ? 5 : 0], labels: it.labels, day: u.day, cafeId: u.cafeId || null, noteId: u.noteId || null, visibility: u.visibility });
+    let msg;
+    try {
+      if (u.edit) { MyPhotos.update([u.edit], meta(u.items[0])); msg = 'Photo updated'; }
+      else {
+        const r = MyPhotos.add(u.items.map((it) => ({ url: it.url, ...meta(it) })));
+        const drinks = r.added.filter((ph) => ph.category === 'drink').length;
+        const where = u.cafeId ? ` to ${Store.cafe(u.cafeId).name}` : '';
+        msg = `${r.added.length === 1 ? 'Photo' : `${r.added.length} photos`} added${where}` + (drinks ? `. ${drinks === 1 ? 'Drink photo' : `${drinks} drink photos`} also in your Drink diary` : '') + (r.skipped ? `. ${r.skipped} already added, skipped` : '');
+        if (!r.added.length) msg = 'Already added: nothing new to save';
+      }
+    } catch (err) {
+      u.error = 'This device is out of room for photos. Delete a few and try again.'; renderUpload(); announce(u.error); return;
+    }
+    upload = null; $modal.innerHTML = ''; setBackgroundInert(!!flow);
+    render(); toast(msg); announce(msg + '.');
+    const btn = document.querySelector('.photo-btn'); if (btn) document.getElementById(btn.htmlFor)?.focus();
+  }
+
+  // ---------- Photo viewer: big picture, labels, privacy, prev / next ----------
+  function openViewer(kind, id, list) {
+    const ids = list && list.length ? list : [id];
+    const i = Math.max(0, ids.indexOf(id));
+    const nav = ids.length > 1 ? `<div class="viewer-nav">
+        <button class="icon-btn" data-act="viewer-step" data-k="${kind}" data-id="${ids[(i - 1 + ids.length) % ids.length]}" data-list="${ids.join(',')}" aria-label="Previous photo">${ICON.earlier}</button>
+        <span class="small muted"><span class="num">${i + 1}</span> of <span class="num">${ids.length}</span></span>
+        <button class="icon-btn" data-act="viewer-step" data-k="${kind}" data-id="${ids[(i + 1) % ids.length]}" data-list="${ids.join(',')}" aria-label="Next photo">${ICON.later}</button></div>` : '';
+    if (kind === 'mine') {
+      const ph = MyPhotos.byId(id);
+      if (!ph) { closeModal(); render(); return; }
+      const c = ph.cafeId && Store.cafe(ph.cafeId), note = c && ph.noteId && Store.noteById(c.id, ph.noteId);
+      openModal('photo-title', `<h2 id="photo-title">Your photo</h2>
+        <img class="photo-large" src="${ph.url}" alt="Your ${PHOTO_CATS[ph.category].short.toLowerCase()} photo: ${esc(ph.label)}${c ? ' at ' + esc(c.name) : ''}">
+        ${nav}
+        <div class="tags">${catTag(ph)}${ph.labels.map((l) => `<span class="tag">${esc(l)}</span>`).join('')}</div>
+        <p class="small muted">${c ? esc(c.name) : 'No café'} · visit ${num(longDay(ph.day))}${ph.category === 'drink' ? ' · in your Drink diary' : ''}${note ? ` · with your note “${esc(note.text.slice(0, 40))}${note.text.length > 40 ? '…' : ''}”` : ''}</p>
+        <p class="small strong" id="vis-label">Who can see it</p>
+        <div class="chips" role="group" aria-labelledby="vis-label">${Object.entries(VIS).map(([k, v]) => `<button class="chip chip-btn" data-act="photo-vis" data-id="${ph.id}" data-k="${k}" data-list="${ids.join(',')}" aria-pressed="${ph.visibility === k}">${ICON[v.icon]}${v.label} · ${v.note}</button>`).join('')}</div>
+        <div class="action-row"><button class="btn btn-ghost grow" data-act="edit-photo" data-id="${ph.id}">${ICON.tag}Edit details</button>
+          <button class="btn btn-ghost" data-act="ask-delete-photo" data-id="${ph.id}">${ICON.trash}Delete</button></div>`, 'Close');
+    } else {
+      const ph = DATA.friendPhotos.find((x) => x.id === id);
+      if (!ph || !Visible.canSee(ph.userId, ph)) { closeModal(); return; }   // the gate again: never show what isn't visible
+      const u = Store.user(ph.userId), c = Store.cafe(ph.cafeId), best = friendBest(u.id, c.id, ph.purpose);
+      openModal('photo-title', `<h2 id="photo-title" class="viewer-user">${avatar(u, 'avatar-sm')}${handle(u)}</h2>
+        <img class="photo-large" src="${esc(ph.img)}" alt="${esc(u.name)}'s photo: ${esc(ph.caption)} at ${esc(c.name)} (sample illustration)">
+        ${nav}
+        <div class="tags">${catTag(ph)}${ph.labels.map((l) => `<span class="tag">${esc(l)}</span>`).join('')}</div>
+        <p class="small muted">${esc(ph.caption)} at ${esc(c.name)} · ${num(shortDate(ph.at))}${best ? ` · ranked it ${num(best.sc.toFixed(1))} for ${P[best.p].label}` : ''}</p>
+        <p>${sampleTag('Sample photo')}</p>`, 'Close');
+    }
   }
 
   // ---------- Events here (sample) ----------
   function eventsHere(c) {
     const list = upcoming((e) => e.cafeId === c.id);
+    const past = pastEvents((e) => e.cafeId === c.id);
     return `<section class="section" aria-labelledby="events-here-title">
-      ${sectionHead('events-here-title', 'Events here', `What's coming up at this café. ${sampleTag('Sample events')}`)}
+      ${sub3('events-here-title', 'Upcoming events', `Pop-ups, music, meetups and study sessions here. ${sampleTag('Sample events')}`)}
       ${list.length ? `<ul class="events">${list.map((e) => eventRow(e, { showCafe: false })).join('')}</ul>`
         : '<p class="small muted">Nothing announced here yet.</p>'}
+      ${past.length ? `<details class="disclosure past-events"><summary><span>Past events (${num(past.length)})</span>${ICON.chevron}</summary>
+        <ul class="events events-past">${past.map((e) => eventRow(e, { showCafe: false, past: true })).join('')}</ul></details>` : ''}
     </section>`;
   }
 
@@ -1349,7 +1681,7 @@
     }).join('');
     const total = new Set(PURPOSES.flatMap((p) => Store.friendTake(c.id, p).entries.map((e) => e.friend.id))).size;
     return `<section class="section" aria-labelledby="ft-title">
-      ${sectionHead('ft-title', "Friends' take", `${total ? `Averaged from ${plural(total, 'friend')}' own rankings, one score per purpose.` : 'None of your friends have ranked it yet.'} ${sampleTag('Sample friends')}`)}
+      ${sub3('ft-title', "Friends' rankings", `${total ? `Averaged from ${plural(total, 'friend')}' own rankings, one score per purpose.` : 'None of your friends have ranked it yet.'} ${sampleTag('Sample friends')}`)}
       ${rows}
       <details class="disclosure"><summary>See each friend's score${ICON.chevron}</summary><ul class="friend-list">${everyone}</ul></details>
     </section>`;
@@ -1368,64 +1700,71 @@
   const busyBand = (l) => (l < 34 ? 'quiet' : l < 67 ? 'steady' : 'busy');
   const advice = (d) => ADVICE[mainReason(d.mix)][busyBand(d.level)];
 
-  function busyAnnouncement(cafeId) {
+  function busyAnnouncement(cafeId) {   // reads the one-line description
     const el = document.getElementById('busy-detail-' + cafeId);
     if (el) announce(el.textContent.replace(/\s+/g, ' ').trim());
   }
 
+  // Categories of why people are there (colors = the three purpose marks)
+  const BUSY_CAT = { study: 'People studying', social: 'Friends catching up', grab: 'Quick pickups' };
+  const hourCap = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
   function busyBar(c) {
     const hours = DATA.busyness[c.id];
     const peak = hours.reduce((a, b) => (b.level > a.level ? b : a));
     const selH = busySelected[c.id] ?? peak.hour;   // no "now": the data isn't live
     const sel = hours.find((d) => d.hour === selH);
-    const first = hours[0].hour;
-
     const isFirst = selH === hours[0].hour, isLast = selH === hours[hours.length - 1].hour;
-
-    // Bars are a tap shortcut for pointer users (each is narrower than a
-    // finger). Keyboard and screen-reader users get the full-size Earlier/Later buttons
-    // and the full hour-by-hour text list below.
-    const bars = hours.map((d) => {
-      const m = mainReason(d.mix);
-      return `<button tabindex="-1" aria-pressed="${d.hour === selH}" data-act="busy-hour" data-id="${c.id}" data-h="${d.hour}">
-          <span class="busy-bar ${m}" style="--level:${d.level}%"></span></button>`;
-    }).join('');
-    // one purpose icon under each bar, so the reason isn't shown by color alone
-    const icons = hours.map((d) => `<span>${ICON.purpose(mainReason(d.mix), 'icon-xs')}</span>`).join('');
-    const hourText = (d) => `${hourLabel(d.hour)}: ${busyWord(d.level)}, mostly ${REASON[mainReason(d.mix)]}. ${advice(d)} (${PURPOSES.map((p) => `${d.mix[p]}% ${REASON[p]}`).join(', ')})`;
-
+    const line = (d) => `${hourCap(d.hour)}: ${busyWord(d.level)}, mostly ${BUSY_CAT[mainReason(d.mix)].toLowerCase()}. ${advice(d)}.`;
+    // Bars are a tap shortcut for pointer users; keyboard and screen readers use
+    // the Earlier / Later buttons and the hour-by-hour text list.
+    const bars = hours.map((d) => `<button tabindex="-1" class="busy-col" aria-pressed="${d.hour === selH}" data-act="busy-hour" data-id="${c.id}" data-h="${d.hour}">
+        <span class="busy-bar ${mainReason(d.mix)}" style="--level:${d.level}%"></span></button>`).join('');
+    const first = hours[0].hour;
     return `<section class="section" aria-labelledby="busy-title">
-      ${sectionHead('busy-title', 'How busy, and why', `A typical day. The real app would build this from check-ins. ${sampleTag()}`)}
-      <div aria-hidden="true">
-        <div class="busy">${bars}</div>
-        <div class="busy-icons">${icons}</div>
-        <div class="busy-axis">${[7, 11, 15, 19].map((h) => `<span style="--col:${h - first + 1}">${hourLabel(h)}</span>`).join('')}</div>
+      ${sub3('busy-title', 'How busy, and why', `A typical day, not a live count. The real app would build this from check-ins. ${sampleTag()}`)}
+      <div class="busy-chart" aria-hidden="true">
+        <div class="busy-scale"><span>Full</span><span>Half</span><span>Empty</span></div>
+        <div class="busy-plot"><div class="busy">${bars}</div></div>
       </div>
+      <div class="busy-axis" aria-hidden="true">${[7, 10, 13, 16, 19].map((h) => `<span style="--col:${h - first + 1}">${hourCap(h)}</span>`).join('')}</div>
       <div class="busy-step">
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="-1" aria-label="Earlier hour"${isFirst ? ' aria-disabled="true"' : ''}>${ICON.earlier}</button>
-        <div class="busy-detail" id="busy-detail-${c.id}"><strong>${num(hourLabel(sel.hour))} · ${busyWord(sel.level)}</strong>, mostly ${REASON[mainReason(sel.mix)]}.<br>
-          <span class="busy-advice">${advice(sel)}.</span><br>
-          <span class="muted">${PURPOSES.map((p) => `${num(sel.mix[p] + '%')} ${REASON[p]}`).join(' · ')}</span></div>
+        <p class="busy-detail" id="busy-detail-${c.id}"><strong>${num(hourCap(sel.hour))}:</strong> ${busyWord(sel.level)}, mostly ${BUSY_CAT[mainReason(sel.mix)].toLowerCase()}. <span class="busy-advice">${advice(sel)}.</span></p>
         <button class="icon-btn" data-act="busy-step" data-id="${c.id}" data-dir="1" aria-label="Later hour"${isLast ? ' aria-disabled="true"' : ''}>${ICON.later}</button>
       </div>
-      <div class="legend" aria-hidden="true">${PURPOSES.map((p) => `<span>${ICON.purpose(p)}${P[p].label}</span>`).join('')}</div>
+      <div class="legend" aria-hidden="true">${PURPOSES.map((p) => `<span><span class="swatch ${p}"></span>${BUSY_CAT[p]}</span>`).join('')}</div>
       <div class="sr-only" data-busy-summary>
-        <p>Sample data. On a typical day it's busiest at ${hourLabel(peak.hour)}, mostly ${REASON[mainReason(peak.mix)]}. Hour by hour:</p>
-        <ul>${hours.map((d) => `<li>${hourText(d)}</li>`).join('')}</ul>
+        <p>Sample data, a typical day. Busiest at ${hourCap(peak.hour)}, mostly ${BUSY_CAT[mainReason(peak.mix)].toLowerCase()}. Hour by hour:</p>
+        <ul>${hours.map((d) => `<li>${line(d)} (${PURPOSES.map((p) => `${d.mix[p]}% ${BUSY_CAT[p].toLowerCase()}`).join(', ')})</li>`).join('')}</ul>
       </div>
     </section>`;
   }
 
-  // ---------- Facts strip (sample): outlets / seats / noise ----------
-  function factsStrip(c) {
+  // ---------- At a glance: essentials, then amenities (sample details labelled) ----------
+  function atAGlance(c) {
     const { seats, outlets } = planCounts(c.layout);
-    return `<section class="stack-md" aria-labelledby="facts-title">
-      ${sectionHead('facts-title', 'At a glance', sampleTag())}
+    const d = c.details;
+    const hasWc = DATA.floorPlans[c.layout].some((it) => it.k === 'restroom');
+    const amen = [
+      [ICON.bolt, `${num(outlets)} outlets`], [null, `About ${num(seats)} seats`], [hasWc ? null : null, hasWc ? 'Restroom' : 'No restroom'],
+      [ICON.wifi, d.wifi ? 'Free Wi-Fi' : 'No Wi-Fi'], [null, d.outdoor ? 'Outdoor seating' : 'Indoor only'], [null, `${NOISE[c.noise]}`], [ICON.clock, `About ${num(c.wait)} min wait`]
+    ];
+    return `<section class="section" aria-labelledby="facts-title">
+      ${sub3('facts-title', 'At a glance', `The essentials. Hours, price and amenities are sample data. ${sampleTag()}`)}
       <dl class="facts">
         <div><dt>Outlets</dt><dd>${num(outlets)}</dd></div>
         <div><dt>Seats</dt><dd>About ${num(seats)}</dd></div>
         <div><dt>Noise</dt><dd>${NOISE[c.noise]}</dd></div>
       </dl>
+      <dl class="glance">
+        <div><dt>${ICON.pin}Address</dt><dd>${numify(c.address)}</dd></div>
+        <div><dt>${ICON.clock}Hours</dt><dd>${numify(d.hours)} <span class="muted small">(sample)</span></dd></div>
+        <div><dt>${ICON.tag}Price</dt><dd><span class="num">${esc(d.price)}</span> <span class="muted small">(sample)</span></dd></div>
+        <div><dt>${ICON.phone}Phone & website</dt><dd><a class="maps-link" href="${esc(mapsUrl(c))}" target="_blank" rel="noreferrer">On Google Maps<span class="sr-only"> (opens in a new tab)</span></a>
+          <span class="muted small">with today's real hours</span></dd></div>
+      </dl>
+      <p class="small strong" id="amen-${c.id}">Amenities</p>
+      <ul class="tags" aria-labelledby="amen-${c.id}">${amen.map(([, t]) => `<li class="tag">${t}</li>`).join('')}</ul>
     </section>`;
   }
 
@@ -1465,8 +1804,17 @@
     const planText = `Entry at the front. Outlets (${outlets}): ${spots('outlet').join(', ')}. Restroom: ${spots('restroom').join(', ')}. ` +
       `Order counter: ${spots('counter').join(', ')}. Windows: ${spots('window').join(', ') || 'none'}. About ${seats} seats.`;
 
+    const g = c.seating;
+    const outletSpots = spots('outlet'), windowSpots = spots('window');
+    const guide = [
+      ['Best for studying', g.study], ['Best for catching up', g.social],
+      ['Window seats', windowSpots.length ? `Along the ${[...new Set(windowSpots)].join(' and ')}` : 'No window seating'],
+      ['Outlets', outlets ? `${outlets}: ${[...new Set(outletSpots)].join(', ')}` : 'None'],
+      ['Quiet corner', g.quiet], ['Communal table', g.communal || 'None'], ['Outdoor seating', g.outdoor || 'None']
+    ];
     return `<section class="section" aria-labelledby="plan-title">
-      ${sectionHead('plan-title', 'Where to sit', sampleTag('Sample layout'))}
+      ${sub3('plan-title', 'Where to sit', `Where to go for what, then the room itself. ${sampleTag('Sample layout')}`)}
+      <dl class="glance seat-guide">${guide.map(([k, v]) => `<div><dt>${k}</dt><dd>${numify(v)}</dd></div>`).join('')}</dl>
       <svg class="plan" viewBox="-6 -6 312 232" role="img" aria-label="Top-down floor plan of ${esc(c.name)}: about ${seats} seats, ${outlets} outlets, one restroom" aria-describedby="plan-desc-${c.id}">
         <rect class="plan-room" x="0" y="0" width="300" height="220" rx="6"/>${shapes}</svg>
       <p class="sr-only" id="plan-desc-${c.id}">${esc(planText)}</p>
@@ -1698,7 +2046,8 @@
     'close-modal': () => closeModal(),
     'reset': (t) => {
       Store.reset(t.dataset.k);
-      Photos.clear(); CafePhotos.clear(); diaryMonth = null; diaryDay = null; photoError = '';
+      MyPhotos.clear(); diaryMonth = null; diaryDay = null; upload = null;
+      Object.assign(jp, { cafeId: null, selecting: false, selected: new Set() }); friendView.cafeId = null;
       noteEdit = null; friendQuery = ''; Object.assign(photoState, { busy: null, error: null, cafeId: null });
       Object.values(friendTimers).forEach(clearTimeout);
       $modal.innerHTML = ''; modalOpener = null; flowOpener = null; justPlaced = null;
@@ -1784,42 +2133,83 @@
       toast(`Removed @${u.username}`); announce(`Removed ${u.name} from your friends.`);
     },
 
-    // photos
-    'view-photo': (t) => {
-      const ph = CafePhotos.all().find((x) => x.id === t.dataset.id);
-      if (!ph) { render(); return; }
-      const c = Store.cafe(ph.cafeId);
-      openModal('photo-title', `<h2 id="photo-title">Your photo</h2>
-        <img class="photo-large" src="${ph.url}" alt="Your photo at ${esc(c.name)}">
-        <p class="small muted">${esc(c.name)} · added ${num(longDay(ymdOf(ph.at)))}</p>
-        <button class="btn btn-ghost" data-act="ask-delete-photo" data-id="${ph.id}">${ICON.trash}Delete photo</button>`, 'Close');
+    // photos: view, privacy, edit, delete
+    'view-photo': (t) => openViewer('mine', t.dataset.id, (t.dataset.list || '').split(',').filter(Boolean)),
+    'view-friend-photo': (t) => openViewer('friend', t.dataset.id, (t.dataset.list || '').split(',').filter(Boolean)),
+    'viewer-step': (t) => openViewer(t.dataset.k, t.dataset.id, t.dataset.list.split(',')),
+    'photo-vis': (t) => {
+      MyPhotos.update([t.dataset.id], { visibility: t.dataset.k });
+      render(); openViewer('mine', t.dataset.id, t.dataset.list.split(',').filter(Boolean));
+      const msg = t.dataset.k === 'public' ? 'Photo is public: your friends can see it' : 'Photo is private: only you can see it';
+      toast(msg); announce(msg + '.');
     },
-    'view-friend-photo': (t) => {
-      const ph = DATA.friendPhotos.find((x) => x.id === t.dataset.id), u = Store.user(ph.userId), c = Store.cafe(ph.cafeId);
-      const sc = Store.userScore(u.id, c.id, ph.purpose);
-      openModal('photo-title', `<h2 id="photo-title">${handle(u)}</h2>
-        <img class="photo-large" src="${esc(ph.img)}" alt="${esc(u.name)}'s ${esc(ph.drink.toLowerCase())} at ${esc(c.name)} (sample illustration)">
-        <p class="small muted">${esc(ph.drink)} at ${esc(c.name)} · ${num(shortDate(ph.at))}${sc != null ? ` · ranked it ${num(sc.toFixed(1))} for ${P[ph.purpose].label}` : ''}</p>
-        <p>${sampleTag('Sample photo')}</p>`, 'Close');
+    'edit-photo': (t) => {
+      const ph = MyPhotos.byId(t.dataset.id);
+      openUpload({ edit: ph.id, items: [{ url: ph.url, category: ph.category, label: ph.label, labels: ph.labels.slice() }], cafeId: ph.cafeId, day: ph.day,
+        noteId: ph.noteId, visibility: ph.visibility, lock: ph.cafeId ? null : 'drink' });
     },
-    'ask-delete-photo': (t) => confirmModal({ title: 'Delete this photo?', body: "It's removed from this device and can't be undone.", yes: 'Delete photo', act: 'confirm-delete-photo', id: t.dataset.id }),
+    'ask-delete-photo': (t) => confirmModal({ title: 'Delete this photo?', body: "It's removed from this device, your journal and your Drink diary, and can't be undone.", yes: 'Delete photo', act: 'confirm-delete-photo', id: t.dataset.id }),
     'confirm-delete-photo': (t) => {
-      CafePhotos.remove(t.dataset.id); closeModal({ refocusOpener: false }); render(); focusHeading($view);
+      MyPhotos.remove(t.dataset.id); closeModal({ refocusOpener: false }); render(); focusHeading($view);
       toast('Photo deleted'); announce('Photo deleted.');
     },
+    // upload sheet
+    'up-cat': (t) => { const it = upload.items[+t.dataset.id]; if (it.category !== t.dataset.k) Object.assign(it, { category: t.dataset.k, label: null, labels: [] }); upload.error = null; renderUpload(); },
+    'up-type': (t) => { const it = upload.items[+t.dataset.id]; it.label = it.label === t.dataset.k ? null : t.dataset.k; renderUpload(); },
+    'up-extra': (t) => { const it = upload.items[+t.dataset.id]; it.labels = it.labels.includes(t.dataset.k) ? it.labels.filter((x) => x !== t.dataset.k) : [...it.labels, t.dataset.k]; renderUpload(); },
+    'up-remove': (t) => { upload.items.splice(+t.dataset.id, 1); renderUpload(true); announce('Photo removed from this upload.'); },
+    'up-vis': (t) => { upload.visibility = t.dataset.k; renderUpload(); },
+    'up-save': () => saveUpload(),
+    'up-cancel': () => { closeUpload(); announce('Photos not added.'); },
+    // journal & photos: filters, selection and bulk privacy
+    'jp-filter': (t) => { jp.filter = t.dataset.k; render(); },
+    'select-start': () => { jp.selecting = true; jp.selected = new Set(); render(); document.querySelector('[data-act=select-all]').focus(); announce('Select notes and photos, then make them public or private.'); },
+    'select-done': () => { jp.selecting = false; jp.selected = new Set(); render(); document.querySelector('[data-act=select-start]')?.focus(); },
+    'select-all': () => {
+      jp.selected = new Set([...Store.notes(jp.cafeId).map((n) => 'note:' + n.id), ...MyPhotos.forCafe(jp.cafeId).map((ph) => 'photo:' + ph.id)]);
+      render(); announce(`${jp.selected.size} selected.`);
+    },
+    'toggle-select': (t) => { const k = t.dataset.k + ':' + t.dataset.id; if (jp.selected.has(k)) jp.selected.delete(k); else jp.selected.add(k); render(); },
+    'bulk-vis': (t) => {
+      const ids = [...jp.selected];
+      const noteIds = ids.filter((k) => k.startsWith('note:')).map((k) => k.slice(5));
+      const photoIds = ids.filter((k) => k.startsWith('photo:')).map((k) => k.slice(6));
+      if (noteIds.length) Store.setNoteVisibility(jp.cafeId, noteIds, t.dataset.k);
+      if (photoIds.length) MyPhotos.update(photoIds, { visibility: t.dataset.k });
+      jp.selecting = false; jp.selected = new Set(); render();
+      const msg = `${ids.length} ${ids.length === 1 ? 'item is' : 'items are'} now ${t.dataset.k}`;
+      toast(msg); announce(msg + '.'); document.getElementById('jp-title').setAttribute('tabindex', '-1'); document.getElementById('jp-title').focus();
+    },
+    'note-privacy': (t) => {
+      Store.setNoteVisibility(route.id, [t.dataset.id], t.dataset.k); pendingFocusId = 'note-' + t.dataset.id; render();
+      const msg = t.dataset.k === 'public' ? 'Note is public: your friends can see it' : 'Note is private: only you can see it';
+      toast(msg); announce(msg + '.');
+    },
+    // friends' experiences: filters
+    'fp-filter': (t) => { friendView.filter = t.dataset.k; friendView.allPhotos = false; render(); },
+    'fp-more': () => { friendView.allPhotos = true; render(); announce('Showing all photos.'); },
+    'fn-label': (t) => { friendView.label = friendView.label === t.dataset.k ? null : t.dataset.k; friendView.allNotes = false; render(); },
+    'fn-more': () => { friendView.allNotes = true; render(); announce('Showing all notes.'); },
+    'jump': (t, e) => { e.preventDefault(); const el = document.getElementById(t.dataset.k); el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); },
 
     // journal
-    'new-note': (t) => { noteEdit = { cafeId: t.dataset.id, id: null, text: '', date: ymdOf(Date.now()), error: null }; render(); document.getElementById('note-text').focus(); },
+    'new-note': (t) => { noteEdit = { cafeId: t.dataset.id, id: null, text: '', date: ymdOf(Date.now()), labels: [], visibility: 'private', photoIds: [], error: null }; render(); document.getElementById('note-text').focus(); },
     'edit-note': (t) => {
-      const n = (state.notes[route.id] || []).find((x) => x.id === t.dataset.id);
-      noteEdit = { cafeId: route.id, id: n.id, text: n.text, date: n.date, error: null }; render(); document.getElementById('note-text').focus();
+      const n = Store.noteById(route.id, t.dataset.id);
+      noteEdit = { cafeId: route.id, id: n.id, text: n.text, date: n.date, labels: n.labels.slice(), visibility: n.visibility, error: null,
+        photoIds: MyPhotos.forCafe(route.id).filter((ph) => ph.noteId === n.id).map((ph) => ph.id) };
+      render(); document.getElementById('note-text').focus();
     },
-    'cancel-note': () => { const id = noteEdit && noteEdit.id; noteEdit = null; render(); (document.getElementById(id ? 'note-' + id : 'journal-title') || {}).focus?.(); announce('Note not saved.'); },
+    'note-label': (t) => { const l = t.dataset.k; noteEdit.labels = noteEdit.labels.includes(l) ? noteEdit.labels.filter((x) => x !== l) : [...noteEdit.labels, l]; render(); },
+    'note-vis': (t) => { noteEdit.visibility = t.dataset.k; render(); },
+    'note-photo': (t) => { const id = t.dataset.id; noteEdit.photoIds = noteEdit.photoIds.includes(id) ? noteEdit.photoIds.filter((x) => x !== id) : [...noteEdit.photoIds, id]; render(); },
+    'cancel-note': () => { const id = noteEdit && noteEdit.id; noteEdit = null; render(); (document.getElementById(id ? 'note-' + id : 'jp-title') || {}).focus?.(); announce('Note not saved.'); },
     'save-note': (t, e) => { e.preventDefault(); saveNote(); },
-    'delete-note': (t) => confirmModal({ title: 'Delete this note?', body: "It's removed from your journal and can't be undone.", yes: 'Delete note', act: 'confirm-delete-note', id: t.dataset.id }),
+    'delete-note': (t) => confirmModal({ title: 'Delete this note?', body: "It's removed from your journal and can't be undone. Its photos stay in your photos.", yes: 'Delete note', act: 'confirm-delete-note', id: t.dataset.id }),
     'confirm-delete-note': (t) => {
-      Store.deleteNote(route.id, t.dataset.id); if (noteEdit && noteEdit.id === t.dataset.id) noteEdit = null;
-      closeModal({ refocusOpener: false }); pendingFocusId = 'journal-title'; render();
+      Store.deleteNote(route.id, t.dataset.id); MyPhotos.detachNote(t.dataset.id);
+      if (noteEdit && noteEdit.id === t.dataset.id) noteEdit = null;
+      closeModal({ refocusOpener: false }); pendingFocusId = 'jp-title'; render();
       toast('Note deleted'); announce('Note deleted.');
     },
     'dismiss-tip': () => { Store.set('tipSeen', true); render(); focusHeading($view); },
@@ -1836,7 +2226,7 @@
       render();
       announce(d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
     },
-    'diary-day': (t) => { diaryDay = t.dataset.k; photoError = ''; render(); announce(document.getElementById('day-title').textContent); },
+    'diary-day': (t) => { diaryDay = t.dataset.k; photoState.error = null; render(); announce(document.getElementById('day-title').textContent); },
 
     // café profile: move or remove a ranking
     'manage': (t) => openManage(t.dataset.id),
@@ -1897,35 +2287,44 @@
     input.focus(); input.setSelectionRange(pos, pos);
   });
 
-  // Café photo (café page or the just-placed banner): check, shrink to a 640-pixel JPEG, keep on this device
-  async function addCafePhoto(input) {
-    const file = input.files[0], cafeId = input.dataset.cafe, inputId = input.id;
-    input.value = '';   // picking the same file again still fires "change"
-    Object.assign(photoState, { cafeId, error: null, busy: null });
-    if (!file.type.startsWith('image/')) photoState.error = "That file isn't a photo. Pick a JPG or PNG image.";
-    else if (file.size > MAX_PHOTO_BYTES) photoState.error = 'That photo is too large (over 20 MB). Try a smaller one.';
-    if (photoState.error) { render(); announce(photoState.error); return; }
-    photoState.busy = cafeId; render(); announce('Adding photo…');
-    try {
-      CafePhotos.add(cafeId, await shrinkPhoto(file));
-      photoState.busy = null; render();
-      const el = document.getElementById(inputId); if (el) el.focus();
-      toast(`Photo added to ${Store.cafe(cafeId).name}`); announce('Photo added.');
-    } catch (err) {
-      photoState.busy = null;
-      photoState.error = err.name === 'QuotaExceededError' || err.code === 22 ? 'This device is out of room for photos. Delete a few and try again.' : "That photo couldn't be opened. Try a JPG or PNG.";
-      render(); announce(photoState.error);
+  // Photos picked on a café page, in the just-placed banner or in the Drink diary:
+  // check them, shrink each to a 640-pixel JPEG, then ask for labels before saving.
+  async function preparePhotos(input) {
+    const files = [...input.files], cafeId = input.dataset.cafe || null, day = input.dataset.day || ymdOf(Date.now()), lock = input.dataset.lock || null;
+    const key = cafeId || 'diary';
+    input.value = '';   // picking the same files again still fires "change"
+    Object.assign(photoState, { cafeId: key, error: null, busy: null });
+    const ok = files.filter((f) => f.type.startsWith('image/') && f.size <= MAX_PHOTO_BYTES).slice(0, MAX_PHOTOS_AT_ONCE);
+    const notes = [];
+    if (files.some((f) => !f.type.startsWith('image/'))) notes.push(files.length > 1 ? "Some files weren't photos and were left out." : "That file isn't a photo. Pick a JPG or PNG image.");
+    if (files.some((f) => f.type.startsWith('image/') && f.size > MAX_PHOTO_BYTES)) notes.push('Photos over 20 MB were left out.');
+    if (files.filter((f) => f.type.startsWith('image/')).length > MAX_PHOTOS_AT_ONCE) notes.push(`Up to ${MAX_PHOTOS_AT_ONCE} photos at a time.`);
+    if (!ok.length) { photoState.error = notes.join(' ') || 'No photos picked.'; render(); announce(photoState.error); return; }
+    photoState.busy = key; render(); announce('Preparing photos…');
+    const items = [];
+    for (const f of ok) {
+      try { items.push({ url: await shrinkPhoto(f), category: lock, label: null, labels: [] }); } catch (err) { notes.push(`${f.name || 'A photo'} couldn't be opened. Try a JPG or PNG.`); }
     }
+    photoState.busy = null; photoState.error = notes.length ? notes.join(' ') : null;
+    const lastVisit = !cafeId && lock ? visitsOn(day)[0] : null;
+    render();
+    if (items.length) openUpload({ items, cafeId: cafeId || (lastVisit && lastVisit.cafeId) || null, day, lock, noteId: null });
+    else announce(photoState.error);
   }
   // Journal: Enter in the date field submits the form; never reload the page
   document.addEventListener('submit', (e) => { if (e.target.classList.contains('note-form')) { e.preventDefault(); saveNote(); } });
   function saveNote() {
     if (!noteEdit) return;
+    const e0 = noteEdit;
     const text = noteEdit.text.trim();
     if (!text) { noteEdit.error = 'Write something before saving.'; render(); document.getElementById('note-text').focus(); announce(noteEdit.error); return; }
     if (noteEdit.date && noteEdit.date > ymdOf(Date.now())) { noteEdit.error = "The visit date can't be in the future."; render(); document.getElementById('note-date').focus(); announce(noteEdit.error); return; }
     const wasEdit = !!noteEdit.id;
-    const id = Store.saveNote(noteEdit.cafeId, { id: noteEdit.id, text: text.slice(0, NOTE_MAX), date: noteEdit.date });
+    const id = Store.saveNote(noteEdit.cafeId, { id: noteEdit.id, text: text.slice(0, NOTE_MAX), date: noteEdit.date, labels: e0.labels, visibility: e0.visibility });
+    // attach / detach photos: a photo belongs to at most one note
+    const mine = MyPhotos.forCafe(e0.cafeId);
+    MyPhotos.update(mine.filter((ph) => ph.noteId === id && !e0.photoIds.includes(ph.id)).map((ph) => ph.id), { noteId: null });
+    MyPhotos.update(e0.photoIds, { noteId: id });
     noteEdit = null; pendingFocusId = 'note-' + id; render();
     toast(wasEdit ? 'Note updated' : 'Note saved'); announce(wasEdit ? 'Note updated.' : 'Note saved to your journal.');
   }
@@ -1946,20 +2345,15 @@
     }, 1500);
   }
 
-  // Drink photo for the selected diary day: shrink to a 640-pixel JPEG, keep on this device
+  // File pickers and the upload sheet's fields
   document.addEventListener('change', async (e) => {
-    if (e.target.classList.contains('cafe-photo-input') && e.target.files && e.target.files[0]) { addCafePhoto(e.target); return; }
-    if (e.target.id !== 'photo-input' || !e.target.files || !e.target.files[0]) return;
-    const day = e.target.dataset.k;
-    try {
-      Photos.set(day, await shrinkPhoto(e.target.files[0]));
-      photoError = '';
-      announce('Photo added to your drink diary.');
-    } catch (err) {
-      photoError = err.name === 'QuotaExceededError' || err.code === 22 ? 'This device is out of room for photos.' : 'That photo could not be opened.';
-      announce(photoError);
+    if (e.target.classList.contains('cafe-photo-input') && e.target.files && e.target.files[0]) { preparePhotos(e.target); return; }
+    if (upload && ['upload-cafe', 'upload-date', 'upload-note'].includes(e.target.id)) {   // upload sheet fields: keep, no re-render
+      const k = { 'upload-cafe': 'cafeId', 'upload-date': 'day', 'upload-note': 'noteId' }[e.target.id];
+      upload[k] = e.target.value || (k === 'day' ? ymdOf(Date.now()) : null);
+      if (k === 'cafeId') { upload.noteId = null; renderUpload(); document.getElementById('upload-cafe').focus(); }   // its journal entries change
+      return;
     }
-    render();
   });
 
   // Drink field saves as you type (no re-render, so the caret never jumps)
@@ -1983,7 +2377,8 @@
       return;
     }
     if (e.key !== 'Escape') return;
-    if ($modal.innerHTML) closeModal();
+    if (upload) closeUpload();
+    else if ($modal.innerHTML) closeModal();
     else if (flow) closeFlow();
   });
 
@@ -1998,6 +2393,7 @@
 
   // start
   Store.load();
+  MyPhotos.migrate();   // older per-day diary photos join the one photo store
   state.requests.outgoing.filter((id) => (Store.user(id) || {}).autoAccept).forEach(scheduleAccept);   // a request sent before a reload
   route = parseHash();
   render();

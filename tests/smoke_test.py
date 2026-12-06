@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 STORAGE_KEY = 'cafeRank.v2'   # must match app.js
 import base64
+RED_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==')   # a second, different picture
 TILE_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')   # 1×1 gray PNG
 results = []
 
@@ -459,7 +460,7 @@ with sync_playwright() as p:
     check('[Friends] Add sends a request, then the demo account accepts it', sent and 'accepted your friend request' in pg.inner_text('#toast'))
     pg.goto(URL + '#user-sam'); pg.reload(); pg.wait_for_selector('#their-spots-title')
     check('[Friends] After a reload Sam is still a friend; his profile shows top spots, photos and activity',
-          'Friends' in pg.inner_text('.rel-status') and len(pg.query_selector_all('#their-photos-title >> xpath=../../.. >> .photo')) == 3
+          'Friends' in pg.inner_text('.rel-status') and len(pg.query_selector_all('#their-photos-title >> xpath=../../.. >> .photo')) == 5
           and 'Had a cold brew at Wormhole' in pg.inner_text('.activity'))
     pg.goto(URL + '#explore-social'); pg.wait_for_selector('#all-cafes')
     wormhole_after = take_avg('wormhole', 'social')
@@ -498,7 +499,7 @@ with sync_playwright() as p:
     photos_text = pg.inner_text('#friend-photos-title >> xpath=../../..')
     check("[Café] Friends' photos show who shared them, the drink and their score; friends without a photo get a line, not an empty frame",
           '@maya.reads' in photos_text and '9.5 Study' in photos_text and '@leo.lattes' in photos_text
-          and 'ranked it 4.2 for Social · no photo shared' in photos_text and len(pg.query_selector_all('#friend-photos-title >> xpath=../../.. >> .photo img')) == 2)
+          and 'ranked it 4.2 for Social · no photo shared' in photos_text and len(pg.query_selector_all('#friend-photos-title >> xpath=../../.. >> .photo img')) == 4)
     pg.click('[data-act=view-friend-photo] >> nth=0')
     check('[Café] A friend photo opens larger, labelled as a sample', pg.query_selector('.modal .photo-large') and 'Sample photo' in pg.inner_text('.modal'))
     pg.click('.modal [data-act=close-modal]')
@@ -507,7 +508,7 @@ with sync_playwright() as p:
     p3.route('https://tile.openstreetmap.org/**', lambda r: r.fulfill(status=200, content_type='image/png', body=TILE_PNG))
     p3.goto(URL + '#cafe-paper-tiger'); p3.wait_for_selector('#friend-photos-title'); p3.wait_for_timeout(500)
     check('[Café] A photo that fails to load shows the drink name instead of a broken image',
-          len(p3.query_selector_all('.photo.broken')) == 2 and p3.is_visible('.photo.broken .photo-fallback'))
+          len(p3.query_selector_all('#friend-photos-title >> xpath=../../.. >> .photo.broken')) == 4 and p3.is_visible('.photo.broken .photo-fallback'))
     ctx3.close()
     # save persists across navigation
     pg.click('.action-row [data-act=toggle-save]')
@@ -542,61 +543,165 @@ with sync_playwright() as p:
     pg.click('[data-act=undo-placed]')
     check('[Rank] Undo on a re-rank puts it back', pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).lists.study[0].cafeId", STORAGE_KEY) == 'good-ambler')
 
-    # ---------- 14. Your photos: upload, view, delete (with confirm), errors ----------
+    # ---------- 14. Café profile: three parts in the asked-for order ----------
+    pg.goto(URL + '#demo'); pg.click('[data-act=reset][data-k=standard]')
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#part-cafe')
+    order = pg.evaluate("""() => [...document.querySelectorAll('.part')].map(p => [p.querySelector('h2').textContent,
+        [...p.querySelectorAll('.section-head h3')].map(h => h.id)])""")
+    check('[Profile] Three parts: Your experience, Friends\' experiences, Café details & discovery, with sub-sections in order',
+          order == [['Your experience', ['yours-title', 'jp-title']], ["Friends' experiences", ['friend-photos-title', 'friend-notes-title', 'ft-title']],
+                    ['Café details & discovery', ['facts-title', 'events-here-title', 'map-title', 'busy-title', 'plan-title']]], str(order))
+    pg.click('.jump [data-k=part-cafe]'); pg.wait_for_timeout(500)
+    check('[Profile] "On this page" links jump to a part', pg.evaluate("() => document.activeElement.id") == 'part-cafe')
+    page_text = pg.inner_text('#view')
+    check('[Privacy] Friends\' private photos and notes never show on a café page', 'PRIVATE test' not in page_text and 'PRIVATE test' not in pg.content())
+
+    # ---------- 15. Your photos: several at once, labels, Drink diary, no duplicates ----------
+    pg.goto(URL + '#me'); pg.click('[data-act=toggle-game]')   # the Drink diary lives in Game mode
     pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('#cafe-photo-input', state='attached')
     pg.set_input_files('#cafe-photo-input', files=[{'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}])
-    check('[Photos] A non-image file is refused with a clear error', "isn't a photo" in pg.inner_text('#my-photos-title >> xpath=../../..') and not pg.query_selector('[data-act=view-photo]'))
-    pg.set_input_files('#cafe-photo-input', files=[{'name': 'latte.png', 'mimeType': 'image/png', 'buffer': TILE_PNG}])
-    pg.wait_for_selector('[data-act=view-photo]')
+    check('[Photos] A non-image file is refused with a clear error', "isn't a photo" in pg.inner_text('#jp-title >> xpath=../../..') and not pg.query_selector('#upload-title'))
+    pg.set_input_files('#cafe-photo-input', files=[{'name': 'matcha.png', 'mimeType': 'image/png', 'buffer': TILE_PNG}, {'name': 'room.png', 'mimeType': 'image/png', 'buffer': RED_PNG}])
+    pg.wait_for_selector('#upload-title')
+    two = pg.inner_text('#upload-title') == 'Label 2 photos'
+    pg.click('[data-act=up-save]')
+    needs_cat = 'Choose Drink & food or Café atmosphere for photo 1.' in pg.inner_text('#upload-error')
+    pg.click('[data-act=up-cat][data-id="0"][data-k=drink]'); pg.click('[data-act=up-type][data-id="0"][data-k=Matcha]'); pg.click('[data-act=up-extra][data-id="0"][data-k=Iced]')
+    pg.click('[data-act=up-cat][data-id="1"][data-k=atmosphere]'); pg.click('[data-act=up-type][data-id="1"][data-k=Seating]'); pg.click('[data-act=up-extra][data-id="1"][data-k="Natural light"]')
+    pg.click('[data-act=up-save]'); pg.wait_for_selector('#upload-title', state='detached')
     stored = pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1'))")
-    check('[Photos] Upload saves a shrunk JPEG for this café and user, shows it, and confirms',
-          len(stored) == 1 and stored[0]['cafeId'] == 'froth' and stored[0]['by'] == 'demo.student' and stored[0]['url'].startswith('data:image/jpeg')
-          and 'Photo added to Froth' in pg.inner_text('#toast') and not pg.query_selector('#cafe-photo-input-error'))
-    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#my-photos-title')
-    other = pg.query_selector('[data-act=view-photo]') is None
-    pg.goto(URL + '#me'); pg.wait_for_selector('.stats')
-    check("[Photos] It belongs to Froth only, and Me counts it", other and pg.inner_text('.stats').split('\n').count('1') >= 1 and 'Photos' in pg.inner_text('.stats'))
-    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=view-photo]')
-    pg.click('[data-act=view-photo]'); pg.click('[data-act=ask-delete-photo]')
-    confirm_text = pg.inner_text('.modal')
-    pg.click('.modal [data-act=close-modal]')
-    still = pg.query_selector('[data-act=view-photo]') is not None
-    pg.click('[data-act=view-photo]'); pg.click('[data-act=ask-delete-photo]'); pg.click('[data-act=confirm-delete-photo]')
-    check('[Photos] Delete asks first ("Keep it" keeps it), then removes it for good',
-          "can't be undone" in confirm_text and still and not pg.query_selector('[data-act=view-photo]')
-          and pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).length") == 0)
+    today = pg.evaluate("() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }")
+    check('[Photos] Several photos at once; each needs a category; labels save with café, user, date and privacy',
+          two and needs_cat and len(stored) == 2
+          and {(x['category'], x['label'], tuple(x['labels'])) for x in stored} == {('drink', 'Matcha', ('Iced',)), ('atmosphere', 'Seating', ('Natural light',))}
+          and all(x['cafeId'] == 'froth' and x['by'] == 'demo.student' and x['day'] == today and x['visibility'] == 'private' and x['url'].startswith('data:image/jpeg') for x in stored), str([(x['category'], x['label']) for x in stored]))
+    tags = [t.inner_text() for t in pg.query_selector_all('#jp-title >> xpath=../../.. >> .photo-tag')]
+    check('[Photos] Drink and atmosphere photos are labelled differently on the page', sorted(tags) == ['Matcha', 'Seating'] and pg.query_selector('.photo-tag.atmosphere') and pg.query_selector('.photo-tag.drink'), str(tags))
+    pg.goto(URL + '#me'); pg.wait_for_selector('.cal')
+    detail = pg.inner_text('.day-detail')
+    check('[Diary] The drink photo is in the Drink diary with café, label and date; the atmosphere photo is not',
+          pg.query_selector('.day.today.has-photo') is not None and 'Matcha' in detail and 'Froth' in detail and 'Seating' not in detail
+          and len(pg.query_selector_all('.day-detail .photo')) == 1)
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('#cafe-photo-input', state='attached')
+    pg.set_input_files('#cafe-photo-input', files=[{'name': 'matcha.png', 'mimeType': 'image/png', 'buffer': TILE_PNG}])
+    pg.wait_for_selector('#upload-title'); pg.click('[data-act=up-cat][data-id="0"][data-k=drink]'); pg.click('[data-act=up-save]')
+    pg.wait_for_selector('#upload-title', state='detached')
+    check('[Photos] Adding the same picture again for the same day is skipped (no duplicates in the journal or diary)',
+          pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).length") == 2 and 'Already added' in pg.inner_text('#toast'))
 
-    # ---------- 15. Journal: write, validate, edit, delete ----------
-    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=new-note]')
+    # ---------- 16. Journal: labels, visit date, attached photo, privacy ----------
     pg.click('[data-act=new-note]'); pg.click('[data-act=save-note]')
     check('[Journal] An empty note is not saved and says why', 'Write something before saving.' in pg.inner_text('#note-error') and pg.get_attribute('#note-text', 'aria-invalid') == 'true')
     pg.fill('#note-date', '2026-12-01'); pg.fill('#note-text', 'Corner table, oat cortado.\nLoud after 3pm.')
+    pg.click('[data-act=note-label][data-k="Great for studying"]'); pg.click('[data-act=note-label][data-k="Lots of outlets"]')
+    matcha_id = pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).find(p => p.label === 'Matcha').id")
+    pg.click(f'[data-act=note-photo][data-id="{matcha_id}"]')
     pg.click('[data-act=save-note]')
     pg.reload(); pg.wait_for_selector('.note')
-    check('[Journal] A note saves to the café with its visit date and is still there after a reload',
-          'Corner table, oat cortado.' in pg.inner_text('.journal') and 'Tue, Dec 1, 2026' in pg.inner_text('.journal'))
+    tl = pg.inner_text('.timeline')
+    linked = pg.evaluate("(id) => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).find(p => p.id === id).noteId", matcha_id)
+    check('[Journal] A note saves with its visit date, labels and attached photo, newest day first, after a reload',
+          'Corner table, oat cortado.' in tl and 'Tue, Dec 1, 2026' in tl and 'Great for studying' in tl and 'Private' in pg.inner_text('.note')
+          and linked and pg.query_selector('.note .attach .photo') is not None)
+    days = [d.inner_text() for d in pg.query_selector_all('.day-head')]
+    check('[Journal] Everything is grouped by visit day, newest first', len(days) == 2 and days[1] == 'Tue, Dec 1, 2026', str(days))
     pg.click('[data-act=edit-note]'); pg.fill('#note-text', 'Corner table, oat cortado. Go before 3pm.'); pg.click('[data-act=save-note]')
-    check('[Journal] Editing keeps one note and marks it edited', len(pg.query_selector_all('.note')) == 1 and 'Go before 3pm.' in pg.inner_text('.journal') and 'Edited' in pg.inner_text('.journal'))
+    check('[Journal] Editing keeps one note and marks it edited', len(pg.query_selector_all('.note')) == 1 and 'Go before 3pm.' in pg.inner_text('.timeline') and 'Edited' in pg.inner_text('.timeline'))
     pg.click('[data-act=new-note]'); pg.fill('#note-date', '2099-01-01'); pg.fill('#note-text', 'future'); pg.click('[data-act=save-note]')
     future_err = "can't be in the future" in pg.inner_text('#view')
     pg.click('[data-act=cancel-note]')
-    pg.goto(URL + '#me'); pg.wait_for_selector('#me-journal-title')
-    check('[Journal] Future dates are refused; Me → Your journal lists the note and opens the café',
-          future_err and 'Froth' in pg.inner_text('#me-journal-title >> xpath=../../..'))
-    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=delete-note]')
-    pg.click('[data-act=delete-note]'); pg.click('[data-act=confirm-delete-note]')
-    check('[Journal] Delete asks first, then removes the note', not pg.query_selector('.note') and not pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).notes.froth", STORAGE_KEY))
+    pg.click('[data-act=new-note]'); pg.fill('#note-text', 'Second visit, same table.'); pg.click('[data-act=save-note]')
+    check('[Journal] Several entries per café; future dates are refused', future_err and len(pg.query_selector_all('.note')) == 2)
 
-    # ---------- 16. Every screen loads, with no dead ends ----------
+    # ---------- 17. Privacy: one at a time, in bulk, and what friends see ----------
+    pg.click('[data-act=note-privacy] >> nth=0')
+    one = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).notes.froth.filter(n => n.visibility === 'public').length", STORAGE_KEY)
+    pg.click('#jp-title >> xpath=../../.. >> [data-act=view-photo] >> nth=0')
+    pg.click('.modal [data-act=photo-vis][data-k=public]')
+    photo_public = pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).filter(p => p.visibility === 'public').length")
+    pg.click('.modal [data-act=close-modal]')
+    check('[Privacy] A note or a photo can be made public on its own, saved at once', one == 1 and photo_public == 1)
+    pg.goto(URL + '#user-me'); pg.wait_for_selector('#their-photos-title')
+    preview = pg.inner_text('#view')
+    check('[Privacy] "Your profile as friends see it" shows only public items',
+          len(pg.query_selector_all('#their-photos-title >> xpath=../../.. >> .photo')) == 1 and preview.count('Wrote about') == 1)
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=select-start]')
+    pg.click('[data-act=select-start]'); pg.click('[data-act=select-all]'); pg.click('[data-act=bulk-vis][data-k=public]')
+    st = pg.evaluate("(k) => [JSON.parse(localStorage.getItem(k)).notes.froth.map(n => n.visibility), JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).map(p => p.visibility)]", STORAGE_KEY)
+    pg.click('[data-act=select-start]'); pg.click('[data-act=toggle-select][data-k=note] >> nth=0'); pg.click('[data-act=bulk-vis][data-k=private]')
+    pg.reload(); pg.wait_for_selector('.note')
+    st2 = pg.evaluate("(k) => JSON.parse(localStorage.getItem(k)).notes.froth.map(n => n.visibility).sort()", STORAGE_KEY)
+    check('[Privacy] Bulk: select all → public, then one → private; it persists after a reload',
+          all(v == 'public' for v in st[0] + st[1]) and st2 == ['private', 'public'] and 'Public' in pg.inner_text('.timeline') and 'Private' in pg.inner_text('.timeline'), str(st2))
+
+    # ---------- 18. Delete: photo leaves the journal AND the diary; note keeps its photos ----------
+    pg.click('#jp-title >> xpath=../../.. >> .note [data-act=view-photo]'); pg.click('[data-act=ask-delete-photo]')
+    confirm_text = pg.inner_text('.modal'); pg.click('.modal [data-act=close-modal]')
+    still = pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).length") == 2
+    pg.click('#jp-title >> xpath=../../.. >> .note [data-act=view-photo]'); pg.click('[data-act=ask-delete-photo]'); pg.click('[data-act=confirm-delete-photo]')
+    pg.goto(URL + '#me'); pg.wait_for_selector('.cal')
+    check('[Photos] Delete asks first ("Keep it" keeps it), then the photo is gone from the café and the Drink diary',
+          "can't be undone" in confirm_text and still and not pg.query_selector('.day.today.has-photo') and pg.evaluate("() => JSON.parse(localStorage.getItem('cafeRank.cafePhotos.v1')).length") == 1)
+    pg.goto(URL + '#cafe-froth'); pg.wait_for_selector('[data-act=delete-note]')
+    n_notes = len(pg.query_selector_all('.note'))
+    pg.click('[data-act=delete-note] >> nth=0'); pg.click('[data-act=confirm-delete-note]')
+    check('[Journal] Delete asks first, then removes the note', len(pg.query_selector_all('.note')) == n_notes - 1)
+    pg.goto(URL + '#me'); pg.wait_for_selector('#me-journal-title')
+    check('[Journal] Me → Your journal lists the remaining note', 'Froth' in pg.inner_text('#me-journal-title >> xpath=../../..'))
+
+    # ---------- 19. Friends' experiences ----------
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#friend-notes-title')
+    pg.click('[data-act=fp-filter][data-k=atmosphere]')
+    at_tags = [t.inner_text() for t in pg.query_selector_all('#friend-photos-title >> xpath=../../.. >> .photo-tag')]
+    check("[Friends' photos] Filter by Atmosphere shows only atmosphere photos, with labels", at_tags == ['Seating'], str(at_tags))
+    pg.click('[data-act=fp-filter][data-k=all]')
+    pg.click('#friend-photos-title >> xpath=../../.. >> [data-act=view-friend-photo] >> nth=0')
+    first_cap = pg.inner_text('.modal p.small'); pg.click('.modal [data-act=viewer-step] >> nth=1'); second_cap = pg.inner_text('.modal p.small')
+    check("[Friends' photos] The expanded view steps to the next photo", first_cap != second_cap and '2 of 4' in pg.inner_text('.viewer-nav'), f'{first_cap} → {second_cap}')
+    pg.keyboard.press('Escape')
+    say = pg.inner_text('#friend-notes-title >> xpath=../../.. >> [aria-labelledby=friends-say]')
+    pg.click('[data-act=fn-label][data-k="Quiet atmosphere"]')
+    filtered = [n.inner_text() for n in pg.query_selector_all('.fnote .note-text')]
+    check("[Friends' notes] Premade labels are counted and filter the notes; private notes never appear",
+          'Great matcha' in say and len(filtered) == 1 and 'library' in filtered[0] and 'PRIVATE' not in pg.inner_text('#view'), str(filtered))
+    pg.click('[data-act=fn-label][data-k="Quiet atmosphere"]')
+    pg.click('[data-act=fn-more]')
+    check("[Friends' notes] Show all lists every public note from friends, each with a date and ranking", len(pg.query_selector_all('.fnote')) == 4 and pg.query_selector('.fnote .fnote-score'))
+    pg.goto(URL + '#friends'); pg.click('[data-act=friend-accept][data-id=nia]')
+    pg.goto(URL + '#cafe-paper-tiger'); pg.wait_for_selector('#friend-notes-title')
+    check("[Friends' notes] Accepting a friend adds their public notes and photos", '@nia.brews' in pg.inner_text('#part-friends >> xpath=../..'))
+
+    # ---------- 20. Café details: at a glance, events, busy chart, where to sit ----------
+    glance = pg.inner_text('#facts-title >> xpath=../../..')
+    check('[Details] At a glance has address, sample hours and price, a Google Maps link for phone and website, and amenities',
+          all(k in glance for k in ('628 W Webster Ave', 'Hours', '7am–6pm daily', '(sample)', 'Price', 'On Google Maps', 'Free Wi-Fi', 'outlets')))
+    ev = pg.inner_text('#events-here-title >> xpath=../../..')
+    pg.click('.past-events summary')
+    check('[Details] Upcoming and past events are kept apart; past ones are marked Ended',
+          'Quiet study morning' in pg.inner_text('#events-here-title >> xpath=../../.. >> .events >> nth=0') and 'Latte art 101' in pg.inner_text('.events-past') and 'Ended' in pg.inner_text('.events-past'))
+    busy = pg.inner_text('#busy-title >> xpath=../../..')
+    axis = pg.inner_text('.busy-axis').split()
+    before = pg.inner_text('.busy-detail'); pg.click('[data-act=busy-step][data-dir="1"]'); after = pg.inner_text('.busy-detail')
+    pg.locator('[data-act=busy-hour][data-h="7"]').click(force=True); seven = pg.inner_text('.busy-detail')
+    check('[Busy] Minimal chart: Full / Half / Empty, 7 AM to 7 PM labels, a 3-colour legend, no icons under the bars',
+          all(k in busy for k in ('Full', 'Half', 'Empty', 'People studying', 'Friends catching up', 'Quick pickups', 'not a live count'))
+          and axis == ['7', 'AM', '10', 'AM', '1', 'PM', '4', 'PM', '7', 'PM'] and not pg.query_selector('.busy-icons'), ' '.join(axis))
+    check('[Busy] Arrows and bars change the hour and its one-line description', before != after and seven.startswith('7 AM:') and 'mostly' in seven, f'{before} | {after} | {seven}')
+    guide = pg.inner_text('.seat-guide')
+    check('[Where to sit] A seating guide for studying, catching up, windows, outlets, quiet, communal and outdoor, plus the plan',
+          all(k in guide for k in ('Best for studying', 'Best for catching up', 'Window seats', 'Outlets', 'Quiet corner', 'Communal table', 'Outdoor seating')) and pg.query_selector('svg.plan'))
+
+    # ---------- 21. Every screen loads, with no dead ends ----------
     dead = []
     for h in ('#explore', '#explore-grab', '#lists-social', '#lists-saved', '#me', '#friends', '#events', '#events-music', '#user-jordan', '#user-theo', '#cafe-metric'):
         pg.goto(URL + h); pg.wait_for_selector('#view h1')
         if not pg.inner_text('#view h1').strip(): dead.append(h)
     check('[QA] Every route renders a titled screen', not dead, str(dead))
 
-    # ---------- 17. Persistence + errors ----------
+    # ---------- 22. Persistence + errors ----------
     pg.goto(URL + '#lists-study'); pg.reload(); pg.wait_for_selector('#list-panel')
-    check('State persists after reload', 'Good Ambler' in list_names(pg, 'study'))
+    check('State persists after reload', pg.evaluate("(k) => { const s = JSON.parse(localStorage.getItem(k)); return s.friends.includes('nia') && s.notes.froth.length === 1 }", STORAGE_KEY)
+          and 'Paper Tiger Cafe' in list_names(pg, 'study'))
     check('No JavaScript errors', not errors, '; '.join(errors))
     browser.close()
 

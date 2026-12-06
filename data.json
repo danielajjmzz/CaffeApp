@@ -16,7 +16,20 @@
    ],
    "layout": "square",
    "noise": "moderate",
-   "wait": 5
+   "wait": 5,
+   "details": {
+    "hours": "5:30am–9pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Two-tops along the left window, next to outlets",
+    "social": "Four-tops in the middle, or the sofa by the counter",
+    "quiet": "Back-left two-top by the window",
+    "communal": null,
+    "outdoor": null
+   }
   },
   {
    "id": "dunkin",
@@ -33,7 +46,20 @@
    ],
    "layout": "kiosk",
    "noise": "moderate",
-   "wait": 3
+   "wait": 3,
+   "details": {
+    "hours": "5am–9pm daily",
+    "price": "$",
+    "wifi": false,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Not a study spot: a few bar stools only",
+    "social": "The two small tables by the front",
+    "quiet": "Bar stools before 8am",
+    "communal": "Bar counter (shared)",
+    "outdoor": null
+   }
   },
   {
    "id": "matcha-loop",
@@ -50,7 +76,20 @@
    ],
    "layout": "kiosk",
    "noise": "moderate",
-   "wait": 4
+   "wait": 4,
+   "details": {
+    "hours": "8am–6pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Not a study spot: a few bar stools only",
+    "social": "The two small tables by the front",
+    "quiet": "Bar stools before 8am",
+    "communal": "Bar counter (shared)",
+    "outdoor": null
+   }
   },
   {
    "id": "bueno-days",
@@ -67,7 +106,20 @@
    ],
    "layout": "square",
    "noise": "lively",
-   "wait": 6
+   "wait": 6,
+   "details": {
+    "hours": "7am–7pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": true
+   },
+   "seating": {
+    "study": "Two-tops along the left window, next to outlets",
+    "social": "Four-tops in the middle, or the sofa by the counter",
+    "quiet": "Back-left two-top by the window",
+    "communal": null,
+    "outdoor": "Sidewalk tables in warm months"
+   }
   },
   {
    "id": "post-card",
@@ -84,7 +136,20 @@
    ],
    "layout": "square",
    "noise": "lively",
-   "wait": 6
+   "wait": 6,
+   "details": {
+    "hours": "7am–4pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": true
+   },
+   "seating": {
+    "study": "Two-tops along the left window, next to outlets",
+    "social": "Four-tops in the middle, or the sofa by the counter",
+    "quiet": "Back-left two-top by the window",
+    "communal": null,
+    "outdoor": "Sidewalk tables in warm months"
+   }
   },
   {
    "id": "paper-tiger",
@@ -101,7 +166,20 @@
    ],
    "layout": "long",
    "noise": "quiet",
-   "wait": 7
+   "wait": 7,
+   "details": {
+    "hours": "7am–6pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Two-tops along the back window, each near an outlet",
+    "social": "Four-tops in the middle, or the sofa by the front",
+    "quiet": "Back-left two-tops, farthest from the door",
+    "communal": "Bar seats by the entry",
+    "outdoor": null
+   }
   },
   {
    "id": "good-ambler",
@@ -118,7 +196,20 @@
    ],
    "layout": "long",
    "noise": "moderate",
-   "wait": 5
+   "wait": 5,
+   "details": {
+    "hours": "7am–5pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Two-tops along the back window, each near an outlet",
+    "social": "Four-tops in the middle, or the sofa by the front",
+    "quiet": "Back-left two-tops, farthest from the door",
+    "communal": "Bar seats by the entry",
+    "outdoor": null
+   }
   },
   {
    "id": "olive-oak",
@@ -135,7 +226,20 @@
    ],
    "layout": "square",
    "noise": "quiet",
-   "wait": 6
+   "wait": 6,
+   "details": {
+    "hours": "7am–5pm weekdays, 8am–4pm weekends",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Two-tops along the left window, next to outlets",
+    "social": "Four-tops in the middle, or the sofa by the counter",
+    "quiet": "Back-left two-top by the window",
+    "communal": null,
+    "outdoor": null
+   }
   },
   {
    "id": "froth",
@@ -152,7 +256,20 @@
    ],
    "layout": "long",
    "noise": "quiet",
-   "wait": 5
+   "wait": 5,
+   "details": {
+    "hours": "6:30am–7pm daily",
+    "price": "$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Two-tops along the back window, each near an outlet",
+    "social": "Four-tops in the middle, or the sofa by the front",
+    "quiet": "Back-left two-tops, farthest from the door",
+    "communal": "Bar seats by the entry",
+    "outdoor": null
+   }
   },
   {
    "id": "marshalls-landing",
@@ -169,7 +286,20 @@
    ],
    "layout": "square",
    "noise": "quiet",
-   "wait": 4
+   "wait": 4,
+   "details": {
+    "hours": "7am–7pm daily",
+    "price": "$$$",
+    "wifi": true,
+    "outdoor": true
+   },
+   "seating": {
+    "study": "Two-tops along the left window, next to outlets",
+    "social": "Four-tops in the middle, or the sofa by the counter",
+    "quiet": "Back-left two-top by the window",
+    "communal": null,
+    "outdoor": "Sidewalk tables in warm months"
+   }
   },
   {
    "id": "wormhole",
@@ -186,7 +316,20 @@
    ],
    "layout": "long",
    "noise": "lively",
-   "wait": 6
+   "wait": 6,
+   "details": {
+    "hours": "7am–8pm daily",
+    "price": "$$",
+    "wifi": true,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Two-tops along the back window, each near an outlet",
+    "social": "Four-tops in the middle, or the sofa by the front",
+    "quiet": "Back-left two-tops, farthest from the door",
+    "communal": "Bar seats by the entry",
+    "outdoor": null
+   }
   },
   {
    "id": "metric",
@@ -203,7 +346,20 @@
    ],
    "layout": "kiosk",
    "noise": "moderate",
-   "wait": 3
+   "wait": 3,
+   "details": {
+    "hours": "7am–3pm daily",
+    "price": "$$",
+    "wifi": false,
+    "outdoor": false
+   },
+   "seating": {
+    "study": "Not a study spot: a few bar stools only",
+    "social": "The two small tables by the front",
+    "quiet": "Bar stools before 8am",
+    "communal": "Bar counter (shared)",
+    "outdoor": null
+   }
   }
  ],
  "friendScores": {
@@ -2517,7 +2673,7 @@
    ]
   }
  },
- "_eventsNote": "SAMPLE: every event is made up. inDays is counted from today, so the demo never runs out of upcoming events. The cafés are real; these events are not.",
+ "_eventsNote": "SAMPLE: every event is made up. inDays is counted from today, so the demo never runs out of upcoming events. The cafés are real; these events are not. Negative inDays are past events, shown separately as past.",
  "events": [
   {
    "id": "e1",
@@ -2608,6 +2764,33 @@
    "time": "8–10pm",
    "title": "Vinyl night",
    "blurb": "Bring a record; the house plays the rest."
+  },
+  {
+   "id": "p1",
+   "cafeId": "paper-tiger",
+   "kind": "workshop",
+   "inDays": -4,
+   "time": "6–8pm",
+   "title": "Latte art 101",
+   "blurb": "Pour a heart, take your cup home."
+  },
+  {
+   "id": "p2",
+   "cafeId": "wormhole",
+   "kind": "meetup",
+   "inDays": -9,
+   "time": "7–10pm",
+   "title": "Board game night",
+   "blurb": "Bring a game or borrow one off the shelf."
+  },
+  {
+   "id": "p3",
+   "cafeId": "bueno-days",
+   "kind": "music",
+   "inDays": -15,
+   "time": "7–9pm",
+   "title": "Cumbia Sunday",
+   "blurb": "A three-piece band and free pan dulce."
   }
  ],
  "_usersNote": "DEMO ACCOUNTS. None of these people are real. Maya, Jordan, Priya and Leo start as your friends; Nia has sent you a request; Sam (demo account) accepts friend requests automatically so you can test adding a friend; Theo leaves requests pending. Usernames are unique.",
@@ -2677,124 +2860,652 @@
    "joined": "2026-11"
   }
  ],
- "_friendPhotosNote": "SAMPLE PHOTOS: drink illustrations in assets/sample-drinks/, standing in for photos friends shared. Replace the files to use real photos.",
+ "_friendPhotosNote": "SAMPLE PHOTOS from demo accounts: illustrations in assets/sample-drinks/ stand in for real photos. category is drink (drinks and food) or atmosphere. visibility 'private' items are test data that must NEVER appear on screen (the privacy gate in app.js hides them).",
  "friendPhotos": [
   {
    "id": "fp1",
    "userId": "maya",
    "cafeId": "paper-tiger",
-   "drink": "Matcha latte",
    "img": "assets/sample-drinks/matcha-latte.svg",
    "at": "2026-11-30",
-   "purpose": "study"
+   "purpose": "study",
+   "category": "drink",
+   "label": "Matcha",
+   "caption": "Matcha latte",
+   "visibility": "public",
+   "labels": [
+    "Latte art"
+   ]
   },
   {
    "id": "fp2",
    "userId": "maya",
    "cafeId": "olive-oak",
-   "drink": "Latte",
    "img": "assets/sample-drinks/latte.svg",
    "at": "2026-11-22",
-   "purpose": "study"
+   "purpose": "study",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Latte",
+   "visibility": "public",
+   "labels": [
+    "Latte art"
+   ]
   },
   {
    "id": "fp3",
    "userId": "jordan",
    "cafeId": "bueno-days",
-   "drink": "Horchata latte",
    "img": "assets/sample-drinks/horchata-latte.svg",
    "at": "2026-12-01",
-   "purpose": "social"
+   "purpose": "social",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Horchata latte",
+   "visibility": "public",
+   "labels": []
   },
   {
    "id": "fp4",
    "userId": "jordan",
    "cafeId": "post-card",
-   "drink": "Cappuccino",
    "img": "assets/sample-drinks/cappuccino.svg",
    "at": "2026-11-18",
-   "purpose": "social"
+   "purpose": "social",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Cappuccino",
+   "visibility": "public",
+   "labels": []
   },
   {
    "id": "fp5",
    "userId": "priya",
    "cafeId": "dunkin",
-   "drink": "Cold brew",
    "img": "assets/sample-drinks/cold-brew.svg",
    "at": "2026-12-02",
-   "purpose": "grab"
+   "purpose": "grab",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Cold brew",
+   "visibility": "public",
+   "labels": [
+    "Iced"
+   ]
   },
   {
    "id": "fp6",
    "userId": "priya",
    "cafeId": "metric",
-   "drink": "Iced latte",
    "img": "assets/sample-drinks/iced-latte.svg",
    "at": "2026-11-26",
-   "purpose": "grab"
+   "purpose": "grab",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Iced latte",
+   "visibility": "public",
+   "labels": [
+    "Iced"
+   ]
   },
   {
    "id": "fp7",
    "userId": "leo",
    "cafeId": "paper-tiger",
-   "drink": "Latte",
    "img": "assets/sample-drinks/latte.svg",
    "at": "2026-11-27",
-   "purpose": "study"
+   "purpose": "study",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Latte",
+   "visibility": "public",
+   "labels": [
+    "Latte art"
+   ]
   },
   {
    "id": "fp8",
    "userId": "leo",
    "cafeId": "froth",
-   "drink": "Cappuccino",
    "img": "assets/sample-drinks/cappuccino.svg",
    "at": "2026-12-03",
-   "purpose": "study"
+   "purpose": "study",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Cappuccino",
+   "visibility": "public",
+   "labels": []
   },
   {
    "id": "fp9",
    "userId": "sam",
    "cafeId": "wormhole",
-   "drink": "Cold brew",
    "img": "assets/sample-drinks/cold-brew.svg",
    "at": "2026-12-04",
-   "purpose": "social"
+   "purpose": "social",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Cold brew",
+   "visibility": "public",
+   "labels": [
+    "Iced"
+   ]
   },
   {
    "id": "fp10",
    "userId": "sam",
    "cafeId": "good-ambler",
-   "drink": "Espresso",
    "img": "assets/sample-drinks/espresso.svg",
    "at": "2026-11-29",
-   "purpose": "social"
+   "purpose": "social",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Espresso",
+   "visibility": "public",
+   "labels": []
   },
   {
    "id": "fp11",
    "userId": "sam",
    "cafeId": "marshalls-landing",
-   "drink": "Matcha latte",
    "img": "assets/sample-drinks/matcha-latte.svg",
    "at": "2026-11-20",
-   "purpose": "study"
+   "purpose": "study",
+   "category": "drink",
+   "label": "Matcha",
+   "caption": "Matcha latte",
+   "visibility": "public",
+   "labels": []
   },
   {
    "id": "fp12",
    "userId": "nia",
    "cafeId": "paper-tiger",
-   "drink": "Chai",
    "img": "assets/sample-drinks/chai.svg",
    "at": "2026-12-02",
-   "purpose": "study"
+   "purpose": "study",
+   "category": "drink",
+   "label": "Tea",
+   "caption": "Chai",
+   "visibility": "public",
+   "labels": []
   },
   {
    "id": "fp13",
    "userId": "theo",
    "cafeId": "matcha-loop",
-   "drink": "Matcha latte",
    "img": "assets/sample-drinks/matcha-latte.svg",
    "at": "2026-11-25",
-   "purpose": "grab"
+   "purpose": "grab",
+   "category": "drink",
+   "label": "Matcha",
+   "caption": "Matcha latte",
+   "visibility": "public",
+   "labels": []
+  },
+  {
+   "id": "fp14",
+   "userId": "maya",
+   "cafeId": "paper-tiger",
+   "category": "atmosphere",
+   "label": "Seating",
+   "caption": "Window seat",
+   "img": "assets/sample-drinks/window-seat.svg",
+   "at": "2026-11-30",
+   "purpose": "study",
+   "labels": [
+    "Natural light",
+    "Outlets"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp15",
+   "userId": "leo",
+   "cafeId": "paper-tiger",
+   "category": "drink",
+   "label": "Pastry",
+   "caption": "Croissant",
+   "img": "assets/sample-drinks/croissant.svg",
+   "at": "2026-11-27",
+   "purpose": "study",
+   "labels": [],
+   "visibility": "public"
+  },
+  {
+   "id": "fp16",
+   "userId": "jordan",
+   "cafeId": "bueno-days",
+   "category": "atmosphere",
+   "label": "Seating",
+   "caption": "Big shared table",
+   "img": "assets/sample-drinks/communal-table.svg",
+   "at": "2026-12-01",
+   "purpose": "social",
+   "labels": [
+    "Cozy"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp17",
+   "userId": "sam",
+   "cafeId": "wormhole",
+   "category": "atmosphere",
+   "label": "Seating",
+   "caption": "The sofa corner",
+   "img": "assets/sample-drinks/sofa-corner.svg",
+   "at": "2026-12-04",
+   "purpose": "social",
+   "labels": [
+    "Cozy"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp18",
+   "userId": "priya",
+   "cafeId": "dunkin",
+   "category": "atmosphere",
+   "label": "Exterior",
+   "caption": "Morning line",
+   "img": "assets/sample-drinks/storefront.svg",
+   "at": "2026-12-02",
+   "purpose": "grab",
+   "labels": [],
+   "visibility": "public"
+  },
+  {
+   "id": "fp19",
+   "userId": "leo",
+   "cafeId": "froth",
+   "category": "atmosphere",
+   "label": "Workspace",
+   "caption": "Long table by the window",
+   "img": "assets/sample-drinks/window-seat.svg",
+   "at": "2026-12-03",
+   "purpose": "study",
+   "labels": [
+    "Outlets",
+    "Natural light"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp20",
+   "userId": "nia",
+   "cafeId": "paper-tiger",
+   "category": "atmosphere",
+   "label": "Seating",
+   "caption": "Back table",
+   "img": "assets/sample-drinks/sofa-corner.svg",
+   "at": "2026-12-02",
+   "purpose": "study",
+   "labels": [
+    "Quiet"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp21",
+   "userId": "theo",
+   "cafeId": "matcha-loop",
+   "category": "atmosphere",
+   "label": "Exterior",
+   "caption": "Pickup window",
+   "img": "assets/sample-drinks/storefront.svg",
+   "at": "2026-11-25",
+   "purpose": "grab",
+   "labels": [],
+   "visibility": "public"
+  },
+  {
+   "id": "fp22",
+   "userId": "jordan",
+   "cafeId": "post-card",
+   "category": "drink",
+   "label": "Pastry",
+   "caption": "Almond croissant",
+   "img": "assets/sample-drinks/croissant.svg",
+   "at": "2026-11-18",
+   "purpose": "social",
+   "labels": [],
+   "visibility": "public"
+  },
+  {
+   "id": "fp23",
+   "userId": "maya",
+   "cafeId": "olive-oak",
+   "category": "atmosphere",
+   "label": "Workspace",
+   "caption": "Outlet row",
+   "img": "assets/sample-drinks/communal-table.svg",
+   "at": "2026-11-22",
+   "purpose": "study",
+   "labels": [
+    "Outlets"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp24",
+   "userId": "sam",
+   "cafeId": "marshalls-landing",
+   "category": "atmosphere",
+   "label": "Seating",
+   "caption": "River-view seats",
+   "img": "assets/sample-drinks/window-seat.svg",
+   "at": "2026-11-20",
+   "purpose": "study",
+   "labels": [
+    "Natural light"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fp25",
+   "userId": "priya",
+   "cafeId": "metric",
+   "category": "drink",
+   "label": "Coffee",
+   "caption": "Pour-over",
+   "img": "assets/sample-drinks/espresso.svg",
+   "at": "2026-11-26",
+   "purpose": "grab",
+   "labels": [],
+   "visibility": "public"
+  },
+  {
+   "id": "fpx1",
+   "userId": "maya",
+   "cafeId": "paper-tiger",
+   "category": "drink",
+   "label": "Tea",
+   "caption": "PRIVATE test chai",
+   "img": "assets/sample-drinks/chai.svg",
+   "at": "2026-12-04",
+   "purpose": "study",
+   "labels": [],
+   "visibility": "private"
+  },
+  {
+   "id": "fpx2",
+   "userId": "leo",
+   "cafeId": "froth",
+   "category": "atmosphere",
+   "label": "Seating",
+   "caption": "PRIVATE test seat",
+   "img": "assets/sample-drinks/sofa-corner.svg",
+   "at": "2026-12-04",
+   "purpose": "study",
+   "labels": [],
+   "visibility": "private"
   }
- ]
+ ],
+ "friendNotes": [
+  {
+   "id": "fn1",
+   "userId": "maya",
+   "cafeId": "paper-tiger",
+   "date": "2026-11-30",
+   "text": "Got the window seat at 9 and stayed until lunch. Outlets under every table on the left wall, and nobody minds laptops.",
+   "labels": [
+    "Great for studying",
+    "Lots of outlets",
+    "Good natural lighting"
+   ],
+   "visibility": "public",
+   "photoId": "fp14"
+  },
+  {
+   "id": "fn2",
+   "userId": "leo",
+   "cafeId": "paper-tiger",
+   "date": "2026-11-27",
+   "text": "Latte art was perfect. The croissant sold out by 11, so go early.",
+   "labels": [
+    "Great matcha",
+    "Worth revisiting"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn3",
+   "userId": "jordan",
+   "cafeId": "paper-tiger",
+   "date": "2026-11-12",
+   "text": "Too quiet to catch up with anyone. Felt like a library.",
+   "labels": [
+    "Quiet atmosphere"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn4",
+   "userId": "priya",
+   "cafeId": "paper-tiger",
+   "date": "2026-11-08",
+   "text": "Grabbed a matcha on the way to class. Line was short.",
+   "labels": [
+    "Great matcha",
+    "Quick coffee stop"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn5",
+   "userId": "nia",
+   "cafeId": "paper-tiger",
+   "date": "2026-12-02",
+   "text": "Back table is the quietest spot I've found in Lincoln Park.",
+   "labels": [
+    "Quiet atmosphere",
+    "Great for studying"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn6",
+   "userId": "sam",
+   "cafeId": "wormhole",
+   "date": "2026-12-04",
+   "text": "Board games on the shelf, Back to the Future on the wall. Best place for a long catch-up.",
+   "labels": [
+    "Good for catching up",
+    "Worth revisiting"
+   ],
+   "visibility": "public",
+   "photoId": "fp17"
+  },
+  {
+   "id": "fn7",
+   "userId": "jordan",
+   "cafeId": "bueno-days",
+   "date": "2026-12-01",
+   "text": "Pan dulce and horchata lattes with the whole group. Big tables fit six.",
+   "labels": [
+    "Good for catching up",
+    "Spacious seating"
+   ],
+   "visibility": "public",
+   "photoId": "fp16"
+  },
+  {
+   "id": "fn8",
+   "userId": "maya",
+   "cafeId": "bueno-days",
+   "date": "2026-11-15",
+   "text": "Fun on a weekend, too loud for reading.",
+   "labels": [
+    "Good for catching up"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn9",
+   "userId": "priya",
+   "cafeId": "dunkin",
+   "date": "2026-12-02",
+   "text": "In and out in two minutes before the Green Line.",
+   "labels": [
+    "Quick coffee stop"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn10",
+   "userId": "leo",
+   "cafeId": "froth",
+   "date": "2026-12-03",
+   "text": "Long table by the window has outlets every two seats.",
+   "labels": [
+    "Great for studying",
+    "Lots of outlets",
+    "Good natural lighting"
+   ],
+   "visibility": "public",
+   "photoId": "fp19"
+  },
+  {
+   "id": "fn11",
+   "userId": "maya",
+   "cafeId": "froth",
+   "date": "2026-11-10",
+   "text": "Solid study spot, gets crowded after 3.",
+   "labels": [
+    "Great for studying"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn12",
+   "userId": "sam",
+   "cafeId": "marshalls-landing",
+   "date": "2026-11-20",
+   "text": "River views and so much room. Came for coffee, stayed for the sunset.",
+   "labels": [
+    "Spacious seating",
+    "Perfect for dates",
+    "Good natural lighting"
+   ],
+   "visibility": "public",
+   "photoId": "fp24"
+  },
+  {
+   "id": "fn13",
+   "userId": "maya",
+   "cafeId": "olive-oak",
+   "date": "2026-11-22",
+   "text": "Fast Wi-Fi and a whole row of outlets. Busy after 3pm.",
+   "labels": [
+    "Great for studying",
+    "Lots of outlets"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn14",
+   "userId": "jordan",
+   "cafeId": "post-card",
+   "date": "2026-11-18",
+   "text": "Brunch crowd, great light, almond croissant was worth it.",
+   "labels": [
+    "Good natural lighting",
+    "Perfect for dates"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn15",
+   "userId": "priya",
+   "cafeId": "metric",
+   "date": "2026-11-26",
+   "text": "Pour-over in five minutes. Roastery smell is the best part.",
+   "labels": [
+    "Quick coffee stop",
+    "Worth revisiting"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn16",
+   "userId": "theo",
+   "cafeId": "matcha-loop",
+   "date": "2026-11-25",
+   "text": "The only matcha I'd drink twice a day.",
+   "labels": [
+    "Great matcha",
+    "Quick coffee stop"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn17",
+   "userId": "sam",
+   "cafeId": "good-ambler",
+   "date": "2026-11-29",
+   "text": "Plants everywhere, good espresso, decent for a laptop afternoon.",
+   "labels": [
+    "Good natural lighting",
+    "Worth revisiting"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn18",
+   "userId": "leo",
+   "cafeId": "starbucks",
+   "date": "2026-11-05",
+   "text": "Mobile order is the only reason. Fine for a quick stop near campus.",
+   "labels": [
+    "Quick coffee stop"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fn19",
+   "userId": "jordan",
+   "cafeId": "good-ambler",
+   "date": "2026-11-02",
+   "text": "Nice spot for a first coffee date.",
+   "labels": [
+    "Perfect for dates"
+   ],
+   "visibility": "public"
+  },
+  {
+   "id": "fnx1",
+   "userId": "maya",
+   "cafeId": "paper-tiger",
+   "date": "2026-12-04",
+   "text": "PRIVATE test note: ask the barista about the oat milk discount.",
+   "labels": [
+    "Worth revisiting"
+   ],
+   "visibility": "private"
+  },
+  {
+   "id": "fnx2",
+   "userId": "sam",
+   "cafeId": "wormhole",
+   "date": "2026-12-04",
+   "text": "PRIVATE test note from Sam.",
+   "labels": [],
+   "visibility": "private"
+  }
+ ],
+ "_friendNotesNote": "SAMPLE journal entries from demo accounts. Only 'public' entries from your friends are ever shown; 'private' ones are test data that must never appear.",
+ "premadeLabels": [
+  "Great for studying",
+  "Good for catching up",
+  "Perfect for dates",
+  "Quiet atmosphere",
+  "Lots of outlets",
+  "Good natural lighting",
+  "Spacious seating",
+  "Quick coffee stop",
+  "Great matcha",
+  "Worth revisiting"
+ ],
+ "_detailsNote": "SAMPLE details: hours, price, Wi-Fi, outdoor seating and the seating guide are made up and labelled Sample. For real hours, phone and website the app links to the café's Google Maps listing."
 }

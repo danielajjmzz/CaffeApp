@@ -14,8 +14,8 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 | `styles.css` | All styling. Design tokens (colors, fonts, type scale, spacing, sizes) live only in `:root` |
 | `app.js` | All behavior: boot, ranking engine + localStorage, Leaflet map setup, screens (Explore, My spots + Saved, Events, café page, Me + Game mode, Friends, profiles), rank flow, photos, journal, event handlers |
 | `data.json` | 12 **real** Chicago cafés (name, area, address, location, Google place ID) + **sample** data: 7 demo accounts (`users`), their scores, their drink photos (`friendPhotos`), tags, noise, wait, busyness, floor plans, 10 events, demo presets |
-| `assets/sample-drinks/` | 8 drink illustrations used as friends' sample photos. Replace a file (same name) to use a real photo |
-| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (138 checks) |
+| `assets/sample-drinks/` | 13 illustrations (drinks, a croissant, café interiors, a storefront) used as friends' sample photos. Replace a file (same name) to use a real photo |
+| `tests/smoke_test.py` | Walks the core flow and every feature in a headless phone-sized browser (158 checks) |
 | `tests/check_tokens.py` | Fails on hard-coded colors/sizes outside `:root`, console logs, or dead CSS |
 | `DUCT_TAPE_AND_INVESTMENTS.md` | What's faked vs. where the effort went |
 | `HCI_REVIEW.md` | Nielsen + project-findings review: 17 issues, severity, fix and test for each |
@@ -35,9 +35,11 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 - **Saved:** save cafés with the bookmark on any Explore row or café page; they appear in a Saved tab on My spots.
 - **Events:** sample pop-ups, music, meetups, workshops and study sessions, with filters, "Coming up" on Explore and "Events here" on café pages.
 - **Friends:** search by username (`@` optional), send, cancel, accept and decline requests, a friends list, and a profile for each person. Only your friends' scores count in Explore averages and café pages, so adding or removing a friend changes them. Removing a friend asks first.
-- **Café photos:** add photos from a café page or right after ranking a visit. They're shrunk to a 640 px JPEG and kept on this device, with a loading state, a confirmation and clear errors (not an image, too large, device full). Tap one to view it; delete asks first and can't be undone.
-- **Friends' photos:** each café page shows what your friends ordered there, with their username and their score. Friends who ranked it without a photo get a line of text, and a photo that fails to load shows the drink name.
-- **Journal:** private notes per café with an optional visit date. Write, edit and delete (delete asks first). Your latest notes are listed on Me.
+- **Your journal & photos:** one timeline per café, grouped by visit day, newest first, with filters (All / Notes / Drinks / Atmosphere). Add several photos at once from a café page, right after ranking a visit, or from the Drink diary. Each photo must be labelled **Drink & food** (Coffee, Matcha, Tea, Pastry, Food, Other drink) or **Café atmosphere** (Interior, Seating, Workspace, Decor, Exterior), with optional extra labels. Photos are shrunk to a 640 px JPEG and kept on this device; tap one to view it, step through the rest, edit its details or delete it (asks first).
+- **Drink diary sync:** drink photos appear in the Game mode Drink diary on their visit date, with the café and drink label. Atmosphere photos never do. Diary and café page read the same photo store, so nothing is stored twice; adding the same picture again for the same day is skipped.
+- **Friends' experiences:** friends' public photos of drinks, food and the space (filter, expand, step through), friends' public notes with their premade labels (counted, tap one to filter), their ranking for the café and visit dates, and Friends' rankings. Friends who ranked it without a photo get a line of text, and a photo that fails to load shows its caption.
+- **Journal entries:** several per café, each with an optional visit date, premade labels ("Great for studying", "Lots of outlets"…), and photos from that visit attached. Write, edit and delete (delete asks first; its photos stay). Your latest notes are listed on Me.
+- **Privacy:** every note and photo is **Private** (only you) or **Public** (your friends). New ones start private. Change one from its card or the photo viewer, or tap **Select** to change many at once. Me → "See your profile as friends see it" shows exactly what's public. All screens go through one privacy check in `app.js` (`Visible`), and the sample data includes private items from demo friends that tests confirm never appear. **There is no server**, so this can't be enforced on a backend here; a real backend must apply the same rule in its API.
 - **Re-rank:** a café page's "Change" menu can re-rank a café, move it to another list or remove it. Re-ranking doesn't log a new visit, and the banner says where it was ("was #3").
 - **Game mode (optional, off by default):** a switch on Me. See "Game mode" below.
 - **Accessible:** WCAG 2.1 AA pass, 44 px targets, keyboard and screen-reader paths, reduced motion. See `ACCESSIBILITY.md`.
@@ -46,7 +48,11 @@ A mobile-first web app. Rank cafés Beli-style, with **three separate rankings p
 - **Explore (home):** search, All / Study / Social / Grab-and-go chips, grayscale map with black dots, **Study spots** (top 3 by friends' Study score, with outlets · seats · noise), **Gatherings & events** (next 3, with a date column) and **All cafés** (friends' scores, each row with a Save bookmark).
 - **My spots:** Study / Social / Grab-and-go tabs plus Saved. Each list is grouped Liked / Fine / Not for me, with rank, a small "usually quiet at 3 pm" busy line (sample) and the score once 5 cafés are ranked.
 - **Rank flow** (from the + Rank pill or a café page): "Which café?" → what for (skipped by habit) → how was it → head-to-head comparisons → back on the list with the just-placed banner and Undo.
-- **Café profile:** name and address, then **Rank a visit** and **Save** right under the address, the map, your rankings (with Change), your journal, your photos, friends' photos, Friends' take, friends' tags, events here, busy bar, facts and floor plan. Ranking from here comes back to the café.
+- **Café profile:** name and address with **Rank a visit** and **Save** right under it, then three parts (with "On this page" links):
+  1. **Your experience:** your rankings (with Change), your journal & photos.
+  2. **Friends' experiences:** friends' photos, friends' notes and labels, friends' rankings.
+  3. **Café details & discovery:** at a glance (address, sample hours and price, phone and website via Google Maps, amenities), upcoming events (past ones folded away and marked Ended), the map, how busy and why (a light Full / Half / Empty bar chart from 7 AM to 9 PM with arrows, a one-line description per hour and a three-colour legend: people studying, friends catching up, quick pickups; sample data, not live), and where to sit (a seating guide plus the floor plan).
+  Ranking from the café page comes back to it.
 - **Friends** (from Me or Explore): username search, requests, your friends, and demo accounts to try.
 - **Profile:** a person's bio, your relationship with Add / Accept / Cancel / Remove, and, once you're friends, their top spots next to yours, their photos and recent activity.
 - **Events:** all sample events with filters.
@@ -113,4 +119,4 @@ python3 -m http.server 8000 &
 python3 tests/check_tokens.py
 python3 tests/smoke_test.py http://localhost:8000/
 ```
-Expected: `0 problems` from the token check and **138/138** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.
+Expected: `0 problems` from the token check and **158/158** smoke checks. The smoke test serves the map tiles itself (a 1×1 image) and checks pins, popups, attribution, 44 px zoom buttons, map reuse, and the fallback when tiles fail. It never loads OpenStreetMap's servers.
